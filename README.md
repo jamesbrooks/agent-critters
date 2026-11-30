@@ -21,4 +21,12 @@ scripts/build-app.sh
 open build/DeskCrabs.app
 ```
 
-Quit with `pkill DeskCrabs`. If Rex isn't where the app expects, set `REX_BIN`.
+To start it at login, run `scripts/install-login.sh`. It installs a LaunchAgent that runs the app from `build/`, and launchd restarts the app if it crashes.
+
+```sh
+launchctl kickstart -k gui/$(id -u)/net.jamesbrooks.desk-crabs   # restart after a rebuild
+launchctl bootout gui/$(id -u)/net.jamesbrooks.desk-crabs        # stop until next login
+rm ~/Library/LaunchAgents/net.jamesbrooks.desk-crabs.plist       # then this to stop starting at login
+```
+
+Without the LaunchAgent, quit with `pkill DeskCrabs`. If Rex isn't where the app expects, set `REX_BIN`.

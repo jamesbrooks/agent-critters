@@ -1,6 +1,6 @@
 # Desk Crabs
 
-Pixel crabs that walk along the bottom of every display, one per coding agent running in Rex. They sit just above the wallpaper, behind all windows, and ignore the mouse.
+Pixel crabs that walk along the bottom of your portrait display (or the main display if there is none), one per coding agent running in Rex. They sit just above the wallpaper, behind all windows, and ignore the mouse.
 
 Each crab gets its own colour, hat and walk (shy, wanderer, sightseer, hopper or zoomer), worked out from its pane ID so it stays the same across restarts.
 

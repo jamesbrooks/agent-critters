@@ -29,7 +29,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func buildWindows() {
         windows.forEach { $0.close() }
-        windows = NSScreen.screens.map { screen in
+        let portrait = NSScreen.screens.filter { $0.frame.height > $0.frame.width }
+        let screens = portrait.isEmpty ? Array(NSScreen.screens.prefix(1)) : portrait
+        windows = screens.map { screen in
             let frame = NSRect(
                 x: screen.frame.minX, y: screen.frame.minY,
                 width: screen.frame.width, height: pondHeight

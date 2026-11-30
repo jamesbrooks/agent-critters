@@ -15,13 +15,16 @@ struct Personality {
     let hat: Hat
     let quirk: Quirk
     let speed: CGFloat
+    let style: CrabStyle
+
+    static let configuredStyles = CrabStyle.parse(UserDefaults.standard.string(forKey: "styles"))
 
     static let colors: [UInt32] = [
         0xE5533D, 0xF28C28, 0xF2C12E, 0x8BC34A, 0x26A69A, 0x42A5F5,
         0x5C6BC0, 0xAB47BC, 0xEC407A, 0xD97757, 0x66D9A8, 0xA1887F,
     ]
 
-    init(id: String) {
+    init(id: String, styles: [CrabStyle] = Personality.configuredStyles) {
         var rng = SeededRandom(seed: id)
         let colorIndex = Int.random(in: 0..<Self.colors.count, using: &rng)
         var hatIndex = Int.random(in: 0..<Self.colors.count - 1, using: &rng)
@@ -31,6 +34,7 @@ struct Personality {
         hat = Hat.allCases.randomElement(using: &rng)!
         quirk = Quirk.allCases.randomElement(using: &rng)!
         speed = CGFloat.random(in: 0.7...1.4, using: &rng)
+        style = styles.randomElement(using: &rng) ?? .classic
     }
 
     var turnRange: ClosedRange<Double> {

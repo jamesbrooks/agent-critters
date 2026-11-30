@@ -74,26 +74,56 @@ import Testing
 }
 
 @Suite struct SpriteTests {
-    @Test(arguments: Hat.allCases)
-    func everyPoseIsAFullGrid(hat: Hat) {
-        for legs in 0...1 {
-            for clawsUp in [false, true] {
-                for eyesShut in [false, true] {
-                    let key = Sprites.Key(id: "x", legs: legs, clawsUp: clawsUp, eyesShut: eyesShut)
-                    let rows = Sprites.rows(for: key, hat: hat)
-                    #expect(rows.count == Sprites.height)
-                    #expect(rows.allSatisfy { $0.count == Sprites.width })
+    @Test(arguments: CrabStyle.allCases)
+    func everyPoseOfEveryStyleIsAFullGrid(style: CrabStyle) {
+        let size = Sprites.size(of: style)
+        for hat in Hat.allCases {
+            for legs in 0...1 {
+                for flags in 0..<8 {
+                    let key = Sprites.Key(id: "x", legs: legs, clawsUp: flags & 1 != 0, eyesShut: flags & 2 != 0, flipped: flags & 4 != 0)
+                    let rows = Sprites.rows(for: key, style: style, hat: hat)
+                    #expect(rows.count == size.height)
+                    #expect(rows.allSatisfy { $0.count == size.width })
                 }
             }
         }
-        #expect(Sprites.hatRows(hat).allSatisfy { $0.count == Sprites.width })
     }
 
-    @Test func shutEyesHaveNoWhites() {
+    @Test(arguments: CrabStyle.allCases)
+    func shutEyesHaveNoWhites(style: CrabStyle) {
         let key = Sprites.Key(id: "x", legs: 0, clawsUp: false, eyesShut: true)
-        let rows = Sprites.rows(for: key, hat: .none).joined()
+        let rows = Sprites.rows(for: key, style: style, hat: .none).joined()
         #expect(!rows.contains("E"))
         #expect(!rows.contains("P"))
+    }
+
+    @Test func hatsSitOnTheHead() {
+        let key = Sprites.Key(id: "x", legs: 0, clawsUp: false, eyesShut: false)
+        let rows = Sprites.rows(for: key, style: .compact, hat: .crown)
+        #expect(rows.prefix(4).joined().contains("Y"))
+    }
+
+    @Test func flippingMirrorsTheCrab() {
+        let key = Sprites.Key(id: "x", legs: 0, clawsUp: false, eyesShut: false)
+        var flipped = key
+        flipped.flipped = true
+        let a = Sprites.rows(for: key, style: .fiddler, hat: .none)
+        let b = Sprites.rows(for: flipped, style: .fiddler, hat: .none)
+        #expect(b == a.map { String($0.reversed()) })
+    }
+
+    @Test func readsTheStylesSetting() {
+        #expect(CrabStyle.parse(nil) == CrabStyle.allCases)
+        #expect(CrabStyle.parse("") == CrabStyle.allCases)
+        #expect(CrabStyle.parse("compact") == [.compact])
+        #expect(CrabStyle.parse(" Pebble, handsup ,nonsense") == [.handsUp, .pebble])
+        #expect(CrabStyle.parse("nonsense") == CrabStyle.allCases)
+    }
+
+    @Test func crabsOnlyUseTheChosenStyles() {
+        let styles: [CrabStyle] = [.pebble, .fiddler]
+        let picked = Set((0..<40).map { Personality(id: "block:\($0)", styles: styles).style })
+        #expect(picked == Set(styles))
     }
 }
 
@@ -109,5 +139,28 @@ import Testing
 
     @Test func extraLabelsReuseTheRowThatFreesFirst() {
         #expect(LabelLayout.levels(for: [(0, 300), (10, 50), (20, 100), (30, 10)], count: 3) == [0, 1, 2, 1])
+    }
+}
+
+@Suite struct MotionTests {
+    @Test func dropStartsHighAndLandsWithoutItsLabel() {
+        let start = Motion.drop(at: 0, height: 40)
+        #expect(start.lift == 100)
+        #expect(start.labelAlpha == 0)
+        #expect(start.clawsUp)
+        let landing = Motion.drop(at: Motion.fall + 0.001, height: 40)
+        #expect(landing.lift == 0)
+        #expect(landing.squashY < 1 && landing.squashX > 1)
+    }
+
+    @Test func dropEndsStillWithItsLabelShowing() {
+        let end = Motion.drop(at: Motion.dropTotal, height: 40)
+        #expect(end == Motion.Frame())
+    }
+
+    @Test func digHidesTheLabelThenSinksOutOfSight() {
+        #expect(Motion.dig(at: 0, height: 40).sink == 0)
+        #expect(Motion.dig(at: 0.25, height: 40).labelAlpha == 0)
+        #expect(Motion.dig(at: Motion.dig, height: 40).sink >= 40)
     }
 }

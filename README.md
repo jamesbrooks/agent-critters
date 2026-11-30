@@ -12,7 +12,7 @@ Each crab is labelled with its session title, agent, folder and Rex session. How
 | Idle | Dozes, faded, with `zzz` |
 | Error | Shakes, with ✗ on its label |
 
-Every crab also gets its own colour, hat and way of walking, picked from its Rex pane ID so it looks the same after a restart.
+Every crab also gets its own shape, colour, hat and way of walking, picked from its Rex pane ID so it looks the same after a restart. New crabs drop in from above, and a crab whose agent has gone digs itself into the ground.
 
 Crabs appear on your portrait display, or on the main display if you don't have one.
 
@@ -34,6 +34,17 @@ scripts/install-login.sh      # starts it now and at every login
 To try it without starting at login, run `open build/DeskCrabs.app` instead, and quit it with `pkill DeskCrabs`.
 
 If Rex is installed somewhere unusual, set `REX_BIN` to the path of its `rex` binary.
+
+## Crab styles
+
+There are five shapes: `classic`, `compact`, `handsUp`, `pebble` and `fiddler`. By default each crab gets one of them. To use only some, list them:
+
+```sh
+defaults write net.jamesbrooks.desk-crabs styles "compact,pebble"
+defaults delete net.jamesbrooks.desk-crabs styles    # back to all five
+```
+
+Restart the app to apply it.
 
 ## Day to day
 

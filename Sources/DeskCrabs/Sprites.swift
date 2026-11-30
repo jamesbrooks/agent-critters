@@ -1,10 +1,15 @@
 import AppKit
 
-/// An 18 × 12 pixel crab. B body, H highlight, D shade, E eye, P pupil, L leg.
+/// An 18 × 14 pixel crab: two rows of headroom for a hat, then claws, eyes, body and legs.
+/// B body, H highlight, D shade, E eye, P pupil, L leg; hats use K black, R red, Y gold, W white, M pink, C accent.
 enum Sprites {
     static let width = 18
-    static let height = 12
+    static let height = 14
 
+    private static let headroom = [
+        "..................",
+        "..................",
+    ]
     private static let clawsOpen = [
         ".DD............DD.",
         "D..D..........D..D",
@@ -32,8 +37,50 @@ enum Sprites {
         ".L.L.L......L.L.L.",
     ]
 
+    private static func hatRows(_ hat: Hat) -> [String] {
+        switch hat {
+        case .none: return []
+        case .topHat: return [
+            "......KKKKKK......",
+            "......KKKKKK......",
+            "......RRRRRR......",
+            ".....KKKKKKKK.....",
+        ]
+        case .partyHat: return [
+            "........Y.........",
+            "........MM........",
+            ".......MYMM.......",
+            "......MMMYMM......",
+        ]
+        case .crown: return [
+            "..................",
+            "......Y.YY.Y......",
+            "......YYYYYY......",
+            "......YRYYRY......",
+        ]
+        case .cap: return [
+            "..................",
+            "......CCCCC.......",
+            ".....CCCCCCC......",
+            ".....CCCCCCCCCC...",
+        ]
+        case .beanie: return [
+            "........WW........",
+            ".......CCCC.......",
+            "......CCCCCC......",
+            "......WWWWWW......",
+        ]
+        case .bow: return [
+            "..................",
+            "..................",
+            ".......MM.MM......",
+            "........MMM.......",
+        ]
+        }
+    }
+
     struct Key: Hashable {
-        let kind: AgentKind
+        let id: String
         let legs: Int
         let clawsUp: Bool
         let eyesShut: Bool
@@ -41,30 +88,26 @@ enum Sprites {
 
     private static var cache: [Key: CGImage] = [:]
 
-    static func image(_ key: Key) -> CGImage {
+    static func image(_ key: Key, personality: Personality) -> CGImage {
         if let hit = cache[key] { return hit }
-        var rows = (key.clawsUp ? clawsUp : clawsOpen) + body + (key.legs == 0 ? legsA : legsB)
+        var rows = headroom + (key.clawsUp ? clawsUp : clawsOpen) + body + (key.legs == 0 ? legsA : legsB)
         if key.eyesShut {
-            rows[2] = rows[2].replacingOccurrences(of: "E", with: "D").replacingOccurrences(of: "P", with: "D")
+            rows[4] = rows[4].replacingOccurrences(of: "E", with: "D").replacingOccurrences(of: "P", with: "D")
         }
-        let image = render(rows, palette: palette(for: key.kind))
+        for (i, hatRow) in hatRows(personality.hat).enumerated() {
+            rows[i] = String(zip(rows[i], hatRow).map { $1 == "." ? $0 : $1 })
+        }
+        let image = render(rows, palette: palette(personality))
         cache[key] = image
         return image
     }
 
-    static func base(for kind: AgentKind) -> NSColor {
-        switch kind {
-        case .claude: return NSColor(hex: 0xD97757)
-        case .codex: return NSColor(hex: 0x6A8DEB)
-        case .agy: return NSColor(hex: 0x34A853)
-        case .pi: return NSColor(hex: 0xE26FB4)
-        case .opencode: return NSColor(hex: 0x9AA3B5)
-        case .other: return NSColor(hex: 0x2BB3A3)
-        }
+    static func forget(_ id: String) {
+        cache = cache.filter { $0.key.id != id }
     }
 
-    private static func palette(for kind: AgentKind) -> [Character: NSColor] {
-        let b = base(for: kind)
+    private static func palette(_ p: Personality) -> [Character: NSColor] {
+        let b = p.color
         let dark = b.blended(withFraction: 0.45, of: .black) ?? b
         return [
             "B": b,
@@ -73,6 +116,12 @@ enum Sprites {
             "L": dark,
             "E": .white,
             "P": NSColor(white: 0.08, alpha: 1),
+            "K": NSColor(white: 0.12, alpha: 1),
+            "R": NSColor(hex: 0xC62828),
+            "Y": NSColor(hex: 0xFFC83D),
+            "W": NSColor(white: 0.95, alpha: 1),
+            "M": NSColor(hex: 0xFF6FB5),
+            "C": p.hatColor,
         ]
     }
 

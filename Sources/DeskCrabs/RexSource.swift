@@ -16,6 +16,17 @@ enum AgentKind: String {
         }
         return nil
     }
+
+    var displayName: String {
+        switch self {
+        case .claude: return "Claude"
+        case .codex: return "Codex"
+        case .agy: return "agy"
+        case .pi: return "Pi"
+        case .opencode: return "OpenCode"
+        case .other: return "Agent"
+        }
+    }
 }
 
 enum AgentState: Equatable {
@@ -126,7 +137,7 @@ final class RexSource {
             kind: kind,
             state: AgentState(state: row["state"] as? String, kind: row["kind"] as? String),
             title: title.isEmpty ? folder : title,
-            detail: [folder, row["session"] as? String].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+            detail: [kind.displayName, folder, row["session"] as? String].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
         )
     }
 }

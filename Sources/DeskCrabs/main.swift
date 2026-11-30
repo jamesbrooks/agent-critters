@@ -31,7 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         windows.forEach { $0.close() }
         windows = NSScreen.screens.map { screen in
             let frame = NSRect(
-                x: screen.frame.minX, y: screen.visibleFrame.minY,
+                x: screen.frame.minX, y: screen.frame.minY,
                 width: screen.frame.width, height: pondHeight
             )
             let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)

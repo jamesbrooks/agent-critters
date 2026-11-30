@@ -9,23 +9,36 @@ let pondHeight = crabHeight + 10 + labelRow * CGFloat(labelLevels)
 
 private final class Crab {
     var agent: Agent
+    let personality: Personality
     var x: CGFloat
     var dir: CGFloat = Bool.random() ? 1 : -1
     var phase = Double.random(in: 0..<10)
     var alpha: CGFloat = 0
     var leaving = false
-    var nextTurn = Date().addingTimeInterval(.random(in: 4...12))
+    var nextTurn: Date
+    var nextQuirk = Date().addingTimeInterval(.random(in: 4...12))
+    var quirkUntil = Date.distantPast
 
     init(agent: Agent, x: CGFloat) {
         self.agent = agent
         self.x = x
+        personality = Personality(id: agent.id)
+        nextTurn = Date().addingTimeInterval(.random(in: personality.turnRange))
     }
 
+    var quirkActive: Bool { Date() < quirkUntil }
+
     var speed: CGFloat {
+        let base: CGFloat
         switch agent.state {
-        case .working: return 42
-        case .done: return 12
+        case .working: base = 42
+        case .done: base = 12
         default: return 0
+        }
+        switch personality.quirk {
+        case .sightseer where quirkActive: return 0
+        case .zoomer where quirkActive: return base * personality.speed * 2.4
+        default: return base * personality.speed
         }
     }
 
@@ -77,11 +90,15 @@ final class PondView: NSView {
         for crab in crabs.values {
             crab.phase += dt
             crab.alpha += (crab.targetAlpha - crab.alpha) * min(CGFloat(dt) * 3, 1)
+            if now > crab.nextQuirk {
+                crab.quirkUntil = now.addingTimeInterval(.random(in: 1.2...3.5))
+                crab.nextQuirk = now.addingTimeInterval(.random(in: 6...16))
+            }
             let speed = crab.speed
             guard speed > 0 else { continue }
             if now > crab.nextTurn {
                 crab.dir = -crab.dir
-                crab.nextTurn = now.addingTimeInterval(.random(in: 5...15))
+                crab.nextTurn = now.addingTimeInterval(.random(in: crab.personality.turnRange))
             }
             crab.x += crab.dir * speed * CGFloat(dt)
             if crab.x <= 0 { crab.x = 0; crab.dir = 1 }
@@ -89,6 +106,7 @@ final class PondView: NSView {
         }
         for (id, crab) in crabs where crab.leaving && crab.alpha < 0.02 {
             crabs[id] = nil
+            Sprites.forget(id)
             order.removeAll { $0 == id }
         }
         if crabs.isEmpty {
@@ -118,13 +136,22 @@ final class PondView: NSView {
         var legs = 0
         var clawsUp = false
         var eyesShut = false
+        let pace = Double(crab.speed / 42)
         switch crab.agent.state {
-        case .working:
-            legs = Int(t / 0.12) % 2
-            dy = legs == 0 ? 0 : scale
-            clawsUp = Int(t / 0.5) % 2 == 0
-        case .done:
-            legs = Int(t / 0.3) % 2
+        case .working, .done:
+            if pace > 0 {
+                legs = Int(t / (0.12 / max(pace, 0.3))) % 2
+            }
+            if crab.agent.state == .working {
+                dy = legs == 0 ? 0 : scale
+                clawsUp = Int(t / 0.5) % 2 == 0
+            }
+            if crab.personality.quirk == .hopper && crab.quirkActive {
+                dy += abs(sin(t * 7)) * 8
+            }
+            if crab.personality.quirk == .sightseer && crab.quirkActive {
+                clawsUp = Int(t / 0.4) % 2 == 0
+            }
         case .idle:
             eyesShut = true
         case .blocked:
@@ -134,7 +161,7 @@ final class PondView: NSView {
             dx = sin(t * 40) * 1.5
             clawsUp = true
         }
-        return (dx, dy, Sprites.Key(kind: crab.agent.kind, legs: legs, clawsUp: clawsUp, eyesShut: eyesShut))
+        return (dx, dy, Sprites.Key(id: crab.agent.id, legs: legs, clawsUp: clawsUp, eyesShut: eyesShut))
     }
 
     private func drawCrab(_ crab: Crab, in ctx: CGContext) {
@@ -142,7 +169,7 @@ final class PondView: NSView {
         ctx.saveGState()
         ctx.setAlpha(crab.alpha)
         ctx.setShadow(offset: CGSize(width: 0, height: -2), blur: 4, color: NSColor.black.withAlphaComponent(0.35).cgColor)
-        ctx.draw(Sprites.image(key), in: CGRect(x: crab.x + dx, y: 4 + dy, width: crabWidth, height: crabHeight))
+        ctx.draw(Sprites.image(key, personality: crab.personality), in: CGRect(x: crab.x + dx, y: 4 + dy, width: crabWidth, height: crabHeight))
         ctx.restoreGState()
         if crab.agent.state == .idle {
             let z = Int(crab.phase / 0.8) % 3

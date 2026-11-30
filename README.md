@@ -2,6 +2,8 @@
 
 Pixel crabs that walk along the bottom of every display, one per coding agent running in Rex. They sit just above the wallpaper, behind all windows, and ignore the mouse.
 
+Each crab gets its own colour, hat and walk (shy, wanderer, sightseer, hopper or zoomer), worked out from its pane ID so it stays the same across restarts.
+
 Every 2 seconds the app asks the local Rex server (one `rex do` Lua call) for panes running Claude, Codex, agy, Pi or OpenCode, with each pane's title and reported state.
 
 | State | Crab |

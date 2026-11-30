@@ -1,32 +1,54 @@
 # Desk Crabs
 
-Pixel crabs that walk along the bottom of your portrait display (or the main display if there is none), one per coding agent running in Rex. They sit just above the wallpaper, behind all windows, and ignore the mouse.
+Pixel crabs that walk along the bottom of your Mac's desktop, one for each coding agent running in Rex. They sit above the wallpaper and behind every window, and clicks pass straight through them.
 
-Each crab gets its own colour, hat and walk (shy, wanderer, sightseer, hopper or zoomer), worked out from its pane ID so it stays the same across restarts.
+Each crab is labelled with its session title, agent, folder and Rex session. How it moves shows what the agent is doing:
 
-Every 2 seconds the app asks the local Rex server (one `rex do` Lua call) for panes running Claude, Codex, agy, Pi or OpenCode, with each pane's title and reported state.
-
-| State | Crab |
+| Agent state | Crab |
 | --- | --- |
-| working | marches, claws snapping |
-| done | strolls, ✓ on its label |
-| blocked | hops in place, `?` for a question, `!` for permission |
-| idle | dozes, faded, with `zzz` |
-| error | shakes, ✗ on its label |
+| Working | Marches along, snapping its claws |
+| Done | Strolls, with a ✓ on its label |
+| Waiting on you | Hops in place, with `?` for a question or `!` for permission |
+| Idle | Dozes, faded, with `zzz` |
+| Error | Shakes, with ✗ on its label |
 
-## Build and run
+Every crab also gets its own colour, hat and way of walking, picked from its Rex pane ID so it looks the same after a restart.
+
+Crabs appear on your portrait display, or on the main display if you don't have one.
+
+## Requirements
+
+- macOS 14 or later
+- Xcode or the Command Line Tools (Swift 6)
+- Rex, running
+
+## Setup
 
 ```sh
-scripts/build-app.sh
-open build/DeskCrabs.app
+git clone git@github.com:jamesbrooks/deskcrabs.git
+cd deskcrabs
+scripts/build-app.sh          # builds build/DeskCrabs.app
+scripts/install-login.sh      # starts it now and at every login
 ```
 
-To start it at login, run `scripts/install-login.sh`. It installs a LaunchAgent that runs the app from `build/`, and launchd restarts the app if it crashes.
+To try it without starting at login, run `open build/DeskCrabs.app` instead, and quit it with `pkill DeskCrabs`.
+
+If Rex is installed somewhere unusual, set `REX_BIN` to the path of its `rex` binary.
+
+## Day to day
 
 ```sh
 launchctl kickstart -k gui/$(id -u)/net.jamesbrooks.desk-crabs   # restart after a rebuild
 launchctl bootout gui/$(id -u)/net.jamesbrooks.desk-crabs        # stop until next login
-rm ~/Library/LaunchAgents/net.jamesbrooks.desk-crabs.plist       # then this to stop starting at login
+rm ~/Library/LaunchAgents/net.jamesbrooks.desk-crabs.plist       # after bootout, stops it starting at login
 ```
 
-Without the LaunchAgent, quit with `pkill DeskCrabs`. If Rex isn't where the app expects, set `REX_BIN`.
+## Tests
+
+```sh
+swift test
+```
+
+## How it works
+
+Every 2 seconds the app runs one `rex do` Lua script. The script lists each pane's foreground program, title and reported status, and the app keeps the panes running Claude Code, Codex, agy, Pi, OpenCode or another known agent CLI. Nothing leaves your Mac.

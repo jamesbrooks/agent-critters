@@ -37,7 +37,7 @@ enum Sprites {
         ".L.L.L......L.L.L.",
     ]
 
-    private static func hatRows(_ hat: Hat) -> [String] {
+    static func hatRows(_ hat: Hat) -> [String] {
         switch hat {
         case .none: return []
         case .topHat: return [
@@ -90,16 +90,20 @@ enum Sprites {
 
     static func image(_ key: Key, personality: Personality) -> CGImage {
         if let hit = cache[key] { return hit }
+        let image = render(rows(for: key, hat: personality.hat), palette: palette(personality))
+        cache[key] = image
+        return image
+    }
+
+    static func rows(for key: Key, hat: Hat) -> [String] {
         var rows = headroom + (key.clawsUp ? clawsUp : clawsOpen) + body + (key.legs == 0 ? legsA : legsB)
         if key.eyesShut {
             rows[4] = rows[4].replacingOccurrences(of: "E", with: "D").replacingOccurrences(of: "P", with: "D")
         }
-        for (i, hatRow) in hatRows(personality.hat).enumerated() {
+        for (i, hatRow) in hatRows(hat).enumerated() {
             rows[i] = String(zip(rows[i], hatRow).map { $1 == "." ? $0 : $1 })
         }
-        let image = render(rows, palette: palette(personality))
-        cache[key] = image
-        return image
+        return rows
     }
 
     static func forget(_ id: String) {

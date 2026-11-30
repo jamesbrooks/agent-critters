@@ -1,59 +1,8 @@
 import Foundation
 
-enum AgentKind: String {
-    case claude, codex, agy, pi, opencode, other
-
-    static func from(program: String?, app: String?) -> AgentKind? {
-        let names = [program, app].compactMap { $0?.lowercased() }
-        for name in names {
-            let base = (name as NSString).lastPathComponent
-            if base == "claude" || base.hasPrefix("claude-code") { return .claude }
-            if base == "codex" { return .codex }
-            if base == "agy" { return .agy }
-            if base == "pi" { return .pi }
-            if base == "opencode" { return .opencode }
-            if ["gemini", "aider", "goose", "amp", "cursor-agent"].contains(base) { return .other }
-        }
-        return nil
-    }
-
-    var displayName: String {
-        switch self {
-        case .claude: return "Claude"
-        case .codex: return "Codex"
-        case .agy: return "agy"
-        case .pi: return "Pi"
-        case .opencode: return "OpenCode"
-        case .other: return "Agent"
-        }
-    }
-}
-
-enum AgentState: Equatable {
-    case working, done, idle, error
-    case blocked(String?)
-
-    init(state: String?, kind: String?) {
-        switch state {
-        case "working": self = .working
-        case "done": self = .done
-        case "blocked": self = .blocked(kind)
-        case "error": self = .error
-        default: self = .idle
-        }
-    }
-}
-
-struct Agent: Equatable {
-    let id: String
-    let kind: AgentKind
-    let state: AgentState
-    let title: String
-    let detail: String
-}
-
 /// Asks the local Rex server for every pane running a coding agent.
 final class RexSource {
+    // Attach first, as a client outside Rex can't list a session's panes otherwise, and skip status left by earlier programs.
     private static let probe = """
     local terminal = "com.superlogical.terminal"
     local out = {}
@@ -62,7 +11,9 @@ final class RexSource {
       return ok and r or nil
     end
     for _, s in ipairs(rex.call("session.list").sessions or {}) do
-      local listed = rex.call("session.list_blocks", { session_id = s.session_id }) or {}
+      pcall(rex.call, "session.attach", { session_id = s.session_id })
+      local ok, listed = pcall(rex.call, "session.list_blocks", { session_id = s.session_id })
+      listed = ok and listed or {}
       for _, b in ipairs(listed.blocks or {}) do
         local p = call("process", s.session_id, b.block_id)
         local fg = p and p.foreground
@@ -70,7 +21,8 @@ final class RexSource {
           local st = call("program_status", s.session_id, b.block_id)
           local newest
           for _, r in ipairs((st and st.records) or {}) do
-            if not newest or (r.updated_at or "") > (newest.updated_at or "") then newest = r end
+            local mine = r.owner and r.owner.pid == fg.pid
+            if mine and (not newest or (r.updated_at or "") > (newest.updated_at or "")) then newest = r end
           end
           local t = call("title", s.session_id, b.block_id)
           out[#out + 1] = {
@@ -110,6 +62,11 @@ final class RexSource {
         }
     }
 
+    static func parse(_ data: Data) -> [Agent]? {
+        guard let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return nil }
+        return rows.compactMap(Agent.init(row:))
+    }
+
     private static func run(_ rex: String) -> [Agent]? {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: rex)
@@ -120,24 +77,6 @@ final class RexSource {
         do { try process.run() } catch { return nil }
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
-        guard process.terminationStatus == 0,
-              let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]
-        else { return nil }
-        return rows.compactMap(agent)
-    }
-
-    private static func agent(_ row: [String: Any]) -> Agent? {
-        guard let id = row["id"] as? String,
-              let kind = AgentKind.from(program: row["program"] as? String, app: row["app"] as? String)
-        else { return nil }
-        let folder = (row["cwd"] as? String).map { ($0 as NSString).lastPathComponent } ?? ""
-        let title = (row["title"] as? String)?.trimmingCharacters(in: .whitespaces) ?? ""
-        return Agent(
-            id: id,
-            kind: kind,
-            state: AgentState(state: row["state"] as? String, kind: row["kind"] as? String),
-            title: title.isEmpty ? folder : title,
-            detail: [kind.displayName, folder, row["session"] as? String].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
-        )
+        return process.terminationStatus == 0 ? parse(data) : nil
     }
 }

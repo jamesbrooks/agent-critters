@@ -120,12 +120,11 @@ final class PondView: NSView {
         guard let ctx = NSGraphicsContext.current?.cgContext else { return }
         ctx.interpolationQuality = .none
         let visible = order.compactMap { crabs[$0] }
-        let placed = placeLabels(visible)
         for crab in visible {
             drawCrab(crab, in: ctx)
         }
-        for (crab, rect, level) in placed {
-            drawLabel(crab, rect: rect, level: level, in: ctx)
+        for (crab, text, rect, level) in placeLabels(visible) {
+            drawLabel(crab, text: text, rect: rect, level: level, in: ctx)
         }
     }
 
@@ -197,7 +196,6 @@ final class PondView: NSView {
     }
 
     private func labelText(_ crab: Crab) -> NSAttributedString {
-        let title = crab.agent.title.count > 36 ? String(crab.agent.title.prefix(35)) + "…" : crab.agent.title
         let out = NSMutableAttributedString()
         if let (mark, color) = badge(crab.agent.state) {
             out.append(NSAttributedString(string: mark + " ", attributes: [
@@ -205,7 +203,7 @@ final class PondView: NSView {
                 .foregroundColor: color,
             ]))
         }
-        out.append(NSAttributedString(string: title, attributes: [
+        out.append(NSAttributedString(string: crab.agent.shortTitle, attributes: [
             .font: NSFont.systemFont(ofSize: 11, weight: .semibold),
             .foregroundColor: NSColor.white,
         ]))
@@ -218,24 +216,22 @@ final class PondView: NSView {
         return out
     }
 
-    /// Stacks labels that would overlap onto higher rows.
-    private func placeLabels(_ visible: [Crab]) -> [(Crab, NSRect, Int)] {
-        var rowsEnd = Array(repeating: -CGFloat.infinity, count: labelLevels)
-        var out: [(Crab, NSRect, Int)] = []
-        for crab in visible.sorted(by: { $0.x < $1.x }) {
-            let size = labelText(crab).size()
-            let w = ceil(size.width) + 12
-            let h = ceil(size.height) + 4
-            let x = min(max(crab.x + crabWidth / 2 - w / 2, 2), bounds.width - w - 2)
-            let level = rowsEnd.firstIndex { $0 + 6 < x } ?? rowsEnd.indices.min { rowsEnd[$0] < rowsEnd[$1] }!
-            rowsEnd[level] = x + w
-            let y = crabHeight + 10 + CGFloat(level) * labelRow
-            out.append((crab, NSRect(x: x, y: y, width: w, height: h), level))
+    private func placeLabels(_ visible: [Crab]) -> [(Crab, NSAttributedString, NSRect, Int)] {
+        let sorted = visible.sorted { $0.x < $1.x }
+        let texts = sorted.map(labelText)
+        let spans = zip(sorted, texts).map { crab, text -> (x: CGFloat, width: CGFloat) in
+            let w = ceil(text.size().width) + 12
+            return (min(max(crab.x + crabWidth / 2 - w / 2, 2), bounds.width - w - 2), w)
         }
-        return out
+        let levels = LabelLayout.levels(for: spans, count: labelLevels)
+        return sorted.indices.map { i in
+            let h = ceil(texts[i].size().height) + 4
+            let y = crabHeight + 10 + CGFloat(levels[i]) * labelRow
+            return (sorted[i], texts[i], NSRect(x: spans[i].x, y: y, width: spans[i].width, height: h), levels[i])
+        }
     }
 
-    private func drawLabel(_ crab: Crab, rect: NSRect, level: Int, in ctx: CGContext) {
+    private func drawLabel(_ crab: Crab, text: NSAttributedString, rect: NSRect, level: Int, in ctx: CGContext) {
         ctx.saveGState()
         ctx.setAlpha(crab.alpha)
         if level > 0 {
@@ -248,7 +244,19 @@ final class PondView: NSView {
         }
         NSColor.black.withAlphaComponent(0.55).setFill()
         NSBezierPath(roundedRect: rect, xRadius: 6, yRadius: 6).fill()
-        labelText(crab).draw(at: NSPoint(x: rect.minX + 6, y: rect.minY + 2))
+        text.draw(at: NSPoint(x: rect.minX + 6, y: rect.minY + 2))
         ctx.restoreGState()
+    }
+}
+
+enum LabelLayout {
+    /// Puts each label on the lowest row where it clears the one before, or else the row that frees up first.
+    static func levels(for spans: [(x: CGFloat, width: CGFloat)], count: Int, gap: CGFloat = 6) -> [Int] {
+        var rowsEnd = Array(repeating: -CGFloat.infinity, count: count)
+        return spans.map { span in
+            let level = rowsEnd.firstIndex { $0 + gap < span.x } ?? rowsEnd.indices.min { rowsEnd[$0] < rowsEnd[$1] }!
+            rowsEnd[level] = span.x + span.width
+            return level
+        }
     }
 }

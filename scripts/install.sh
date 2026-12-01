@@ -18,7 +18,7 @@ main() {
   elif curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} -o "$cli" "https://raw.githubusercontent.com/$repo/$ref/scripts/agent-critters"; then
     :
   else
-    echo "install.sh: couldn't download agent-critters from $repo. The repo is private, so log in to the GitHub CLI (brew install gh && gh auth login) or set GITHUB_TOKEN, then try again." >&2
+    echo "install.sh: couldn't download agent-critters from $repo. Check your internet connection and try again." >&2
     exit 1
   fi
   bash "$cli" install "$@"

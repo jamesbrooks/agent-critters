@@ -70,7 +70,7 @@ expect "unknown command" 2 "unknown command 'fly'" -- "$cli" fly
 expect "bad tag" 2 "isn't a release tag" -- "$cli" install build-x
 expect "status before install" 3 "isn't installed" -- "$cli" status
 expect "start before install" 3 "isn't installed" -- "$cli" start
-expect "update without access" 1 "gh auth login" -- "$cli" update
+expect "update without access" 1 "couldn't get a release" -- "$cli" update
 
 expect "config lists every setting" 0 "^arrivals" -- "$cli" config
 check "config lists 14 settings" '[ "$("$cli" config | wc -l | tr -d " ")" = 14 ]'

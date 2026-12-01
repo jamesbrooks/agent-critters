@@ -12,9 +12,7 @@ Each crab is labelled with its session title, agent and folder, plus its Rex ses
 | Idle | Dozes, faded, with `zzz` |
 | Error | Shakes, with ✗ on its label |
 
-Every crab also gets its own shape, colour, hat and way of walking, picked from its session ID so it looks the same after a restart. New crabs drop in from above, and a crab whose agent has gone digs itself into the ground.
-
-Crabs appear on your portrait display, or on the main display if you don't have one.
+Every crab also gets its own shape, colour, hat and way of walking, picked from its agent's ID so it looks the same after a restart. New crabs drop in from above, and a crab whose agent has gone digs itself into the ground. Now and then two crabs that meet will scuffle, wave or leapfrog, and a crab that's done may dance.
 
 ## Requirements
 
@@ -35,16 +33,28 @@ To try it without starting at login, run `open build/DeskCrabs.app` instead, and
 
 If Rex is installed somewhere unusual, set `REX_BIN` to the path of its `rex` binary.
 
-## Crab styles
+## Settings
 
-There are five shapes: `classic`, `compact`, `handsUp`, `pebble` and `fiddler`. By default each crab gets one of them. To use only some, list them:
+Change settings with `defaults write`. The app picks them up within a poll, with no restart.
 
 ```sh
-defaults write net.jamesbrooks.desk-crabs styles "compact,pebble"
-defaults delete net.jamesbrooks.desk-crabs styles    # back to all five
+defaults write net.jamesbrooks.desk-crabs labels bubble
+defaults delete net.jamesbrooks.desk-crabs labels      # back to the default
 ```
 
-Restart the app to apply it.
+| Key | Default | Values |
+| --- | --- | --- |
+| `displays` | `main` | `main`, `portrait` (the main display if there's no portrait one), `all` |
+| `spread` | `mirror` | `mirror` shows every crab on every display, `split` gives each crab one display |
+| `critters` | `crabs` | `all`, or a comma list of critter ids and groups, such as `crabs,frog,sea` |
+| `labels` | `pill` | `pill`, `minimal`, `bubble`, `sign`, `tag`, `none` |
+| `interactions` | `scuffle,wave,leapfrog,dance` | a comma list, or `none` |
+| `interactionInterval` | `20` | seconds between interactions on a display, 5 to 3600 |
+| `scale` | `3` | points per pixel, 2 to 5 |
+| `pollInterval` | `2` | seconds between checks for agents, 1 to 30 |
+| `arrivals` | `true` | `false` fades crabs in and out instead of dropping and digging |
+
+Critters live in `Sources/DeskCrabs/Resources/critters.json`. The groups are `crab`, `sea`, `land`, `sky`, `fantasy`, `bot` and `snack`.
 
 ## Day to day
 

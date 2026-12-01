@@ -9,6 +9,7 @@ enum Motion {
     static let dropTotal = fall + squash + bounce + labelFade
     static let dig = 1.4
     static let dropHeight: CGFloat = 2.5
+    static let fade = 0.5
 
     struct Frame: Equatable {
         var lift: CGFloat = 0
@@ -17,6 +18,7 @@ enum Motion {
         var squashY: CGFloat = 1
         var clawsUp = false
         var labelAlpha: CGFloat = 1
+        var alpha: CGFloat = 1
     }
 
     /// Falls from `dropHeight` times its own height, squashes on landing, hops once, then shows its label.
@@ -47,5 +49,16 @@ enum Motion {
             sink: pow(k, 1.4) * (height + 6),
             labelAlpha: max(0, 1 - CGFloat(max(t, 0) / 0.2))
         )
+    }
+
+    /// The plain arrival used when drop-ins are switched off.
+    static func fadeIn(at t: Double) -> Frame {
+        let k = CGFloat(min(max(t, 0) / fade, 1))
+        return Frame(labelAlpha: k, alpha: k)
+    }
+
+    static func fadeOut(at t: Double) -> Frame {
+        let k = CGFloat(1 - min(max(t, 0) / fade, 1))
+        return Frame(labelAlpha: k, alpha: k)
     }
 }

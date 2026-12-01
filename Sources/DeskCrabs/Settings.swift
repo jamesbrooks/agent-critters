@@ -1,0 +1,59 @@
+import Foundation
+
+/// Everything the user can set with `defaults write net.jamesbrooks.desk-crabs`; bad values fall back to the default.
+struct Settings: Equatable {
+    enum Displays: String { case main, portrait, all }
+    enum Spread: String { case mirror, split }
+
+    var displays = Displays.main
+    var spread = Spread.mirror
+    var critters = ["crabs"]
+    var labels = LabelStyle.pill
+    var interactions = Set(Interaction.allCases)
+    var interactionInterval = 20.0
+    var scale = 3.0
+    var pollInterval = 2.0
+    var arrivals = true
+
+    init() {}
+
+    init(_ value: (String) -> Any?) {
+        func text(_ key: String) -> String? {
+            switch value(key) {
+            case let s as String: return s.trimmingCharacters(in: .whitespaces).lowercased()
+            case let n as NSNumber: return n.stringValue
+            default: return nil
+            }
+        }
+        func list(_ key: String) -> [String]? {
+            let items = text(key)?.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            return items?.isEmpty == false ? items : nil
+        }
+        func number(_ key: String, in range: ClosedRange<Double>) -> Double? {
+            text(key).flatMap(Double.init).flatMap { range.contains($0) ? $0 : nil }
+        }
+
+        if let v = text("displays").flatMap(Displays.init) { displays = v }
+        if let v = text("spread").flatMap(Spread.init) { spread = v }
+        if let v = list("critters") { critters = v }
+        if let v = text("labels").flatMap(LabelStyle.init) { labels = v }
+        if let names = list("interactions") {
+            let chosen = Set(names.compactMap(Interaction.init))
+            if names == ["none"] { interactions = [] } else if !chosen.isEmpty { interactions = chosen }
+        }
+        if let v = number("interactionInterval", in: 5...3600) { interactionInterval = v }
+        if let v = number("scale", in: 2...5) { scale = v.rounded() }
+        if let v = number("pollInterval", in: 1...30) { pollInterval = v }
+        switch text("arrivals") {
+        case "false", "no", "0": arrivals = false
+        default: arrivals = true
+        }
+    }
+
+    static func load(_ defaults: UserDefaults = .standard) -> Settings {
+        Settings { defaults.object(forKey: $0) }
+    }
+
+    /// The settings that need the windows built again.
+    var layout: [String] { [displays.rawValue, spread.rawValue, "\(scale)"] }
+}

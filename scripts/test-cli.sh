@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 
 cli=$PWD/scripts/agent-critters
 work=$(mktemp -d)
+real_prefs=$HOME/Library/Preferences
 export HOME=$work/home AGENT_CRITTERS_LABEL=net.jamesbrooks.agent-critters.test-$$ AGENT_CRITTERS_REPO=invalid/invalid
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 unset GITHUB_TOKEN AGENT_CRITTERS_APPS AGENT_CRITTERS_BIN AGENT_CRITTERS_LATEST
@@ -17,6 +18,8 @@ failures=0
 cleanup() {
   launchctl bootout "gui/$(id -u)/$AGENT_CRITTERS_LABEL" 2>/dev/null || true
   defaults delete "$AGENT_CRITTERS_LABEL" >/dev/null 2>&1 || true
+  # cfprefsd writes to the real home whatever HOME says, and delete leaves the file
+  rm -f "$real_prefs/$AGENT_CRITTERS_LABEL.plist"
   rm -rf "$work"
 }
 trap cleanup EXIT

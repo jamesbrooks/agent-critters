@@ -19,11 +19,13 @@ final class RexSource {
         local fg = p and p.foreground
         if fg then
           local st = call("program_status", s.session_id, b.block_id)
-          local newest
+          local newest, root
           for _, r in ipairs((st and st.records) or {}) do
             local mine = r.owner and r.owner.pid == fg.pid
             if mine and (not newest or (r.updated_at or "") > (newest.updated_at or "")) then newest = r end
+            if mine and r.id == nil and (not root or (r.updated_at or "") > (root.updated_at or "")) then root = r end
           end
+          newest = root or newest
           local t = call("title", s.session_id, b.block_id)
           out[#out + 1] = {
             id = b.block_id,

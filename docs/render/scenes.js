@@ -57,7 +57,7 @@ SCENES.hero = {
 
 // Critters
 SCENES.critters = {
-  fps: 12, seconds: 6, width: FULL, height: 5 * 140 - 8,
+  fps: 12, seconds: 6, width: FULL, height: Math.ceil(CRITTERS.length / 5) * 140 - 8,
   build(rig) {
     const cols = 5, gap = 10, w = (FULL - gap * (cols - 1)) / cols, h = 92, rowH = 140;
     const states = ["working", "done", "blocked", "idle"];

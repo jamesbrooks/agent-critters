@@ -325,7 +325,7 @@ function start() {
   }
 
   // Settings
-  const groupValue = g => ({ crab: "crabs", bot: "bots", snack: "snacks" })[g] || g;
+  const groupValue = g => ({ crab: "crabs", bot: "bots", snack: "snacks", dog: "dogs" })[g] || g;
   const crittersFor = v => v === "all" ? CRITTERS.map(c => c.id) : v === "crabs" ? CRAB_IDS : CRITTERS.filter(c => groupValue(c.group) === v).map(c => c.id);
   const SETTINGS = [
     { group: "Labels" },

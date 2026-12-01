@@ -94,8 +94,11 @@ import Testing
         #expect(c.rows[c.eyeRow].contains("E"))
         #expect(c.walk.count >= 2)
         #expect(Critter.groups.contains(c.group))
-        if c.group != "crab" {
-            #expect(c.width <= 14)
+        if c.group == "dog" {
+            #expect(c.width <= 19)
+            #expect(c.rows.count + c.walk[0].count <= 12)
+        } else if c.group != "crab" {
+            #expect(c.width <= 15)
             #expect(c.rows.count + c.walk[0].count <= 12)
         }
     }
@@ -112,7 +115,7 @@ import Testing
         #expect(Critter.select(["all"]).count == Critter.all.count)
         #expect(Critter.select(["crab"]) == Critter.crabs)
         #expect(Critter.select(["crabs"]).count == 5)
-        #expect(Set(Critter.select(["crabs", "frog", "sea"]).map(\.id)) == Set(Critter.crabs.map(\.id) + ["frog", "octopus", "pufferfish", "jellyfish", "hermit"]))
+        #expect(Set(Critter.select(["crabs", "frog", "sea"]).map(\.id)) == Set(Critter.crabs.map(\.id) + ["frog", "octopus", "pufferfish", "jellyfish", "hermit", "turtle", "penguin"]))
         #expect(Critter.select(["HANDSUP", "nonsense"]).map(\.id) == ["handsUp"])
         #expect(Critter.select(["nonsense"]) == Critter.crabs)
     }

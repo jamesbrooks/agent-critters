@@ -28,8 +28,8 @@ curl -fsSL https://raw.githubusercontent.com/jamesbrooks/agent-critters/main/scr
 
 ## Meet the critters
 
-<a href="https://jamesbrooks.github.io/agent-critters/#critters"><img src="docs/lineup.png" width="880" alt="Five critters on a desktop with name tags: an octopus waiting on you, a frog, a dragon that's done, a robot and a slice of toast, then a card saying +20 more critters on the site"></a>
+<a href="https://jamesbrooks.github.io/agent-critters/#critters"><img src="docs/lineup.png" width="880" alt="Five critters on a desktop with name tags: an octopus waiting on you, a frog, a dragon that's done, a robot and a slice of toast, then a card saying +39 more critters on the site"></a>
 
-These five have 20 friends. Meet them all, and try every label, size and setting live before you pick, on the **[Agent Critters site](https://jamesbrooks.github.io/agent-critters/)**.
+These five have 39 friends. Meet them all, and try every label, size and setting live before you pick, on the **[Agent Critters site](https://jamesbrooks.github.io/agent-critters/)**.
 
 [All critters](https://jamesbrooks.github.io/agent-critters/#critters) · [Settings](https://jamesbrooks.github.io/agent-critters/#settings) · [Playground](https://jamesbrooks.github.io/agent-critters/studio.html) · [Settings reference](docs/SETTINGS.md) · [How it works](docs/HOW-IT-WORKS.md) · [Build from source](docs/DEVELOPING.md)

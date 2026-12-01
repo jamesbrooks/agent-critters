@@ -12,7 +12,7 @@ const HATS = {
 const HAT_NAMES = Object.keys(HATS);
 const COLORS = ["#E5533D", "#F28C28", "#F2C12E", "#8BC34A", "#26A69A", "#42A5F5", "#5C6BC0", "#AB47BC", "#EC407A", "#D97757", "#66D9A8", "#A1887F"];
 const FIXED = { E: "#FFFFFF", P: "#141414", K: "#1F1F1F", W: "#F2F2F2", R: "#C62828", Y: "#FFC83D", M: "#FF6FB5", O: "#FF8A3D", G: "#4CAF50", U: "#4FA3FF", N: "#8A5A2B", S: "#9AA3AD" };
-const GROUP_NAMES = { crab: "Crabs", sea: "Sea", land: "Land", sky: "Sky", fantasy: "Fantasy", bot: "Bots", snack: "Snacks" };
+const GROUP_NAMES = { crab: "Crabs", sea: "Sea", land: "Land", sky: "Sky", fantasy: "Fantasy", bot: "Bots", snack: "Snacks", dog: "Dogs" };
 
 const AGENTS = [
   { title: "Fix login redirect", agent: "Claude", folder: "web-app", session: "main", state: "working", tokens: 160000 },

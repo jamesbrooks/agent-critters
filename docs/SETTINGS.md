@@ -40,7 +40,7 @@ defaults delete net.jamesbrooks.agent-critters               # put them all back
 
 - Type: comma list of words. Default: `crabs`.
 - Values: `all`, or any mix of critter ids and group names. Groups can be singular or plural (`crab` or `crabs`).
-- Ids: `classic`, `compact`, `handsUp`, `pebble`, `fiddler` (crab), `octopus`, `pufferfish`, `jellyfish`, `hermit` (sea), `frog`, `snail`, `beetle`, `hedgehog`, `cat` (land), `owl`, `bee`, `bat` (sky), `ghost`, `slime`, `dragon`, `mushroom` (fantasy), `robot`, `rover` (bot), `toast`, `sushi` (snack).
+- Ids: `classic`, `compact`, `handsUp`, `pebble`, `fiddler` (crab), `octopus`, `pufferfish`, `jellyfish`, `hermit`, `turtle`, `penguin` (sea), `frog`, `snail`, `beetle`, `hedgehog`, `cat`, `bunny`, `fox` (land), `owl`, `bee`, `bat` (sky), `ghost`, `slime`, `dragon`, `mushroom`, `unicorn` (fantasy), `robot`, `rover` (bot), `toast`, `sushi`, `donut`, `onigiri` (snack), `maltese`, `scottie`, `dachshund`, `corgi`, `pug`, `dalmatian`, `poodle`, `shiba`, `beagle`, `husky`, `golden`, `frenchie` (dog).
 - Each agent's critter is picked from the chosen set by its ID, so it stays the same.
 - Bad value: names it doesn't know are skipped. If none are left, it uses the crabs.
 - Example: `defaults write net.jamesbrooks.agent-critters critters "crabs,frog,sea"`, or `agent-critters config critters crabs,frog,sea`.

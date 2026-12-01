@@ -14,7 +14,7 @@ struct Critter: Equatable {
     let palette: [Character: UInt32]
 
     static let letters = Set(".BHDLCEPKWRYMOGUNS")
-    static let groups: Set<String> = ["crab", "sea", "land", "sky", "fantasy", "bot", "snack"]
+    static let groups: Set<String> = ["crab", "sea", "land", "sky", "fantasy", "bot", "snack", "dog"]
 
     var width: Int { rows[0].count }
     var topPad: Int { max(0, Sprites.hatHeight - eyeRow) }

@@ -255,6 +255,63 @@
     "hats": false
   },
   {
+    "id": "turtle",
+    "name": "Turtle",
+    "group": "sea",
+    "note": "A side-on turtle with a patterned shell, a green head and tiny plodding feet.",
+    "eyeRow": 4,
+    "rows": [
+      ".....DDDDD....",
+      "....DBHBHBD...",
+      "...DBBDBDBBD..",
+      ".GGDBDBBBDBBD.",
+      "GPEGDDDDDDDDDG",
+      ".GG.HHHHHHHHH."
+    ],
+    "raised": {
+      "3": "GGGDBDBBBDBBDG",
+      "4": "GPEGDDDDDDDDD.",
+      "5": "GG..HHHHHHHHH."
+    },
+    "walk": [
+      ["....GG...GG..."],
+      ["...GG.....GG.."]
+    ],
+    "facesWalk": true,
+    "hats": true
+  },
+  {
+    "id": "penguin",
+    "name": "Penguin",
+    "group": "sea",
+    "note": "A waddling penguin with a white front, orange beak and feet, and flippers that flap when excited.",
+    "eyeRow": 3,
+    "rows": [
+      "...BBBBBB...",
+      "..BBBBBBBB..",
+      ".BBWWWWWWBB.",
+      ".BWEPWWPEWB.",
+      ".BWWWOOWWWB.",
+      "DBWWWWWWWWBD",
+      "DBWWWWWWWWBD",
+      "DBWWWWWWWWBD",
+      "..BWWWWWWB.."
+    ],
+    "raised": {
+      "3": "DBWEPWWPEWBD",
+      "4": "DBWWWOOWWWBD",
+      "5": ".BWWWWWWWWB.",
+      "6": ".BWWWWWWWWB.",
+      "7": ".BWWWWWWWWB."
+    },
+    "walk": [
+      ["...OO..OO..."],
+      ["..OO....OO.."]
+    ],
+    "facesWalk": false,
+    "hats": true
+  },
+  {
     "id": "frog",
     "name": "Frog",
     "group": "land",
@@ -394,6 +451,67 @@
       ["...L.L.L.L..."]
     ],
     "facesWalk": false,
+    "hats": true
+  },
+  {
+    "id": "bunny",
+    "name": "Bunny",
+    "group": "land",
+    "note": "A sitting bunny with tall ears, a pink nose and a pale tummy that flops its ears out when excited.",
+    "eyeRow": 5,
+    "rows": [
+      "..BB....BB..",
+      "..BM....MB..",
+      "..BM....MB..",
+      "..BB....BB..",
+      ".BBBBBBBBBB.",
+      ".BEPBBBBPEB.",
+      ".BBBBMMBBBB.",
+      "..BBBBBBBB..",
+      "..BHHHHHHB..",
+      ".BBHHHHHHBB.",
+      "..BBBBBBBB.."
+    ],
+    "raised": {
+      "0": "BB........BB",
+      "1": ".BM......MB.",
+      "2": "..BM....MB..",
+      "9": "LBBHHHHHHBBL"
+    },
+    "walk": [
+      ["..LL....LL.."],
+      ["...LL..LL..."]
+    ],
+    "facesWalk": false,
+    "hats": false
+  },
+  {
+    "id": "fox",
+    "name": "Fox",
+    "group": "land",
+    "note": "A side-on fox with pointed ears, a white chin and a bushy white-tipped tail.",
+    "eyeRow": 3,
+    "rows": [
+      "..D.D..........",
+      "..BBB..........",
+      ".BBBBB......BB.",
+      "KBPEBB.....BBBW",
+      ".WWBBBBBBBBBBHW",
+      "..WWBBBBBBBBBW.",
+      "...WBBBBBBBB...",
+      "....BHHHHBBB..."
+    ],
+    "raised": {
+      "1": "..BBB.......BB.",
+      "2": ".BBBBB.....BBBW",
+      "3": "KBPEBB.....BBHW",
+      "4": ".WWBBBBBBBBBBW."
+    },
+    "walk": [
+      ["....L.L..L.L..."],
+      ["...L...LL...L.."]
+    ],
+    "facesWalk": true,
     "hats": true
   },
   {
@@ -595,6 +713,40 @@
     "hats": false
   },
   {
+    "id": "unicorn",
+    "name": "Unicorn",
+    "group": "fantasy",
+    "note": "A white unicorn with a rainbow mane and tail and a saddle blanket in its own colour.",
+    "eyeRow": 3,
+    "rows": [
+      ".Y.............",
+      "..YBR..........",
+      ".BBBRO.........",
+      "BPEBBOY........",
+      "BBBBBYG........",
+      ".KBBBBGUCCCCBRO",
+      "....BBUBCCCCBOY",
+      "....BHHHHHHBBYG",
+      "....BBBBBBBB.GU"
+    ],
+    "raised": {
+      "0": "WY.W...........",
+      "1": "..YBR..W.......",
+      "4": "BBBBBYG......RO",
+      "5": ".KBBBBGUCCCCBOY",
+      "6": "....BBUBCCCCBYG",
+      "7": "....BHHHHHHBBGU",
+      "8": "....BBBBBBBB..."
+    },
+    "walk": [
+      ["....L.L..L.L...", "....Y.Y..Y.Y..."],
+      ["...L..L..L..L..", "...Y..Y..Y..Y.."]
+    ],
+    "facesWalk": true,
+    "hats": false,
+    "palette": {"B": "#F8F5FC", "H": "#FFFFFF", "D": "#C9BEDC", "L": "#C9BEDC"}
+  },
+  {
     "id": "robot",
     "name": "Robot",
     "group": "bot",
@@ -712,5 +864,414 @@
     ],
     "facesWalk": false,
     "hats": true
+  },
+  {
+    "id": "donut",
+    "name": "Donut",
+    "group": "snack",
+    "note": "A glazed donut with icing in its own colour, rainbow sprinkles and a smiley face on the dough.",
+    "eyeRow": 5,
+    "rows": [
+      "...BBBBBB...",
+      ".BBUBBMBBBB.",
+      "BBBBB..BWBBB",
+      "BWBBBBBBBBUB",
+      "OBBOBBBBOBBO",
+      "OOEPOOOOPEOO",
+      "OOOOOKKOOOOO",
+      ".NOOOOOOOON.",
+      "...NNNNNN..."
+    ],
+    "raised": {
+      "4": "LBBOBBBBOBBL",
+      "5": "LOEPOOOOPEOL",
+      "3": "BWBBBBBBBBUB"
+    },
+    "walk": [
+      ["...L....L...", "..LL...LL..."],
+      ["...L....L...", "...LL...LL.."]
+    ],
+    "facesWalk": false,
+    "hats": true,
+    "palette": {"O": "#E8B070", "N": "#B87A3C"}
+  },
+  {
+    "id": "onigiri",
+    "name": "Onigiri",
+    "group": "snack",
+    "note": "A rice ball with a nori wrap, rosy cheeks and a filling in its own colour peeking out the top.",
+    "eyeRow": 4,
+    "rows": [
+      ".....WW.....",
+      "....WBBW....",
+      "...WBBBBW...",
+      "..WWWWWWWW..",
+      "..WEPWWPEW..",
+      ".WWMWWWWMWW.",
+      ".WWKKKKKKWW.",
+      "WWWKKKKKKWWW",
+      ".SSKKKKKKSS."
+    ],
+    "raised": {
+      "6": "KWWKKKKKKWWK",
+      "7": "KWWKKKKKKWWK"
+    },
+    "walk": [
+      ["...L....L...", "..LL...LL..."],
+      ["...L....L...", "...LL...LL.."]
+    ],
+    "facesWalk": false,
+    "hats": true,
+    "palette": {"L": "#1F1F1F", "S": "#D6D3CC"}
+  },
+  {
+    "id": "maltese",
+    "name": "Maltese",
+    "group": "dog",
+    "note": "A small white fluffball with long hair to the floor and a top-knot bow in its accent colour.",
+    "eyeRow": 4,
+    "rows": [
+      "....C..C....",
+      ".....CC.....",
+      "..HHBBBBHH..",
+      ".HBBBBBBBBH.",
+      "DBBEPBBPEBBD",
+      "DBBBBKKBBBBD",
+      "DBBBBBMBBBBD",
+      "DDBBBBBBBBDD",
+      ".DBBHHHHBBD.",
+      ".DDBBBBBBDD."
+    ],
+    "raised": {
+      "7": "DDBBBBBBBBDD",
+      "8": "LDBBHHHHBBDL"
+    },
+    "walk": [
+      ["...L....L..."],
+      ["..L......L.."]
+    ],
+    "facesWalk": false,
+    "hats": false,
+    "palette": {"B": "#F4F0EA", "H": "#FFFFFF", "D": "#D3C9BB", "L": "#C9BEAE"}
+  },
+  {
+    "id": "scottie",
+    "name": "Scottie",
+    "group": "dog",
+    "note": "A side-on black Scottish terrier with pointy ears, bushy grey brows and beard, and a collar in its accent colour.",
+    "eyeRow": 3,
+    "rows": [
+      "...D.D.........D",
+      "...BDB.........B",
+      "..HHHBB........B",
+      ".BBPEBB.......BB",
+      "KBBBBBCBBBBBBBB.",
+      ".HHBBBCBBBBBBBB.",
+      ".HHBBBBBBBBBBBB.",
+      "..HBBBBBBBBBBBB.",
+      "...BHBHBBBBHBHB."
+    ],
+    "raised": {
+      "0": "...D.D........D.",
+      "1": "...BDB........B.",
+      "2": "..HHHBB.......B."
+    },
+    "walk": [
+      ["...LL......LL..."],
+      ["..LL........LL.."]
+    ],
+    "facesWalk": true,
+    "hats": true,
+    "palette": {"B": "#2E2E38", "H": "#8E8E9C", "D": "#18181E", "L": "#18181E", "E": "#FFFFFF"}
+  },
+  {
+    "id": "dachshund",
+    "name": "Dachshund",
+    "group": "dog",
+    "note": "A long, low sausage dog with a floppy ear, a skinny tail and a collar in its accent colour.",
+    "eyeRow": 1,
+    "rows": [
+      "..BBBB.............",
+      ".BPEBDD............",
+      "KBBBBDDC...........",
+      "....BBCBBBBBBBBBB..",
+      "....BBCBBBBBBBBBBDD",
+      "....BHHHHHHHHHHBB..",
+      ".....BBBBBBBBBBBB.."
+    ],
+    "raised": {
+      "3": "....BBCBBBBBBBBBB.D",
+      "4": "....BBCBBBBBBBBBBD."
+    },
+    "walk": [
+      [".....L.L.....L.L..."],
+      ["....L...L...L...L.."]
+    ],
+    "facesWalk": true,
+    "hats": true,
+    "palette": {"B": "#A65D2A", "H": "#C98A55", "D": "#6E3814", "L": "#6E3814"}
+  },
+  {
+    "id": "corgi",
+    "name": "Corgi",
+    "group": "dog",
+    "note": "A side-on corgi with huge ears, a white chest and socks, a fluffy bum and stumpy legs.",
+    "eyeRow": 3,
+    "rows": [
+      "..D.D..........",
+      "..BDBD.........",
+      ".BBBBB.........",
+      "BPEWBB.........",
+      "KWWWBCBBBBBBBB.",
+      ".WWWWCBBBBBBBBH",
+      "..WWWBBBBBBBBBH",
+      "...WWWWWWWWBBH."
+    ],
+    "raised": {
+      "0": ".D...D.........",
+      "1": ".BD.DB.........",
+      "5": ".WWWWCBBBBBBBBH"
+    },
+    "walk": [
+      ["...W.W.....W.W."],
+      ["..W...W...W...W"]
+    ],
+    "facesWalk": true,
+    "hats": true,
+    "palette": {"B": "#E0893A", "H": "#F5D2A8", "D": "#A85A1C", "L": "#A85A1C", "W": "#FBF4EA"}
+  },
+  {
+    "id": "pug",
+    "name": "Pug",
+    "group": "dog",
+    "note": "A round fawn pug facing you, with a black wrinkly mask, folded ears and a curly tail.",
+    "eyeRow": 3,
+    "rows": [
+      ".KK......KK.",
+      ".KBBBBBBBBK.",
+      "..BBDBBDBB..",
+      ".BEPKKKKPEB.",
+      ".BKKKKKKKKB.",
+      "..BKKMMKKB..",
+      "..BBBCCBBB.D",
+      ".BBBHHHHBBD.",
+      ".BBBHHHHBBB.",
+      "..BBBBBBBB.."
+    ],
+    "raised": {
+      "7": "LBBBHHHHBBDL",
+      "0": "KK........KK"
+    },
+    "walk": [
+      ["..LL....LL.."],
+      ["...LL..LL..."]
+    ],
+    "facesWalk": false,
+    "hats": true,
+    "palette": {"B": "#D9B77E", "H": "#EAD2A6", "D": "#A68350", "L": "#7A5C30", "K": "#2A2420"}
+  },
+  {
+    "id": "dalmatian",
+    "name": "Dalmatian",
+    "group": "dog",
+    "note": "A side-on white dalmatian with black spots, a black ear and a collar in its accent colour.",
+    "eyeRow": 2,
+    "rows": [
+      ".BBBB..........",
+      "BBBKK..........",
+      "BPEBKK.........",
+      "KBBBBCBBKBBBB..",
+      "..BBBCBBBBBKBBK",
+      "...BKBBBKBBBB.K",
+      "...BBBBBBBBKB.."
+    ],
+    "raised": {
+      "3": "KBBBBCBBKBBBB.K",
+      "4": "..BBBCBBBBBKBBK",
+      "5": "...BKBBBKBBBB.."
+    },
+    "walk": [
+      ["...L.L....L.L..", "...K.K....K.K.."],
+      ["..L...L..L...L.", "..K...K..K...K."]
+    ],
+    "facesWalk": true,
+    "hats": true,
+    "palette": {"B": "#F7F5F0", "H": "#FFFFFF", "D": "#B9B4AA", "L": "#F7F5F0"}
+  },
+  {
+    "id": "poodle",
+    "name": "Poodle",
+    "group": "dog",
+    "note": "A side-on poodle with a fluffy top-knot, pom-pom ears and tail, and a clipped apricot body.",
+    "eyeRow": 3,
+    "rows": [
+      "..HHH..........",
+      ".HHHHH.......HH",
+      ".HBBBH.......HH",
+      "BPEBBHH......B.",
+      "KBBBHHCBBBBBBB.",
+      "...HHHCBBBBBBB.",
+      "...HHH.BBBBBB..",
+      "....H...H...H.."
+    ],
+    "raised": {
+      "0": "..HHH........HH",
+      "1": ".HHHHH.......HH",
+      "2": ".HBBBH.......B.",
+      "3": "BPEBBHH......B."
+    },
+    "walk": [
+      ["....L...L...L.."],
+      ["...L...L.....L."]
+    ],
+    "facesWalk": true,
+    "hats": true,
+    "palette": {"B": "#E3A878", "H": "#F4CFAA", "D": "#A8693C", "L": "#A8693C"}
+  },
+  {
+    "id": "shiba",
+    "name": "Shiba",
+    "group": "dog",
+    "note": "A side-on shiba with pointed ears, a cream face and chest, and a curly tail over its back.",
+    "eyeRow": 3,
+    "rows": [
+      "..D.D.......",
+      ".DBDB...HBB.",
+      ".BBBBB.HB.B.",
+      "BPEHBB..BBB.",
+      "KWWWBCBBBBB.",
+      ".WWWWCBBBBB.",
+      "..WWWBBBBBB.",
+      "..WWWWWWBBB."
+    ],
+    "raised": {
+      "1": ".DBDB..HBB..",
+      "2": ".BBBBB.HB.B.",
+      "3": "BPEHBB..BB.."
+    },
+    "walk": [
+      ["..L.L...L.L."],
+      [".L...L.L...L"]
+    ],
+    "facesWalk": true,
+    "hats": true,
+    "palette": {"B": "#D2753A", "H": "#F2D3B0", "D": "#8E4518", "L": "#8E4518", "W": "#F8E8D2"}
+  },
+  {
+    "id": "beagle",
+    "name": "Beagle",
+    "group": "dog",
+    "note": "A side-on tricolour beagle with long brown ears, a black saddle and a white-tipped tail.",
+    "eyeRow": 2,
+    "rows": [
+      ".OOOO.........W",
+      "OOOOOO........K",
+      "OPEOOO.......K.",
+      "WWOOONCKKKKKKK.",
+      "KWWONNCKKKKKKO.",
+      ".WWONNOOOOOOOO.",
+      "..WWWWWWWOOOO.."
+    ],
+    "raised": {
+      "0": ".OOOO........W.",
+      "1": "OOOOOO.......K.",
+      "2": "OPEOOO......K.."
+    },
+    "walk": [
+      ["...W.W....O.O.."],
+      ["..W...W..O...O."]
+    ],
+    "facesWalk": true,
+    "hats": true,
+    "palette": {"O": "#C47A35", "N": "#8A4E1C", "K": "#2B2420", "W": "#FAF6EE", "E": "#FFFFFF", "B": "#C47A35", "L": "#8A4E1C"}
+  },
+  {
+    "id": "husky",
+    "name": "Husky",
+    "group": "dog",
+    "note": "A husky facing you with a grey and white mask, pointed ears and pale blue eyes.",
+    "eyeRow": 4,
+    "rows": [
+      ".B........B.",
+      ".BB......BB.",
+      ".BHBBBBBBHB.",
+      ".BBWWBBWWBB.",
+      "BBWEPWWPEWBB",
+      "BWWWWWWWWWWB",
+      ".WWWWKKWWWW.",
+      "..WWWMWWWW..",
+      "..BBCCCCBB..",
+      ".BBWWWWWWBB.",
+      "..BBBBBBBB.."
+    ],
+    "raised": {
+      "9": "LBBWWWWWWBBL"
+    },
+    "walk": [
+      ["..LL....LL.."],
+      ["...LL..LL..."]
+    ],
+    "facesWalk": false,
+    "hats": true,
+    "palette": {"B": "#6E7480", "H": "#B8BEC8", "D": "#454A54", "L": "#454A54", "W": "#F3F4F6", "E": "#8FD3FF"}
+  },
+  {
+    "id": "golden",
+    "name": "Golden retriever",
+    "group": "dog",
+    "note": "A side-on golden retriever with floppy ears, a feathery tail and a collar in its accent colour.",
+    "eyeRow": 2,
+    "rows": [
+      ".BBBB..........",
+      "BBBBDD.........",
+      "BPEBDD.........",
+      "KBBBDDCBBBBBBH.",
+      ".MBBBBCBBBBBBBH",
+      "...BBBBBBBBBB.H",
+      "...HBHHHHHBHB.."
+    ],
+    "raised": {
+      "3": "KBBBDDCBBBBBBHH",
+      "4": ".MBBBBCBBBBBBB.",
+      "5": "...BBBBBBBBBB.."
+    },
+    "walk": [
+      ["...L.L....L.L..", "...L.L....L.L.."],
+      ["..L...L..L...L.", "..L...L..L...L."]
+    ],
+    "facesWalk": true,
+    "hats": true,
+    "palette": {"B": "#E0A845", "H": "#F2CC80", "D": "#B57A22", "L": "#B57A22"}
+  },
+  {
+    "id": "frenchie",
+    "name": "Frenchie",
+    "group": "dog",
+    "note": "A French bulldog facing you, with big bat ears, a squashed nose and a stocky little body.",
+    "eyeRow": 3,
+    "rows": [
+      "BB......BB",
+      "BMB....BMB",
+      "BBBBBBBBBB",
+      "BEPBBBBPEB",
+      "BBBBKKBBBB",
+      ".BBDBBDBB.",
+      "..BBCCBB..",
+      ".BBHHHHBB.",
+      ".BBHHHHBB.",
+      "..BBBBBB.."
+    ],
+    "raised": {
+      "7": "LBBHHHHBBL",
+      "0": "B........B",
+      "1": "BB......BB"
+    },
+    "walk": [
+      [".LL....LL."],
+      ["..LL..LL.."]
+    ],
+    "facesWalk": false,
+    "hats": true,
+    "palette": {"B": "#8F8A86", "H": "#C9C4BE", "D": "#5E5955", "L": "#5E5955"}
   }
 ]

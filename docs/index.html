@@ -151,10 +151,9 @@
     <p class="lede">Agent Critters is a macOS app that gives every coding agent you're running its own critter. They live along the bottom of your desktop, behind your windows, and act out what their agent is up to: marching while it works, hopping when it needs you, snoring when it's been left alone.</p>
   </header>
 
-  <div class="stage"><canvas class="strip" id="hero" role="img" aria-label="Five crabs with labels walk along a dark desktop. Now and then two meet and scuffle, wave or leapfrog."></canvas></div>
+  <div class="stage"><canvas class="strip" id="hero" role="img" aria-label="Five critters with labels walk along a dark desktop. Two grow as their agents use more context, then shrink back when it's compacted. One finishes, burrows away and drops back in for a fresh session. Along the way two wave and two leapfrog."></canvas></div>
   <div class="stage-actions">
     <button class="btn" id="hero-drop" type="button">Drop them in again</button>
-    <button class="btn" id="hero-meet" type="button">Make two of them meet</button>
   </div>
   <noscript><p>The critters on this page are drawn live with JavaScript. Turn it on to see them walk, or watch them on the <a href="https://github.com/jamesbrooks/agent-critters">GitHub page</a>.</p></noscript>
 
@@ -267,7 +266,8 @@ agent-critters uninstall       <span class="c"># add --purge</span></pre>
   for (const url of ["PixelifySans.ttf", "../Sources/AgentCritters/Resources/PixelifySans.ttf"]) {
     try { document.fonts.add(await new FontFace("Pixelify Sans", `url(${url})`, { weight: "400 700" }).load()); break; } catch (e) {}
   }
-  const s = document.createElement("script"); s.src = "render/engine.js"; s.onload = start; document.head.appendChild(s);
+  const load = src => new Promise(ok => document.head.appendChild(Object.assign(document.createElement("script"), { src, onload: ok })));
+  await load("render/engine.js"); await load("render/choreo.js"); start();
 })();
 
 function start() {
@@ -292,9 +292,10 @@ function start() {
   }
 
   // Hero
-  const hero = strip($("hero"), { critters: CRAB_IDS, labels: "hush", size: "context", count: narrow() ? 3 : 5, interactions: ["scuffle", "wave", "leapfrog", "dance"], interval: 7, seed: "hero", agents: AG, activity: "off" });
-  $("hero-drop").onclick = () => hero.dropAll();
-  $("hero-meet").onclick = () => hero.poke();
+  const hero = strip($("hero"), { critters: CRAB_IDS, labels: "hush", size: "context", count: narrow() ? 3 : 5, interactions: [], seed: "hero", agents: AG, activity: "off" });
+  siteHero(hero);
+  hero.draw();
+  $("hero-drop").onclick = () => hero.crabs.forEach((c, i) => { if (c.mode === "walk") { c.mode = "drop"; c.t = -i * 0.18; c.landed = false; } });
 
   // States
   const STATES = [

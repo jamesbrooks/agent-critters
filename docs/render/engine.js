@@ -230,6 +230,7 @@ class Stage {
     }
   }
   step(dt) {
+    if (this.script) this.script.before(dt);
     this.clock += dt;
     const W = this.W;
     for (const c of this.crabs) {
@@ -280,6 +281,7 @@ class Stage {
     if (this.opts.demo) this.runDemo(dt);
     this.particles = this.particles.filter(p => (p.life += dt) < p.max);
     for (const p of this.particles) { p.vy += 380 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+    if (this.script) this.script.after(dt);
   }
   runDemo(dt) {
     const d = this.opts.demo;

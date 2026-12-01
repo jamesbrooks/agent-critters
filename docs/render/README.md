@@ -26,9 +26,10 @@ You need Google Chrome, `ffmpeg` (`brew install ffmpeg`) and, for AVIF, `avifenc
 ## What's here
 
 - `engine.js` is the critter engine the site and the playground draw with: sprites, sizes, walking, drops and digs, interactions and the nine label styles. `docs/index.html`, `docs/studio.html` and `docs/editor.html` load this same file, so a change here shows up everywhere. The pixel style's font comes from `Sources/AgentCritters/Resources/PixelifySans.ttf`.
+- `choreo.js` plays scripted scenes: a timeline of walks, drops, digs and interactions that loops. The README banner and the site's banner (`siteHero`) both use it, and `docs/index.html` loads it next to the engine.
 - `scenes.js` describes each image: its size, length, frame rate, outputs, which critters and agents it uses, and anything scripted, like a drop-in at 0.5 seconds. Add a scene here to add an image.
 - `rig.js` runs one scene: it steps the engine, draws each frame at 2x and writes the frames out as PNG data URLs.
-- `render.html` loads the critters, then the three scripts above.
+- `render.html` loads the critters, then the scripts above.
 - `render.sh` opens `render.html?scene=<name>` in headless Chrome with `--dump-dom`, decodes the frames, and writes the scene's outputs with `ffmpeg` and `avifenc`.
 
 ## Critters

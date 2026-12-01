@@ -43,50 +43,34 @@ function wordmark(ctx, W, y) {
   ctx.drawImage(shadow, x + s, y + s, shadow.width * s, shadow.height * s);
   ctx.drawImage(word, x, y, word.width * s, word.height * s);
 }
-// The scene moves every critter itself: each stands still unless a walk is under way.
-function heroCast(rig) {
-  const fighter = (title, agent) => ({ title, agent, folder: "api", session: "main", state: "working", tokens: 88000 });
-  const agents = [fighter("Rewrite auth.ts", "Claude"), fighter("Also rewrite auth.ts", "Codex"), agent(2, { title: "Waiting on you" }), agent(3, { title: "Popcorn break" })];
-  const st = rig.panel({ x: 0, y: 0, w: FULL, h: 280, opts: { critters: CRAB_IDS, labels: "hush", size: "fixed", agents, count: 4, interactions: [], seed: "conflict" } });
-  hold(st);
-  rig.overlay(ctx => wordmark(ctx, FULL, 26));
-  st.speed = c => c.cue && !(st.inter && st.inter.members.includes(c)) ? c.cue.pace : 0;
-  rig.after(r => st.crabs.forEach(c => {
-    const q = c.cue; if (!q) return;
-    const k = Math.min(1, (r.t - q.t0) / q.dur);
-    c.x = q.from + (q.to - q.from) * k; c.dir = q.dir;
-    if (k >= 1) c.cue = null;
-  }));
-  const C = st.crabs, mid = st.W / 2, at = (t, fn) => rig.at(t, r => fn(r.t));
-  return {
-    left: i => mid - 2 - C[i].w / 2, right: i => mid + 2 + C[i].w / 2,
-    place(i, cx, dir) { C[i].x = cx - C[i].w / 2; C[i].dir = dir; },
-    walk(i, t, cx, dur) { at(t, now => { const c = C[i], to = cx - c.w / 2; c.cue = { from: c.x, to, t0: now, dur, pace: Math.abs(to - c.x) / dur, dir: Math.sign(to - c.x) || c.dir }; }); },
-    face(i, t, dir) { at(t, () => { C[i].dir = dir; }); },
-    state(i, t, s) { at(t, () => { C[i].a = { ...C[i].a, state: s }; }); },
-    gone(i) { C[i].mode = "gone"; },
-    drop(i, t, cx, dir) { at(t, () => { const c = C[i]; c.x = cx - c.w / 2; c.dir = dir; c.mode = "drop"; c.t = 0; c.landed = false; }); },
-    dig(i, t) { at(t, () => { C[i].mode = "dig"; C[i].t = 0; }); },
-    scuffle(t, loser) { at(t, () => { st.startInteraction("scuffle", C[0], C[1]); st.inter.loser = C[loser]; }); },
-    dance(i, t) { at(t, () => st.startInteraction("dance", C[i])); },
-  };
-}
-
 // One agent is strolling when a second drops in on the same file. They scuffle, the loser burrows away and the winner dances.
 SCENES.hero = {
   fps: 30, seconds: 10.3, width: FULL, height: 280, outputs: ["gif", "avif", "png"], still: 4.7,
   build(rig) {
-    const h = heroCast(rig);
-    h.place(0, 360, -1); h.gone(1); h.place(2, 60, 1); h.place(3, 820, -1);
-    h.walk(0, 0, 320, 1.2);
-    h.drop(1, 1.3, 540, -1);
+    const fighter = (title, agent) => ({ title, agent, folder: "api", session: "main", state: "working", tokens: 88000 });
+    const agents = [fighter("Rewrite auth.ts", "Claude"), fighter("Also rewrite auth.ts", "Codex"), agent(2, { title: "Waiting on you" }), agent(3, { title: "Popcorn break" })];
+    const st = rig.panel({ x: 0, y: 0, w: FULL, h: 280, opts: { critters: CRAB_IDS, labels: "hush", size: "fixed", agents, count: 4, interactions: [], seed: "conflict" } });
+    rig.overlay(ctx => wordmark(ctx, FULL, 26));
+    const h = new Choreo(st, 10.3);
+    h.place(0, 360 / FULL, -1); h.gone(1); h.place(2, 60 / FULL, 1); h.place(3, 820 / FULL, -1);
+    h.walk(0, 0, 320 / FULL, 1.2);
+    h.drop(1, 1.3, 540 / FULL, -1);
     h.face(0, 1.9, 1);
-    h.walk(0, 2.4, h.left(0), 1.6); h.walk(1, 2.4, h.right(1), 1.6);
-    h.scuffle(4.0, 1);
+    const s = h.meet(0, 1, 2.4, 0.5, 1.6); h.pair("scuffle", 0, 1, s, 1);
     h.dig(1, 7.0); h.dance(0, 7.1);
-    h.walk(0, 9.2, 360, 1.1);
-    h.walk(2, 1.0, 150, 2.2); h.walk(2, 6.0, 60, 2.2); h.face(2, 8.3, 1);
-    h.state(3, 4.3, "working"); h.walk(3, 4.6, 760, 1.5); h.walk(3, 8.4, 820, 1.5); h.face(3, 9.95, -1); h.state(3, 9.95, "idle");
+    h.walk(0, 9.2, 360 / FULL, 1.1);
+    h.walk(2, 1.0, 150 / FULL, 2.2); h.walk(2, 6.0, 60 / FULL, 2.2); h.face(2, 8.3, 1);
+    h.state(3, 4.3, "working"); h.walk(3, 4.6, 760 / FULL, 1.5); h.walk(3, 8.4, 820 / FULL, 1.5); h.face(3, 9.95, -1); h.state(3, 9.95, "idle");
+  },
+};
+
+// The site's banner, as it plays at the top of docs/index.html. Add &narrow=1 to see the three-critter cut for small screens.
+SCENES["site-hero"] = {
+  fps: 30, seconds: 20, width: 1020, height: 270,
+  build(rig) {
+    const narrow = new URLSearchParams(location.search).has("narrow");
+    const st = rig.panel({ x: 0, y: 0, w: narrow ? 360 : 1020, h: 270, opts: { critters: CRAB_IDS, labels: "hush", size: "context", agents: AGENTS, count: narrow ? 3 : 5, interactions: [], seed: "hero", activity: "off" } });
+    siteHero(st);
   },
 };
 

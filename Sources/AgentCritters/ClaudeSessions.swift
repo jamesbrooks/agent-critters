@@ -96,6 +96,7 @@ final class ClaudeSessions {
 
     func agents(now: Date = Date(), info: (Int32) -> Proc.Info? = Proc.info) -> [Agent] {
         var seen = Set<String>()
+        var read: Set<String> = []
         var out: [Agent] = []
         for dir in configDirs {
             let sessions = dir + "/sessions"
@@ -106,15 +107,19 @@ final class ClaudeSessions {
                       let process = info(session.pid), session.isOwned(by: process),
                       seen.insert(session.sessionId).inserted
                 else { continue }
-                let read = transcript(for: session, in: dir, now: now).flatMap(transcripts.read)
+                let path = transcript(for: session, in: dir, now: now)
+                path.map { read.insert($0) }
+                let transcript = path.flatMap(transcripts.read)
                 out.append(Agent(
                     id: "claude:" + session.sessionId, kind: .claude,
                     state: ClaudeSession.state(status: session.status, updatedAt: session.statusUpdatedAt, now: now),
-                    title: session.givenName ?? read?.title ?? "", folder: session.folder, pid: session.pid,
-                    contextTokens: read?.contextTokens
+                    title: session.givenName ?? transcript?.title ?? "", folder: session.folder, pid: session.pid,
+                    contextTokens: transcript?.contextTokens
                 ))
             }
         }
+        transcripts.keep(read)
+        transcriptPaths = transcriptPaths.filter { seen.contains($0.key) }
         return out
     }
 
@@ -164,6 +169,11 @@ final class TranscriptReader {
     private static let assistant = Data(#""type":"assistant""#.utf8)
 
     private var entries: [String: Entry] = [:]
+
+    /// Forgets transcripts of sessions that have ended.
+    func keep(_ paths: Set<String>) {
+        entries = entries.filter { paths.contains($0.key) }
+    }
 
     func read(_ path: String) -> Transcript? {
         guard let size = (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? UInt64 else {

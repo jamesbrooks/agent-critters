@@ -65,11 +65,17 @@ final class CodexThreads {
 
     func agents(now: Date = Date(), processes: [CodexProcess]? = nil) -> [Agent] {
         let found = processes ?? Self.processes()
-        guard !found.isEmpty else { return [] }
+        guard !found.isEmpty else {
+            rollouts = [:]
+            return []
+        }
         let database = path(now: now).flatMap(Self.open)
         defer { database.map { _ = sqlite3_close($0) } }
+        var used: Set<String> = []
+        defer { rollouts = rollouts.filter { used.contains($0.key) } }
         return found.map { process in
             let thread = database.flatMap { Self.thread(for: process, in: $0) }
+            thread.map { used.insert($0.rolloutPath) }
             let rollout = thread.flatMap { read($0) }
             let folder = ((thread?.cwd ?? process.cwd ?? "") as NSString).lastPathComponent
             // A Node wrapper's PID is what a terminal sees as its foreground program.

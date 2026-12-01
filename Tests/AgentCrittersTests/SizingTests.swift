@@ -1,9 +1,9 @@
 import Foundation
 import Testing
-@testable import DeskCrabs
+@testable import AgentCritters
 
 private func tempFile(_ text: String) throws -> URL {
-    let url = FileManager.default.temporaryDirectory.appendingPathComponent("desk-crabs-\(UUID().uuidString).jsonl")
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("agent-critters-\(UUID().uuidString).jsonl")
     try Data(text.utf8).write(to: url)
     return url
 }

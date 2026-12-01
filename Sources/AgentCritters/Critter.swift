@@ -102,7 +102,7 @@ struct Critter: Equatable {
 
     static let all: [Critter] = {
         let (critters, problems) = load(file.flatMap { try? Data(contentsOf: $0) } ?? Data())
-        problems.forEach { NSLog("DeskCrabs: skipping critter, \($0)") }
+        problems.forEach { NSLog("AgentCritters: skipping critter, \($0)") }
         precondition(!critters.isEmpty, "critters.json has no usable critters")
         return critters
     }()

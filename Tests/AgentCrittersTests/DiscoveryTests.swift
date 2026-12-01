@@ -1,10 +1,10 @@
 import Foundation
 import SQLite3
 import Testing
-@testable import DeskCrabs
+@testable import AgentCritters
 
 private func tempDir() throws -> URL {
-    let url = FileManager.default.temporaryDirectory.appendingPathComponent("desk-crabs-\(UUID().uuidString)")
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("agent-critters-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
     return url
 }
@@ -292,7 +292,7 @@ private func sessionJSON(pid: Int32, id: String, cwd: String, status: String, up
 }
 
 @Suite struct LiveDiscovery {
-    @Test(.enabled(if: ProcessInfo.processInfo.environment["DESK_CRABS_LIVE"] != nil))
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["AGENT_CRITTERS_LIVE"] != nil))
     func printsWhatThisMacHasRunning() {
         let source = AgentSource()
         let clock = ContinuousClock()

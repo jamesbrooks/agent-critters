@@ -1,4 +1,4 @@
-# Desk Crabs
+# Agent Critters
 
 Pixel crabs that walk along the bottom of your Mac's desktop, one for each coding agent running on it. They sit above the wallpaper and behind every window, and clicks pass straight through them.
 
@@ -23,13 +23,13 @@ Every crab also gets its own shape, colour, hat and way of walking, picked from 
 ## Setup
 
 ```sh
-git clone git@github.com:jamesbrooks/deskcrabs.git
-cd deskcrabs
-scripts/build-app.sh          # builds build/DeskCrabs.app
+git clone git@github.com:jamesbrooks/agent-critters.git
+cd agent-critters
+scripts/build-app.sh          # builds build/AgentCritters.app
 scripts/install-login.sh      # starts it now and at every login
 ```
 
-To try it without starting at login, run `open build/DeskCrabs.app` instead, and quit it with `pkill DeskCrabs`.
+To try it without starting at login, run `open build/AgentCritters.app` instead, and quit it with `pkill AgentCritters`.
 
 If Rex is installed somewhere unusual, set `REX_BIN` to the path of its `rex` binary.
 
@@ -38,8 +38,8 @@ If Rex is installed somewhere unusual, set `REX_BIN` to the path of its `rex` bi
 Change settings with `defaults write`. The app picks them up within a poll, with no restart.
 
 ```sh
-defaults write net.jamesbrooks.desk-crabs labels bubble
-defaults delete net.jamesbrooks.desk-crabs labels      # back to the default
+defaults write net.jamesbrooks.agent-critters labels bubble
+defaults delete net.jamesbrooks.agent-critters labels      # back to the default
 ```
 
 | Key | Default | Values |
@@ -57,14 +57,14 @@ defaults delete net.jamesbrooks.desk-crabs labels      # back to the default
 | `pollInterval` | `2` | seconds between checks for agents, 1 to 30 |
 | `arrivals` | `true` | `false` fades crabs in and out instead of dropping and digging |
 
-Critters live in `Sources/DeskCrabs/Resources/critters.json`. The groups are `crab`, `sea`, `land`, `sky`, `fantasy`, `bot` and `snack`.
+Critters live in `Sources/AgentCritters/Resources/critters.json`. The groups are `crab`, `sea`, `land`, `sky`, `fantasy`, `bot` and `snack`.
 
 ## Day to day
 
 ```sh
-launchctl kickstart -k gui/$(id -u)/net.jamesbrooks.desk-crabs   # restart after a rebuild
-launchctl bootout gui/$(id -u)/net.jamesbrooks.desk-crabs        # stop until next login
-rm ~/Library/LaunchAgents/net.jamesbrooks.desk-crabs.plist       # after bootout, stops it starting at login
+launchctl kickstart -k gui/$(id -u)/net.jamesbrooks.agent-critters   # restart after a rebuild
+launchctl bootout gui/$(id -u)/net.jamesbrooks.agent-critters        # stop until next login
+rm ~/Library/LaunchAgents/net.jamesbrooks.agent-critters.plist       # after bootout, stops it starting at login
 ```
 
 ## Tests

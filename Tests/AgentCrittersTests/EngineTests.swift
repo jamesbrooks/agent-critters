@@ -1,6 +1,6 @@
 import AppKit
 import Testing
-@testable import DeskCrabs
+@testable import AgentCritters
 
 @Suite struct SettingsTests {
     static func settings(_ values: [String: Any]) -> Settings { Settings { values[$0] } }

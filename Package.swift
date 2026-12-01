@@ -2,17 +2,17 @@
 import PackageDescription
 
 let package = Package(
-    name: "DeskCrabs",
+    name: "AgentCritters",
     platforms: [.macOS(.v14)],
     targets: [
         .executableTarget(
-            name: "DeskCrabs",
+            name: "AgentCritters",
             resources: [.process("Resources")],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         .testTarget(
-            name: "DeskCrabsTests",
-            dependencies: ["DeskCrabs"],
+            name: "AgentCrittersTests",
+            dependencies: ["AgentCritters"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
     ]

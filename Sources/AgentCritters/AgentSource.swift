@@ -5,7 +5,7 @@ final class AgentSource {
     private let claude: ClaudeSessions
     private let codex: CodexThreads
     private let rex: RexSource
-    private let queue = DispatchQueue(label: "desk-crabs.agents")
+    private let queue = DispatchQueue(label: "agent-critters.agents")
     private var rexRetryAt = Date.distantPast
 
     init(claude: ClaudeSessions = ClaudeSessions(), codex: CodexThreads = CodexThreads(), rex: RexSource = RexSource()) {

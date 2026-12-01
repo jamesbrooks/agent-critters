@@ -2,9 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-label=net.jamesbrooks.desk-crabs
+label=net.jamesbrooks.agent-critters
 plist=~/Library/LaunchAgents/$label.plist
-binary="$PWD/build/DeskCrabs.app/Contents/MacOS/DeskCrabs"
+binary="$PWD/build/AgentCritters.app/Contents/MacOS/AgentCritters"
 [ -x "$binary" ] || scripts/build-app.sh
 
 cat > "$plist" <<PLIST
@@ -21,7 +21,7 @@ cat > "$plist" <<PLIST
 </plist>
 PLIST
 
-pkill -x DeskCrabs || true
+pkill -x AgentCritters || true
 launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$plist"
 echo "Installed $plist"

@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import DeskCrabs
+@testable import AgentCritters
 
 @Suite struct AgentTests {
     @Test func recognisesAgentsByProgramOrApp() {

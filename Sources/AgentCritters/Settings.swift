@@ -1,6 +1,6 @@
 import Foundation
 
-/// Everything the user can set with `defaults write net.jamesbrooks.desk-crabs`; bad values fall back to the default.
+/// Everything the user can set with `defaults write net.jamesbrooks.agent-critters`; bad values fall back to the default.
 struct Settings: Equatable {
     enum Displays: String { case main, portrait, all }
     enum Spread: String { case mirror, split }

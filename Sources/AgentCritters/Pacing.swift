@@ -2,11 +2,10 @@ import Foundation
 
 /// When the strip next needs a frame: every frame while anything moves, else only when a dozer's zzz changes.
 enum Pacing {
-    static let frame = 1.0 / 30
     static let zzzBeat = 0.8
 
-    /// Seconds to the next tick, or nil when there's nothing left to draw.
-    static func delay(moving: Bool, dozing clocks: [Double]) -> Double? {
+    /// Seconds to the next tick, or nil when there's nothing left to draw; `frame` is one frame's length.
+    static func delay(moving: Bool, dozing clocks: [Double], frame: Double) -> Double? {
         if moving { return frame }
         guard let next = clocks.map({ zzzBeat - $0.truncatingRemainder(dividingBy: zzzBeat) }).min() else { return nil }
         return min(max(next, frame), zzzBeat)

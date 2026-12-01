@@ -3,25 +3,34 @@ import Testing
 @testable import AgentCritters
 
 struct PacingTests {
+    private let frame = 1.0 / 30
+
+    @Test func fpsDefaultsTo30AndStaysInRange() {
+        #expect(Settings().fps == 30)
+        #expect(Settings { $0 == "fps" ? "60" : nil }.fps == 60)
+        #expect(Settings { $0 == "fps" ? "500" : nil }.fps == 30)
+        #expect(Settings { $0 == "fps" ? "fast" : nil }.fps == 30)
+    }
+
     @Test func movingCrittersGetEveryFrame() {
-        #expect(Pacing.delay(moving: true, dozing: [0.3]) == Pacing.frame)
+        #expect(Pacing.delay(moving: true, dozing: [0.3], frame: frame) == frame)
     }
 
     @Test func dozersWakeOnlyWhenTheirZzzChanges() throws {
-        let delay = try #require(Pacing.delay(moving: false, dozing: [0.5, 1.7]))
+        let delay = try #require(Pacing.delay(moving: false, dozing: [0.5, 1.7], frame: frame))
         #expect(abs(delay - 0.3) < 1e-9)
     }
 
     @Test func dozerDelayNeverDropsBelowAFrame() {
-        #expect(Pacing.delay(moving: false, dozing: [0.79999]) == Pacing.frame)
+        #expect(Pacing.delay(moving: false, dozing: [0.79999], frame: frame) == frame)
     }
 
     @Test func nothingOnScreenStopsTheClock() {
-        #expect(Pacing.delay(moving: false, dozing: []) == nil)
+        #expect(Pacing.delay(moving: false, dozing: [], frame: frame) == nil)
     }
 
     @Test func longTicksStepFarEnoughToKeepTheZzzBeat() {
-        #expect(Pacing.maxStep(after: Pacing.frame) == 0.1 + Pacing.frame)
+        #expect(Pacing.maxStep(after: frame) == 0.1 + frame)
         #expect(Pacing.maxStep(after: 0.8) >= 0.8)
     }
 

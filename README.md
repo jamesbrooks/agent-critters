@@ -57,6 +57,7 @@ defaults delete net.jamesbrooks.agent-critters labels      # back to the default
 | `speed` | `1` | Walking speed multiplier, `0.25` to `4` |
 | `sizeSpeed` | `true` | Smaller critters walk faster (a double-size one at half speed). `false` gives every size the same pace |
 | `pollInterval` | `2` | seconds between checks for agents, 1 to 30 |
+| `fps` | `30` | frames per second while critters move, 10 to 120 |
 | `arrivals` | `true` | `false` fades crabs in and out instead of dropping and digging |
 
 Critters live in `Sources/AgentCritters/Resources/critters.json`. The groups are `crab`, `sea`, `land`, `sky`, `fantasy`, `bot` and `snack`.

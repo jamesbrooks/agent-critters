@@ -18,6 +18,7 @@ struct Settings: Equatable {
     var speed = 1.0
     var sizeSpeed = true
     var pollInterval = 2.0
+    var fps = 30.0
     var arrivals = true
 
     init() {}
@@ -56,6 +57,7 @@ struct Settings: Equatable {
         case "false", "no", "0": sizeSpeed = false
         default: sizeSpeed = true
         }
+        if let v = number("fps", in: 10...120) { fps = v.rounded() }
         switch text("labelTokens") {
         case "false", "no", "0": labelTokens = false
         default: labelTokens = true

@@ -149,7 +149,7 @@ final class PondView: NSView {
     private var particles: [Particle] = []
     private var last = Date()
     private var timer: Timer?
-    private var delay = Pacing.frame
+    private var delay = 0.0
     private(set) var paused = false
     private let sprites = CALayer()
     private let dozes = CALayer()
@@ -241,19 +241,21 @@ final class PondView: NSView {
     }
 
     private func start() {
-        guard !paused, timer == nil || delay != Pacing.frame else { return }
+        guard !paused, timer == nil || delay != frameTime else { return }
         if timer == nil { last = Date() }
-        schedule(Pacing.frame)
+        schedule(frameTime)
     }
 
     private func schedule(_ delay: Double) {
         timer?.invalidate()
         self.delay = delay
-        let t = Timer(timeInterval: delay, repeats: delay == Pacing.frame) { [weak self] _ in self?.tick() }
-        if delay > Pacing.frame { t.tolerance = 0.02 }
+        let t = Timer(timeInterval: delay, repeats: delay == frameTime) { [weak self] _ in self?.tick() }
+        if delay > frameTime { t.tolerance = 0.02 }
         RunLoop.main.add(t, forMode: .common)
         timer = t
     }
+
+    private var frameTime: Double { 1 / settings.fps }
 
     private func moving(_ crab: Crab) -> Bool {
         crab.stageTime < 0 || crab.stage != .walking || crab.act != nil || crab.grow > 0 || crab.agent.state != .idle
@@ -325,7 +327,7 @@ final class PondView: NSView {
         render()
         let busy = !particles.isEmpty || !acts.isEmpty || crabs.values.contains(where: moving)
         let dozing = crabs.values.filter { $0.agent.state == .idle }.map(\.clock)
-        if let next = Pacing.delay(moving: busy, dozing: dozing) {
+        if let next = Pacing.delay(moving: busy, dozing: dozing, frame: frameTime) {
             if next != delay || !(timer?.isValid ?? false) { schedule(next) }
         } else {
             timer?.invalidate()

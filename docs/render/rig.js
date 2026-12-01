@@ -18,7 +18,7 @@
   const ctx = main.getContext("2d");
 
   const rig = {
-    panels: [], events: [], hooks: [], overlays: [], log: [], t: 0,
+    panels: [], events: [], hooks: [], afters: [], overlays: [], log: [], t: 0,
     panel(p) {
       const c = document.createElement("canvas");
       Object.defineProperty(c, "clientWidth", { value: p.w });
@@ -29,6 +29,7 @@
     },
     at(t, fn) { this.events.push({ t, fn, done: false }); },
     every(fn) { this.hooks.push(fn); },
+    after(fn) { this.afters.push(fn); },
     overlay(fn) { this.overlays.push(fn); },
     note(s) { this.log.push(`${this.t.toFixed(2)} ${s}`); },
   };
@@ -48,6 +49,7 @@
         p.stage.step(dt);
         if (p.stage.inter && p.stage.inter !== before) rig.note(`${p.caption || "panel"}: ${p.stage.inter.kind}`);
       }
+      for (const h of rig.afters) h(rig, dt);
     }
   }
   function draw() {

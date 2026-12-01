@@ -2,7 +2,7 @@
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/hero.png">
   <source srcset="docs/hero.avif" type="image/avif">
-  <img alt="Agent Critters, in big pixel letters. Underneath, two crabs both rewriting auth.ts settle it with a scuffle in a cartoon dust cloud, while one waiting on you hops about and another dozes" src="docs/hero.gif" width="880">
+  <img alt="Agent Critters, in big pixel letters. Underneath, a crab rewriting auth.ts is joined by a second crab that drops in to rewrite the same file. They scuffle in a cartoon dust cloud, the loser burrows away and the winner dances, while one waiting on you hops about and a dozing one wakes up to watch" src="docs/hero.gif" width="880">
 </picture>
 </a>
 

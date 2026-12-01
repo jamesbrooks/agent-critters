@@ -1,0 +1,472 @@
+#!/bin/bash
+# agent-critters: install, update and manage Agent Critters. Run `agent-critters help`.
+set -euo pipefail
+
+REPO=${AGENT_CRITTERS_REPO:-jamesbrooks/agent-critters}
+LABEL=${AGENT_CRITTERS_LABEL:-net.jamesbrooks.agent-critters}
+APPS=${AGENT_CRITTERS_APPS:-$HOME/Applications}
+BIN_DIR=${AGENT_CRITTERS_BIN:-$HOME/.local/bin}
+APP=$APPS/AgentCritters.app
+PLIST=$HOME/Library/LaunchAgents/$LABEL.plist
+DOMAIN=gui/$(id -u)
+ASSET=AgentCritters.zip
+TMP_DIR=""
+EXE=Contents/MacOS/AgentCritters
+
+# key|default|kind|allowed (enum values, or min max for numbers)
+SETTINGS='displays|main|enum|main portrait all
+spread|mirror|enum|mirror split
+critters|crabs|list|
+labels|pill|enum|pill minimal bubble sign tag none
+interactions|scuffle,wave,leapfrog,dance|set|scuffle wave leapfrog dance
+interactionInterval|20|number|5 3600
+scale|3|number|2 5
+size|context|enum|context random fixed
+sizeTokens|200000|number|10000 2000000
+labelTokens|true|bool|
+speed|1|number|0.25 4
+sizeSpeed|true|bool|
+pollInterval|2|number|1 30
+arrivals|true|bool|'
+
+usage() {
+  cat <<'EOF'
+agent-critters: manage Agent Critters, the desktop crabs for your coding agents
+
+Usage:
+  agent-critters install [build-N]     Install the latest release (or build-N) and start it at login
+  agent-critters update                Update the app and this command to the latest release
+  agent-critters version               Show the installed build and the latest release
+  agent-critters status                Show whether it's running, its PID, CPU and LaunchAgent
+  agent-critters start | stop | restart
+  agent-critters uninstall [--purge]   Remove the app, LaunchAgent and this command (--purge: settings too)
+  agent-critters config                List settings with their defaults and allowed values
+  agent-critters config KEY            Show one setting
+  agent-critters config KEY VALUE      Change a setting (the app picks it up within seconds)
+  agent-critters config --reset [KEY]  Put one setting, or all of them, back to the default
+  agent-critters help
+
+Install options:
+  --zip FILE    Install from a local release zip (needs FILE.sha256 next to it)
+  --app PATH    Use an app you built yourself at PATH instead of downloading one
+  --no-start    Don't start it now (install, update)
+
+Downloads use the GitHub CLI (gh) when it's logged in, otherwise curl (with
+GITHUB_TOKEN if set). Exit codes: 0 ok, 1 failed, 2 bad usage, 3 not running
+or not installed (status).
+EOF
+}
+
+die() { echo "agent-critters: $*" >&2; exit 1; }
+usage_error() { echo "agent-critters: $*" >&2; echo "Run 'agent-critters help' for usage." >&2; exit 2; }
+say() { echo "$*"; }
+
+pretty() { case "$1" in "$HOME"/*) echo "~${1#"$HOME"}" ;; *) echo "$1" ;; esac; }
+
+plist_get() { /usr/libexec/PlistBuddy -c "Print :$2" "$1" 2>/dev/null; }
+
+# The app the LaunchAgent runs, or the default install if there's no LaunchAgent.
+current_app() {
+  local binary
+  if binary=$(plist_get "$PLIST" ProgramArguments:0); then
+    echo "${binary%/"$EXE"}"
+  elif [ -d "$APP" ]; then
+    echo "$APP"
+  else
+    return 1
+  fi
+}
+
+build_of() { plist_get "$1/Contents/Info.plist" CFBundleVersion || echo 0; }
+
+describe() {
+  local build
+  build=$(build_of "$1")
+  if [ "$build" = 0 ]; then echo "a source build"; else echo "build-$build"; fi
+}
+
+check_tag() { [[ "$1" =~ ^build-[1-9][0-9]*$ ]] || usage_error "'$1' isn't a release tag like build-12"; }
+
+check_macos() {
+  [ "$(uname -s)" = Darwin ] || die "Agent Critters only runs on macOS"
+  local version
+  version=$(sw_vers -productVersion)
+  [ "${version%%.*}" -ge 14 ] || die "Agent Critters needs macOS 14 or later (this Mac has $version)"
+}
+
+have_gh() { command -v gh >/dev/null && gh auth status --hostname github.com >/dev/null 2>&1; }
+
+auth_header() { echo "Authorization: Bearer $GITHUB_TOKEN"; }
+
+no_access() {
+  die "couldn't get a release from $REPO. Check your internet connection, and that it has a release: https://github.com/$REPO/releases"
+}
+
+latest_tag() {
+  if [ -n "${AGENT_CRITTERS_LATEST:-}" ]; then echo "$AGENT_CRITTERS_LATEST"; return; fi
+  local tag
+  if have_gh && tag=$(gh release view --repo "$REPO" --json tagName --jq .tagName 2>/dev/null); then
+    echo "$tag"; return
+  fi
+  if [ -n "${GITHUB_TOKEN:-}" ]; then
+    curl -fsSL -H "$(auth_header)" "https://api.github.com/repos/$REPO/releases/latest" | plutil -extract tag_name raw -o - - 2>/dev/null && return
+  else
+    tag=$(curl -fsSI "https://github.com/$REPO/releases/latest" 2>/dev/null | tr -d '\r' | sed -n 's|^[Ll]ocation: .*/releases/tag/||p')
+    [ -n "$tag" ] && { echo "$tag"; return; }
+  fi
+  return 1
+}
+
+download() {
+  local tag=$1 dir=$2
+  say "Downloading ${tag:-the latest release} from $REPO"
+  if have_gh; then
+    gh release download ${tag:+"$tag"} --repo "$REPO" --pattern "$ASSET" --pattern "$ASSET.sha256" --dir "$dir" && return
+    echo "gh couldn't download it, trying curl" >&2
+  fi
+  if [ -n "${GITHUB_TOKEN:-}" ]; then
+    download_api "$tag" "$dir" && return
+  else
+    local base="https://github.com/$REPO/releases/latest/download"
+    [ -z "$tag" ] || base="https://github.com/$REPO/releases/download/$tag"
+    curl -fsSL -o "$dir/$ASSET" "$base/$ASSET" && curl -fsSL -o "$dir/$ASSET.sha256" "$base/$ASSET.sha256" && return
+  fi
+  no_access
+}
+
+download_api() {
+  local tag=$1 dir=$2 path=latest name i url found
+  [ -z "$tag" ] || path="tags/$tag"
+  curl -fsSL -H "$(auth_header)" -o "$dir/release.json" "https://api.github.com/repos/$REPO/releases/$path" || return 1
+  for name in "$ASSET" "$ASSET.sha256"; do
+    i=0 found=""
+    while url=$(plutil -extract "assets.$i.url" raw -o - "$dir/release.json" 2>/dev/null); do
+      if [ "$(plutil -extract "assets.$i.name" raw -o - "$dir/release.json")" = "$name" ]; then found=$url; break; fi
+      i=$((i + 1))
+    done
+    [ -n "$found" ] || { echo "the release has no $name" >&2; return 1; }
+    curl -fsSL -H "$(auth_header)" -H "Accept: application/octet-stream" -o "$dir/$name" "$found" || return 1
+  done
+}
+
+# launchd can refuse a bootstrap right after a bootout, so retry briefly.
+bootstrap() {
+  local _
+  for _ in 1 2 3 4 5; do
+    launchctl bootstrap "$DOMAIN" "$PLIST" 2>/dev/null && return
+    sleep 1
+  done
+  die "launchctl couldn't load $PLIST"
+}
+
+loaded() { launchctl print "$DOMAIN/$LABEL" >/dev/null 2>&1; }
+
+stop_app() {
+  launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
+  pkill -f -x "$1/$EXE" 2>/dev/null || true
+}
+
+write_plist() {
+  mkdir -p "$(dirname "$PLIST")"
+  cat > "$PLIST" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$LABEL</string>
+  <key>ProgramArguments</key><array><string>$1/$EXE</string></array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+  <key>ProcessType</key><string>Interactive</string>
+</dict>
+</plist>
+PLIST
+}
+
+install_cli() {
+  local source="$1/Contents/Resources/agent-critters"
+  [ -f "$source" ] || return 0
+  mkdir -p "$BIN_DIR"
+  cp "$source" "$BIN_DIR/.agent-critters.new"
+  chmod +x "$BIN_DIR/.agent-critters.new"
+  mv -f "$BIN_DIR/.agent-critters.new" "$BIN_DIR/agent-critters"
+  say "Installed the agent-critters command to $(pretty "$BIN_DIR")/agent-critters"
+  case ":$PATH:" in
+    *":$BIN_DIR:"*) ;;
+    *) say "$(pretty "$BIN_DIR") isn't on your PATH yet. Add it with: echo 'export PATH=\"${BIN_DIR/#"$HOME"/\$HOME}:\$PATH\"' >> ~/.zshrc" ;;
+  esac
+}
+
+cmd_install() {
+  local tag="" zip="" app="" start=1
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --zip) [ $# -ge 2 ] || usage_error "--zip needs a file"; zip=$2; shift ;;
+      --app) [ $# -ge 2 ] || usage_error "--app needs a path"; app=$2; shift ;;
+      --no-start) start=0 ;;
+      build-*) tag=$1 ;;
+      [1-9]*) tag=build-$1 ;;
+      *) usage_error "install doesn't take '$1'" ;;
+    esac
+    shift
+  done
+  [ -z "$tag" ] || check_tag "$tag"
+  check_macos
+
+  if [ -n "$app" ]; then
+    [ -x "$app/$EXE" ] || die "there's no app at $app"
+    app=$(cd "$app" && pwd)
+    stop_app "$app"
+  else
+    local tmp previous=""
+    tmp=$(mktemp -d)
+    TMP_DIR=$tmp
+    trap 'rm -rf "$TMP_DIR"' EXIT
+    if [ -n "$zip" ]; then
+      [ -f "$zip" ] || die "there's no zip at $zip"
+      [ -f "$zip.sha256" ] || die "there's no checksum at $zip.sha256"
+      cp "$zip" "$tmp/$ASSET"
+      cp "$zip.sha256" "$tmp/$ASSET.sha256"
+    else
+      download "$tag" "$tmp"
+    fi
+    (cd "$tmp" && shasum -a 256 -c "$ASSET.sha256" >/dev/null 2>&1) || die "the download doesn't match its SHA-256 checksum, so it wasn't installed"
+    ditto -x -k "$tmp/$ASSET" "$tmp/unpacked"
+    [ -x "$tmp/unpacked/AgentCritters.app/$EXE" ] || die "the zip has no AgentCritters.app in it"
+    codesign --verify "$tmp/unpacked/AgentCritters.app" 2>/dev/null || die "the app's code signature doesn't verify"
+
+    [ -d "$APP" ] && previous=$(describe "$APP")
+    if [ -f "$PLIST" ]; then stop_app "$(current_app)"; fi
+    stop_app "$APP"
+    mkdir -p "$APPS"
+    rm -rf "$APP"
+    ditto "$tmp/unpacked/AgentCritters.app" "$APP"
+    app=$APP
+    if xattr -r "$app" 2>/dev/null | grep -q com.apple.quarantine; then
+      xattr -dr com.apple.quarantine "$app"
+      say "Removed the quarantine flag, since this build isn't notarized and Gatekeeper would block it"
+    fi
+    if [ -n "$previous" ]; then
+      say "Updated $previous to $(describe "$app") in $(pretty "$app")"
+    else
+      say "Installed $(describe "$app") to $(pretty "$app")"
+    fi
+  fi
+
+  install_cli "$app"
+  write_plist "$app"
+  if [ "$start" = 1 ]; then
+    bootstrap
+    say "Agent Critters is running, and will start at every login"
+  else
+    say "Agent Critters will start at next login (or run: agent-critters start)"
+  fi
+}
+
+cmd_update() {
+  local args=()
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --no-start) args+=(--no-start) ;;
+      *) usage_error "update doesn't take '$1'" ;;
+    esac
+    shift
+  done
+  local latest current
+  latest=$(latest_tag) || no_access
+  check_tag "$latest"
+  if current=$(current_app) && [ "$current" = "$APP" ] && [ "build-$(build_of "$APP")" = "$latest" ]; then
+    say "Already up to date ($latest)"
+    return
+  fi
+  [ -z "$current" ] || [ "$current" = "$APP" ] || say "Switching from $(describe "$current") at $(pretty "$current") to the release in $(pretty "$APP")"
+  if [ -n "$current" ] && ! loaded; then args+=(--no-start); fi
+  cmd_install "$latest" ${args[@]+"${args[@]}"}
+}
+
+cmd_version() {
+  [ $# = 0 ] || usage_error "version doesn't take arguments"
+  local app latest
+  if app=$(current_app); then
+    say "Installed: $(describe "$app") ($(pretty "$app"))"
+  else
+    say "Installed: none"
+  fi
+  if latest=$(latest_tag); then
+    say "Latest:    $latest"
+    if [ -n "${app:-}" ] && [ "build-$(build_of "$app")" != "$latest" ]; then say "Run 'agent-critters update' to get it."; fi
+  else
+    say "Latest:    unknown (couldn't reach $REPO)"
+  fi
+}
+
+cmd_status() {
+  [ $# = 0 ] || usage_error "status doesn't take arguments"
+  local app pid="" info=""
+  if ! app=$(current_app); then
+    say "Agent Critters isn't installed. Run: agent-critters install"
+    exit 3
+  fi
+  if info=$(launchctl print "$DOMAIN/$LABEL" 2>/dev/null); then
+    pid=$(echo "$info" | sed -n 's/^[[:space:]]*pid = \([0-9][0-9]*\)$/\1/p' | head -n 1)
+  fi
+  [ -n "$pid" ] || pid=$(pgrep -f -x "$app/$EXE" | head -n 1 || true)
+  if [ -n "$pid" ]; then
+    say "Agent Critters $(describe "$app") is running (PID $pid, $(ps -o %cpu= -p "$pid" | tr -d ' ')% CPU)"
+  else
+    say "Agent Critters $(describe "$app") isn't running"
+  fi
+  say "App:         $(pretty "$app")"
+  if [ ! -f "$PLIST" ]; then
+    say "LaunchAgent: none, so it won't start at login"
+  elif [ -n "$info" ]; then
+    say "LaunchAgent: loaded, starts at login ($(pretty "$PLIST"))"
+  else
+    say "LaunchAgent: not loaded, starts at next login ($(pretty "$PLIST"))"
+  fi
+  [ -n "$pid" ] || exit 3
+}
+
+need_plist() { [ -f "$PLIST" ] || { say "Agent Critters isn't installed. Run: agent-critters install"; exit 3; }; }
+
+cmd_start() {
+  [ $# = 0 ] || usage_error "start doesn't take arguments"
+  need_plist
+  if loaded; then launchctl kickstart "$DOMAIN/$LABEL"; else bootstrap; fi
+  say "Started Agent Critters"
+}
+
+cmd_stop() {
+  [ $# = 0 ] || usage_error "stop doesn't take arguments"
+  need_plist
+  stop_app "$(current_app)"
+  say "Stopped Agent Critters. It starts again at next login, or with: agent-critters start"
+}
+
+cmd_restart() {
+  [ $# = 0 ] || usage_error "restart doesn't take arguments"
+  need_plist
+  if loaded; then launchctl kickstart -k "$DOMAIN/$LABEL"; else bootstrap; fi
+  say "Restarted Agent Critters"
+}
+
+cmd_uninstall() {
+  local purge=0 app
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --purge) purge=1 ;;
+      *) usage_error "uninstall doesn't take '$1'" ;;
+    esac
+    shift
+  done
+  if app=$(current_app); then
+    stop_app "$app"
+    [ "$app" = "$APP" ] || say "Left your own build at $(pretty "$app") in place"
+  fi
+  stop_app "$APP"
+  rm -f "$PLIST"
+  rm -rf "$APP"
+  rm -f "$BIN_DIR/agent-critters"
+  say "Removed Agent Critters, its LaunchAgent and the agent-critters command"
+  if [ "$purge" = 1 ]; then
+    defaults delete "$LABEL" >/dev/null 2>&1 || true
+    say "Deleted your settings"
+  else
+    say "Kept your settings. To delete them too: defaults delete $LABEL"
+  fi
+}
+
+setting() { echo "$SETTINGS" | grep "^$1|" || true; }
+
+keys() { echo "$SETTINGS" | cut -d'|' -f1 | tr '\n' ' '; }
+
+allowed() {
+  local kind=$1 spec=$2
+  case "$kind" in
+    enum) echo "${spec// /, }" ;;
+    set) echo "a comma list of ${spec// /, }, or none" ;;
+    list) echo "a comma list of critter ids and groups, or all" ;;
+    bool) echo "true, false" ;;
+    number) echo "${spec% *} to ${spec#* }" ;;
+  esac
+}
+
+valid() {
+  local kind=$1 spec=$2 value=$3 item
+  case "$kind" in
+    enum) [[ " $spec " == *" $value "* ]] ;;
+    set)
+      [ "$value" = none ] && return 0
+      [ -n "$value" ] || return 1
+      for item in ${value//,/ }; do [[ " $spec " == *" $item "* ]] || return 1; done ;;
+    list) [[ "$value" =~ [a-z0-9] ]] ;;
+    bool) [[ "$value" =~ ^(true|false)$ ]] ;;
+    number)
+      [[ "$value" =~ ^[0-9]+(\.[0-9]+)?$|^\.[0-9]+$ ]] || return 1
+      awk -v v="$value" -v lo="${spec% *}" -v hi="${spec#* }" 'BEGIN { exit !(v >= lo && v <= hi) }' ;;
+  esac
+}
+
+show_setting() {
+  local key default kind spec value
+  IFS='|' read -r key default kind spec <<<"$1"
+  if value=$(defaults read "$LABEL" "$key" 2>/dev/null); then
+    printf '%-20s %-28s default %s; %s\n' "$key" "$value" "$default" "$(allowed "$kind" "$spec")"
+  else
+    printf '%-20s %-28s %s\n' "$key" "$default" "$(allowed "$kind" "$spec")"
+  fi
+}
+
+cmd_config() {
+  if [ $# = 0 ]; then
+    local line
+    while IFS= read -r line; do show_setting "$line"; done <<<"$SETTINGS"
+    return
+  fi
+  if [ "$1" = --reset ]; then
+    [ $# -le 2 ] || usage_error "config --reset takes at most one key"
+    if [ $# = 2 ]; then
+      [ -n "$(setting "$2")" ] || usage_error "unknown setting '$2'. Settings: $(keys)"
+      defaults delete "$LABEL" "$2" >/dev/null 2>&1 || true
+      say "Reset $2 to its default ($(setting "$2" | cut -d'|' -f2))"
+    else
+      local key
+      for key in $(keys); do defaults delete "$LABEL" "$key" >/dev/null 2>&1 || true; done
+      say "Reset every setting to its default"
+    fi
+    return
+  fi
+  local line key default kind spec value
+  line=$(setting "$1")
+  [ -n "$line" ] || usage_error "unknown setting '$1'. Settings: $(keys)"
+  if [ $# = 1 ]; then show_setting "$line"; return; fi
+  [ $# = 2 ] || usage_error "config takes a key and one value (quote lists, like \"crabs,frog\")"
+  IFS='|' read -r key default kind spec <<<"$line"
+  value=$(echo "$2" | tr '[:upper:]' '[:lower:]' | tr -d ' ')
+  if [ "$kind" = bool ]; then
+    case "$value" in yes|1|on) value=true ;; no|0|off) value=false ;; esac
+  fi
+  valid "$kind" "$spec" "$value" || usage_error "'$2' isn't a valid $key. Use $(allowed "$kind" "$spec")"
+  defaults write "$LABEL" "$key" -string "$value"
+  say "Set $key to $value"
+}
+
+main() {
+  local command=${1:-help}
+  [ $# = 0 ] || shift
+  case "$command" in
+    install) cmd_install "$@" ;;
+    update) cmd_update "$@" ;;
+    version|--version) cmd_version "$@" ;;
+    status) cmd_status "$@" ;;
+    start) cmd_start "$@" ;;
+    stop) cmd_stop "$@" ;;
+    restart) cmd_restart "$@" ;;
+    uninstall) cmd_uninstall "$@" ;;
+    config) cmd_config "$@" ;;
+    help|-h|--help) usage ;;
+    *) usage_error "unknown command '$command'" ;;
+  esac
+}
+
+main "$@"

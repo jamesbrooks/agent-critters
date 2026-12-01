@@ -42,7 +42,7 @@ final class PondView: NSView {
 
     /// Tall enough for a drop from on high and three rows of labels over the tallest critter at double size.
     nonisolated static func height(scale: CGFloat) -> CGFloat {
-        let tallest = CGFloat(Critter.all.map(\.height).max() ?? 16) * scale * 2
+        let tallest = CGFloat(Critter.all.map { Double($0.height) / $0.density }.max() ?? 16) * scale * 2
         return max(tallest + 14 + labelRow * CGFloat(labelLevels) + 12, ground + tallest * (Motion.dropHeight + 1)) + 4
     }
 
@@ -90,7 +90,7 @@ final class PondView: NSView {
                 if avatar.stage == .digging { avatar.dropIn() }
             } else {
                 let avatar = Avatar(agent: agent, critters: critters, px: scale, delay: Double(arrivals) * 0.18)
-                _ = avatar.resize(pixelSize(avatar))
+                _ = avatar.resize(pixelSize(avatar), backing: backingScale)
                 let room = max(walkWidth - avatar.width, 1)
                 let spots = (0..<Crowding.landingTries(elbowRoom: settings.elbowRoom)).map { _ in CGFloat.random(in: 0...room) }
                 let others = avatars.values.filter { $0.stage != .digging }.map { $0.x + $0.width / 2 }
@@ -179,7 +179,7 @@ final class PondView: NSView {
             avatar.stageTime += dt
             avatar.grow = max(0, avatar.grow - dt)
             let centre = avatar.x + avatar.width / 2
-            if avatar.resize(pixelSize(avatar)) {
+            if avatar.resize(pixelSize(avatar), backing: backingScale) {
                 avatar.x = min(max(avatar.x, 0), max(walkWidth - avatar.width, 0))
                 if avatar.stage == .walking {
                     avatar.grow = Sizing.squash

@@ -21,6 +21,12 @@ enum Sizing {
         (scale * factor(mode, tokens: tokens, sizeTokens: sizeTokens, random: random) * 2).rounded() / 2
     }
 
+    /// A big critter's pixel size, rounded down to whole screen pixels so it stays sharp.
+    static func dot(px: CGFloat, density: Double, backing: CGFloat) -> CGFloat {
+        guard density > 1 else { return px }
+        return max(1, (px * backing / CGFloat(density)).rounded(.down)) / backing
+    }
+
     /// Width and height stretch while it changes size, easing back over `squash` seconds.
     static func squash(remaining: Double) -> (x: CGFloat, y: CGFloat) {
         let k = CGFloat(min(max(remaining / squash, 0), 1))

@@ -166,4 +166,14 @@ private func tokenCount(last: Int, total: Int) -> String {
         #expect(merged[0].title == "Fix login")
         #expect(merged[1].contextTokens == nil)
     }
+
+    @Test func densePixelsLandOnWholeScreenPixels() {
+        #expect(Sizing.dot(px: 3.5, density: 1, backing: 1) == 3.5)
+        #expect(Sizing.dot(px: 3, density: 1.5, backing: 2) == 2)
+        #expect(Sizing.dot(px: 3, density: 1.5, backing: 1) == 2)
+        #expect(Sizing.dot(px: 3, density: 2, backing: 1) == 1)
+        #expect(Sizing.dot(px: 3, density: 2, backing: 2) == 1.5)
+        #expect(Sizing.dot(px: 2, density: 2, backing: 1) == 1)
+        #expect(Sizing.dot(px: 2, density: 1.9, backing: 1) == 1)
+    }
 }

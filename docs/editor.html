@@ -104,8 +104,8 @@
       <p class="note" id="tab-note"></p>
       <div class="grid-wrap"><canvas id="grid" aria-label="Pixel grid"></canvas></div>
       <div class="row">
-        <label class="row muted">Width <input type="number" id="width" min="3" max="32"></label>
-        <label class="row muted">Body rows <input type="number" id="height" min="1" max="23"></label>
+        <label class="row muted">Width <input type="number" id="width" min="3" max="64"></label>
+        <label class="row muted">Body rows <input type="number" id="height" min="1" max="47"></label>
         <label class="row muted">Leg rows <input type="number" id="legs" min="1" max="10"></label>
       </div>
       <div class="row">
@@ -176,7 +176,7 @@ document.getElementById("app").hidden = false;
 const $ = id => document.getElementById(id);
 
 // The app's rules, from Sources/AgentCritters/Critter.swift.
-const MAX_WIDTH = 32, MAX_HEIGHT = 24;
+const MAX_WIDTH = 64, MAX_HEIGHT = 48;
 const BUILT_IN = CRITTERS.map(c => JSON.parse(JSON.stringify(c)));
 const BUILT_IN_GROUPS = [...new Set(BUILT_IN.map(c => c.group))];
 const STORE = "agent-critters-editor";
@@ -277,7 +277,7 @@ function colours(d) {
 }
 function drawGrid() {
   const d = draft(), { rows, from, to } = layout(d), w = rows[0].length, h = rows.length;
-  cell = Math.max(10, Math.min(28, Math.floor(620 / Math.max(w, h))));
+  cell = Math.max(6, Math.min(28, Math.floor(620 / Math.max(w, h))));
   const dpr = devicePixelRatio || 1;
   grid.style.width = w * cell + "px"; grid.style.height = h * cell + "px";
   grid.width = w * cell * dpr; grid.height = h * cell * dpr;

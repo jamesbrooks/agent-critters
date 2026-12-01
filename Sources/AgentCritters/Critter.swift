@@ -16,11 +16,18 @@ struct Critter: Equatable {
 
     static let letters = Set(".BHDLCEPKWRYMOGUNS")
     static let builtInSource = "built-in"
-    static let maxWidth = 32
-    static let maxHeight = 24
+    static let maxWidth = 64
+    static let maxHeight = 48
+    static let fitWidth = 32
+    static let fitHeight = 24
 
     var width: Int { rows[0].count }
-    var topPad: Int { max(0, Sprites.hatHeight - eyeRow) }
+    /// How many of its pixels fit in one normal pixel, so a big critter shows at the usual size.
+    var density: Double {
+        max(1, Double(rows.count + walk[0].count) / Double(Self.fitHeight), Double(width) / Double(Self.fitWidth))
+    }
+    var hatScale: Int { max(1, Int(density.rounded())) }
+    var topPad: Int { max(0, Sprites.hatHeight * hatScale - eyeRow) }
     var height: Int { topPad + rows.count + walk[0].count }
 
     private struct Raw: Decodable {

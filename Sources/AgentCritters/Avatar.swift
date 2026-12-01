@@ -9,6 +9,8 @@ final class Avatar {
     private(set) var width: CGFloat = 0
     private(set) var height: CGFloat = 0
     private(set) var px: CGFloat
+    private(set) var dot: CGFloat = 0
+    private var backing: CGFloat = 2
     var grow = 0.0
     var x: CGFloat = 0
     var dir: CGFloat = Bool.random() ? 1 : -1
@@ -41,15 +43,17 @@ final class Avatar {
     }
 
     private func measure() {
-        width = CGFloat(personality.critter.width) * px
-        height = CGFloat(personality.critter.height) * px
+        dot = Sizing.dot(px: px, density: personality.critter.density, backing: backing)
+        width = CGFloat(personality.critter.width) * dot
+        height = CGFloat(personality.critter.height) * dot
     }
 
     /// Changes its pixel size around its centre; false when it's already that size.
-    func resize(_ px: CGFloat) -> Bool {
-        guard px != self.px else { return false }
+    func resize(_ px: CGFloat, backing: CGFloat) -> Bool {
+        guard px != self.px || backing != self.backing else { return false }
         let centre = x + width / 2
         self.px = px
+        self.backing = backing
         measure()
         x = centre - width / 2
         return true

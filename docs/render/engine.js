@@ -65,6 +65,14 @@ function palette(critter, p) {
   return { ...FIXED, B: p.color, H: mix(p.color, 0.35, 255), D: dark, L: dark, C: p.accent, ...(critter.palette || {}) };
 }
 
+function density(c) { return Math.max(1, (c.rows.length + (c.walk && c.walk[0] ? c.walk[0].length : 0)) / 24, c.rows[0].length / 32); }
+function hatScale(c) { return Math.max(1, Math.round(density(c))); }
+// A big critter's pixel size, rounded down to whole screen pixels so it stays sharp.
+function dotSize(px, c) {
+  const d = density(c), dpr = window.RIG_DPR || window.devicePixelRatio || 1;
+  return d > 1 ? Math.max(1, Math.floor(px * dpr / d)) / dpr : px;
+}
+
 const rowCache = new Map();
 function spriteRows(c, { raised = false, eyesShut = false, walk = 0, hat = "none", flipped = false }) {
   const key = [c.id, raised, eyesShut, walk, hat, flipped].join("|");
@@ -72,10 +80,11 @@ function spriteRows(c, { raised = false, eyesShut = false, walk = 0, hat = "none
   let body = c.rows.map((r, i) => (raised && c.raised && c.raised[i]) || r);
   if (eyesShut) body[c.eyeRow] = body[c.eyeRow].replace(/[EP]/g, "D");
   const w = body[0].length;
-  const pad = Math.max(0, 4 - c.eyeRow);
+  const k = hatScale(c);
+  const pad = Math.max(0, 4 * k - c.eyeRow);
   const frames = c.walk && c.walk.length ? c.walk : [[]];
   let rows = Array(pad).fill(".".repeat(w)).concat(body, frames[walk % frames.length]);
-  const hr = c.hats === false ? [] : HATS[hat];
+  const hr = (c.hats === false ? [] : HATS[hat]).flatMap(line => Array(k).fill([...line].map(ch => ch.repeat(k)).join("")));
   const er = c.eyeRow + pad;
   const eyeIdx = [...rows[er]].map((ch, i) => "EP".includes(ch) ? i : -1).filter(i => i >= 0);
   const centre = eyeIdx.length ? (eyeIdx[0] + eyeIdx[eyeIdx.length - 1]) / 2 : (w - 1) / 2;
@@ -162,10 +171,11 @@ class Stage {
       const p = personality((this.opts.seed || "") + a.title, list);
       const sz = spriteSize(p.critter);
       const px = pixelSize(this.opts.scale, this.opts.size, a, p);
-      const w = sz.w * px;
+      const dot = dotSize(px, p.critter);
+      const w = sz.w * dot;
       const slot = (W - w) * (agents.length === 1 ? 0.5 : (0.06 + 0.88 * i / (agents.length - 1)));
       return {
-        a, p, crit: p.critter, sz, px, w, h: sz.h * px,
+        a, p, crit: p.critter, sz, px, dot, w, h: sz.h * dot,
         x: a.x != null ? a.x * (W - w) : slot, dir: a.dir || (i % 2 ? -1 : 1),
         clock: Math.random() * 4, mode: drop ? (this.opts.arrivals ? "drop" : "fadein") : "walk", t: drop ? -i * 0.18 : 0, landed: !drop,
         nextTurn: 4 + Math.random() * 8, alpha: drop && !this.opts.arrivals ? 0 : 1,
@@ -238,7 +248,7 @@ class Stage {
       const px = pixelSize(this.opts.scale, this.opts.size, c.a, c.p);
       if (px !== c.px) {
         const cx = c.x + c.w / 2;
-        c.px = px; c.w = c.sz.w * px; c.h = c.sz.h * px; c.x = Math.max(0, Math.min(W - c.w, cx - c.w / 2));
+        c.px = px; c.dot = dotSize(px, c.crit); c.w = c.sz.w * c.dot; c.h = c.sz.h * c.dot; c.x = Math.max(0, Math.min(W - c.w, cx - c.w / 2));
         if (c.mode === "walk") { c.grow = 0.25; this.puff(cx, 4, false); }
       }
       if (c.grow) c.grow = Math.max(0, c.grow - dt);
@@ -319,7 +329,7 @@ class Stage {
     const sp = this.speed(c);
     if (sp > 0) r.walk = Math.floor(t / (0.12 / Math.max(sp / (42 * s), 0.3))) % 2;
     if (c.grow) { const k = c.grow / 0.25; r.sy = 1 - 0.18 * k; r.sx = 1 + 0.12 * k; }
-    if (c.a.state === "working" && c.mode === "walk") { r.lift = r.walk ? c.px : 0; r.raised = Math.floor(t / 0.5) % 2 === 0; }
+    if (c.a.state === "working" && c.mode === "walk") { r.lift = r.walk ? c.dot : 0; r.raised = Math.floor(t / 0.5) % 2 === 0; }
     if (c.a.state === "blocked") { r.lift = Math.abs(Math.sin(t * 5)) * 10 * s; r.raised = Math.floor(t / 0.25) % 2 === 0; }
     if (c.a.state === "error") { r.dx = Math.sin(t * 40) * 1.5; r.raised = true; }
     if (c.mode === "drop") {
@@ -383,7 +393,7 @@ class Stage {
       ctx.globalAlpha = (c.a.state === "idle" ? 0.62 : 1) * (c.mode === "fadein" || c.mode === "fadeout" ? c.alpha : 1);
       ctx.beginPath(); ctx.rect(0, 0, W, ground); ctx.clip();
       ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 4; ctx.shadowOffsetY = 2;
-      drawRows(ctx, rows, palette(c.crit, c.p), c.x + r.dx, bottom, c.px, r.sx, r.sy);
+      drawRows(ctx, rows, palette(c.crit, c.p), c.x + r.dx, bottom, c.dot, r.sx, r.sy);
       ctx.restore();
       if (c.a.state === "idle" && r.label > 0) {
         const z = Math.floor(c.clock / 0.8) % 3;

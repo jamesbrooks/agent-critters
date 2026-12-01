@@ -179,9 +179,36 @@ import Testing
 
     @Test func limitsTheSize() {
         #expect(Self.load(Self.critter("a", width: Critter.maxWidth)).critters.count == 1)
-        #expect(Self.load(Self.critter("a", width: Critter.maxWidth + 1)).problems == ["a: wider than 32"])
+        #expect(Self.load(Self.critter("a", width: Critter.maxWidth + 1)).problems == ["a: wider than 64"])
         #expect(Self.load(Self.critter("a", height: Critter.maxHeight - 1)).critters.count == 1)
-        #expect(Self.load(Self.critter("a", height: Critter.maxHeight)).problems == ["a: taller than 24 with its legs"])
+        #expect(Self.load(Self.critter("a", height: Critter.maxHeight)).problems == ["a: taller than 48 with its legs"])
+    }
+
+    @Test func fitsDetailedCrittersToTheUsualSize() {
+        let small = Self.load(Self.critter("a", width: 32, height: 23)).critters[0]
+        #expect(small.density == 1 && small.hatScale == 1 && small.topPad == 4)
+        let tall = Self.load(Self.critter("a", width: 24, height: 35)).critters[0]
+        #expect(tall.density == 1.5 && tall.hatScale == 2 && tall.topPad == 8)
+        let wide = Self.load(Self.critter("a", width: 64, height: 10)).critters[0]
+        #expect(wide.density == 2)
+    }
+
+    @Test func scalesHatsUpOnDetailedCritters() throws {
+        let body = Array(repeating: "\"" + String(repeating: "B", count: 16) + "\"", count: 39).joined(separator: ", ")
+        let legs = String(repeating: "L", count: 16)
+        let json = #"{"id": "a", "group": "land", "eyeRow": 0, "rows": [".......EP.......", \#(body)], "walk": [["\#(legs)"], ["\#(legs)"]]}"#
+        let big = try #require(Self.load(json).critters.first)
+        let rows = Sprites.rows(for: Sprites.Key(id: "a", walk: 0, raised: false, eyesShut: false), critter: big, hat: .crown)
+        #expect(Array(rows.prefix(8)) == [
+            "................", "................", "..YY..YYYY..YY..", "..YY..YYYY..YY..",
+            "..YYYYYYYYYYYY..", "..YYYYYYYYYYYY..", "..YYRRYYYYRRYY..", "..YYRRYYYYRRYY..",
+        ])
+    }
+
+    @Test func leavesBuiltInsAtTheirUsualSize() {
+        for critter in Critter.builtIn {
+            #expect(critter.density == 1 && critter.hatScale == 1 && critter.topPad == max(0, Sprites.hatHeight - critter.eyeRow), "\(critter.id)")
+        }
     }
 
     static func pack(_ name: String, _ critters: String...) -> (name: String, data: Data) {

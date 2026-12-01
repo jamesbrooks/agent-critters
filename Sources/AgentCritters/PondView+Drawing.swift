@@ -173,7 +173,7 @@ extension PondView {
                 walk = Int(t / (0.12 / max(pace, 0.3))) % frames
             }
             if avatar.agent.state == .working {
-                dy = walk % 2 == 0 ? 0 : avatar.px
+                dy = walk % 2 == 0 ? 0 : avatar.dot
                 raised = Int(t / 0.5) % 2 == 0
             }
             if avatar.personality.quirk == .hopper && avatar.quirkActive {

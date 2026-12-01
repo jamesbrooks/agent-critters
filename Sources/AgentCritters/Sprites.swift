@@ -75,7 +75,10 @@ enum Sprites {
         let eyeRow = e + pad
         let eyes = Array(critter.rows[e]).enumerated().filter { "EP".contains($0.element) }.map(\.offset)
         let centre = eyes.isEmpty ? Double(width - 1) / 2 : Double(eyes.first! + eyes.last!) / 2
-        let hatRows = critter.hats ? hat.rows : []
+        let k = critter.hatScale
+        let hatRows = (critter.hats ? hat.rows : []).flatMap { row in
+            Array(repeating: String(row.flatMap { Array(repeating: $0, count: k) }), count: k)
+        }
         for (i, hatRow) in hatRows.enumerated() {
             let y = eyeRow - hatRows.count + i
             let x0 = Int((centre - Double(hatRow.count - 1) / 2).rounded())

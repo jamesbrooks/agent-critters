@@ -72,7 +72,9 @@ A pack is a list of critters:
 - `hats`: optional, `false` to never give it a hat.
 - `palette`: optional colours, as `"letter": "#RRGGBB"`.
 
-A critter can be up to 32 pixels wide and 24 tall, counting its legs.
+A critter can be up to 64 pixels wide and 48 tall, counting its legs.
+
+Up to 32 wide and 24 tall, each pixel is drawn at the normal size, like the built-in critters. A bigger critter gets smaller pixels so it shows at about the same size as the rest, which lets you draw in more detail. Its hats are scaled up to match. Its pixels are always whole screen pixels, so it stays sharp, but on a non-Retina display at the smallest scale it can come out a bit smaller than the others.
 
 ## Colours
 

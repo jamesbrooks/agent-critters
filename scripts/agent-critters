@@ -27,7 +27,12 @@ labelTokens|true|bool|
 speed|1|number|0.25 4
 sizeSpeed|true|bool|
 pollInterval|2|number|1 30
-arrivals|true|bool|'
+fps|30|number|10 120
+arrivals|true|bool|
+activity|rules|enum|off rules model auto
+activityModel|same|enum|same claude codex
+activityInterval|300|number|60 3600
+activityWords|5|number|2 8'
 
 usage() {
   cat <<'EOF'

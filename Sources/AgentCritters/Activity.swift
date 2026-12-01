@@ -288,12 +288,12 @@ enum ActivityParser {
     /// Only the end of a big first read matters for what's happening now.
     static let window = 256 * 1024
     private static let inputKeys = ["description", "command", "file_path", "notebook_path", "pattern", "query", "url", "skill", "prompt"]
-    private static let isoFractional: ISO8601DateFormatter = {
+    nonisolated(unsafe) private static let isoFractional: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return f
     }()
-    private static let isoPlain = ISO8601DateFormatter()
+    nonisolated(unsafe) private static let isoPlain = ISO8601DateFormatter()
 
     static func date(_ value: Any?) -> Date? {
         guard let text = value as? String else { return nil }

@@ -7,13 +7,11 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "AgentCritters",
-            resources: [.process("Resources")],
-            swiftSettings: [.swiftLanguageMode(.v5)]
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "AgentCrittersTests",
-            dependencies: ["AgentCritters"],
-            swiftSettings: [.swiftLanguageMode(.v5)]
+            dependencies: ["AgentCritters"]
         ),
     ]
 )

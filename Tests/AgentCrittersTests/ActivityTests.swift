@@ -285,7 +285,7 @@ private final class FakeRunner: SummaryRunner {
     var installed: Set<SummaryCLI>
     var calls: [(cli: SummaryCLI, digest: String, words: Int, done: (String?) -> Void)] = []
     init(_ installed: Set<SummaryCLI> = [.claude, .codex]) { self.installed = installed }
-    func summarize(_ cli: SummaryCLI, digest: String, words: Int, done: @escaping (String?) -> Void) {
+    func summarize(_ cli: SummaryCLI, digest: String, words: Int, done: @escaping @Sendable (String?) -> Void) {
         calls.append((cli, digest, words, done))
     }
 }
@@ -460,9 +460,9 @@ private final class FakeRunner: SummaryRunner {
         let start = ClaudeSession.parseProcStart("Tue Dec  1 00:06:06 2026")!.timeIntervalSince1970
         let me: Int32 = 4242
         let parents: [Int32: Int32] = [100: 1, 200: me]
-        let agents = ClaudeSessions(configDirs: [dir.path]).agents(selfPid: me) { pid in
+        let agents = ClaudeSessions(configDirs: [dir.path]).agents(info: { pid in
             parents[pid].map { Proc.Info(pid: pid, ppid: $0, name: "claude", started: start) }
-        }
+        }, selfPid: me)
         #expect(agents.map(\.id) == ["claude:s100"])
     }
 }

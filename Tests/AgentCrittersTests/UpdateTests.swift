@@ -28,7 +28,7 @@ struct UpdateTests {
         #expect(!Settings { ["autoUpdate": NSNumber(value: false)][$0] }.autoUpdate)
     }
 
-    @Test func theWatcherCanBeToldTheLatestRelease() {
+    @Test @MainActor func theWatcherCanBeToldTheLatestRelease() {
         let watcher = UpdateWatcher(environment: ["AGENT_CRITTERS_LATEST": "build-99"])
         var seen: Release?
         watcher.found = { seen = $0 }

@@ -1,5 +1,6 @@
 import AppKit
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let source = AgentSource()
     private let launch = Date()
@@ -75,7 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func schedule() {
         timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: settings.pollInterval, repeats: true) { [weak self] _ in self?.poll() }
+        timer = Timer.scheduledTimer(withTimeInterval: settings.pollInterval, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.poll() } }
     }
 
     private func poll() {

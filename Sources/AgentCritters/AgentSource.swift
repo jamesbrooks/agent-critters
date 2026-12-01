@@ -1,7 +1,7 @@
 import Foundation
 
 /// Finds agents from their own session files and processes, and adds what Rex knows when it's running.
-final class AgentSource {
+final class AgentSource: @unchecked Sendable {
     private let claude: ClaudeSessions
     private let codex: CodexThreads
     private let rex: RexSource
@@ -19,7 +19,7 @@ final class AgentSource {
         self.activity = activity
     }
 
-    func poll(settings: Settings, _ done: @escaping ([Agent]) -> Void) {
+    func poll(settings: Settings, _ done: @escaping @MainActor ([Agent]) -> Void) {
         queue.async { [self] in
             let agents = current(settings: settings)
             DispatchQueue.main.async { done(agents) }

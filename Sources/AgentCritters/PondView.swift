@@ -279,7 +279,7 @@ final class PondView: NSView {
     private func schedule(_ delay: Double) {
         timer?.invalidate()
         self.delay = delay
-        let t = Timer(timeInterval: delay, repeats: delay == frameTime) { [weak self] _ in self?.tick() }
+        let t = Timer(timeInterval: delay, repeats: delay == frameTime) { [weak self] _ in MainActor.assumeIsolated { self?.tick() } }
         if delay > frameTime { t.tolerance = 0.02 }
         RunLoop.main.add(t, forMode: .common)
         timer = t
@@ -866,7 +866,7 @@ final class PondView: NSView {
 }
 
 /// Returns no animation for any change, so layers jump straight to each frame's values.
-private final class Quiet: NSObject, CALayerDelegate {
+private final class Quiet: NSObject, CALayerDelegate, @unchecked Sendable {
     static let shared = Quiet()
 
     func action(for layer: CALayer, forKey event: String) -> CAAction? { NSNull() }

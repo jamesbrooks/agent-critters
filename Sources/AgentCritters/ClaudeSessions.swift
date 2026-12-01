@@ -168,7 +168,7 @@ final class TranscriptReader {
         var log = ActivityLog()
     }
 
-    private static let markers: [(marker: Data, key: String, slot: WritableKeyPath<Entry, String?>)] = [
+    nonisolated(unsafe) private static let markers: [(marker: Data, key: String, slot: WritableKeyPath<Entry, String?>)] = [
         (Data(#""type":"custom-title""#.utf8), "customTitle", \.custom),
         (Data(#""type":"agent-name""#.utf8), "agentName", \.agent),
         (Data(#""type":"ai-title""#.utf8), "aiTitle", \.ai),

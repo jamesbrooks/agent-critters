@@ -27,18 +27,18 @@ enum Sprites {
         var flipped = false
     }
 
-    private static var cache: [Key: (image: CGImage, outline: CGPath)] = [:]
+    @MainActor private static var cache: [Key: (image: CGImage, outline: CGPath)] = [:]
 
-    static func image(_ key: Key, personality: Personality) -> CGImage {
+    @MainActor static func image(_ key: Key, personality: Personality) -> CGImage {
         entry(key, personality).image
     }
 
     /// The filled pixels in pixel units with y up, for a layer shadow that needs no offscreen pass.
-    static func outline(_ key: Key, personality: Personality) -> CGPath {
+    @MainActor static func outline(_ key: Key, personality: Personality) -> CGPath {
         entry(key, personality).outline
     }
 
-    private static func entry(_ key: Key, _ personality: Personality) -> (image: CGImage, outline: CGPath) {
+    @MainActor private static func entry(_ key: Key, _ personality: Personality) -> (image: CGImage, outline: CGPath) {
         if let hit = cache[key] { return hit }
         let rows = rows(for: key, critter: personality.critter, hat: personality.hat)
         let colors = palette(personality)
@@ -88,7 +88,7 @@ enum Sprites {
         return key.flipped ? rows.map { String($0.reversed()) } : rows
     }
 
-    static func forget(_ id: String) {
+    @MainActor static func forget(_ id: String) {
         cache = cache.filter { $0.key.id != id }
     }
 

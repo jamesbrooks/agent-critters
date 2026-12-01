@@ -5,11 +5,11 @@ enum SummaryCLI: String, CaseIterable { case claude, codex }
 /// Runs one model summary. Calls `done` once, on any thread, with the reply or nil.
 protocol SummaryRunner: AnyObject {
     var installed: Set<SummaryCLI> { get }
-    func summarize(_ cli: SummaryCLI, digest: String, words: Int, done: @escaping (String?) -> Void)
+    func summarize(_ cli: SummaryCLI, digest: String, words: Int, done: @escaping @Sendable (String?) -> Void)
 }
 
 /// Asks a small model for a task-level phrase now and then, without ever blocking the poll: results land in a cache.
-final class ActivitySummarizer {
+final class ActivitySummarizer: @unchecked Sendable {
     struct Entry: Equatable {
         var phrase: String?
         /// When the run behind `phrase` started, to tell it apart from an earlier turn's.
@@ -174,7 +174,7 @@ final class ProcessSummaryRunner: SummaryRunner {
         return result["result"] as? String
     }
 
-    func summarize(_ cli: SummaryCLI, digest: String, words: Int, done: @escaping (String?) -> Void) {
+    func summarize(_ cli: SummaryCLI, digest: String, words: Int, done: @escaping @Sendable (String?) -> Void) {
         guard let binary = paths[cli] else { return done(nil) }
         queue.async { [workDir] in
             try? FileManager.default.createDirectory(at: workDir, withIntermediateDirectories: true)

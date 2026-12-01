@@ -41,6 +41,7 @@ defaults delete net.jamesbrooks.agent-critters               # put them all back
 - Type: comma list of words. Default: `crabs`.
 - Values: `all`, or any mix of critter ids and group names. Groups can be singular or plural (`crab` or `crabs`).
 - Ids: `classic`, `compact`, `handsUp`, `pebble`, `fiddler` (crab), `octopus`, `pufferfish`, `jellyfish`, `hermit`, `turtle`, `penguin` (sea), `frog`, `snail`, `beetle`, `hedgehog`, `cat`, `bunny`, `fox` (land), `owl`, `bee`, `bat` (sky), `ghost`, `slime`, `dragon`, `mushroom`, `unicorn` (fantasy), `robot`, `rover` (bot), `toast`, `sushi`, `donut`, `onigiri` (snack), `maltese`, `scottie`, `dachshund`, `corgi`, `pug`, `dalmatian`, `poodle`, `shiba`, `beagle`, `husky`, `golden`, `frenchie` (dog).
+- Critters and groups from your [critter packs](CUSTOM-CRITTERS.md) work here too. `agent-critters critters` lists everything you can use.
 - Each agent's critter is picked from the chosen set by its ID, so it stays the same.
 - To build a mix by clicking, use the [critter gallery on the site](https://jamesbrooks.github.io/agent-critters/#critters). It gives you the command.
 - Bad value: names it doesn't know are skipped. If none are left, it uses the crabs.

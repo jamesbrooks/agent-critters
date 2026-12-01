@@ -37,3 +37,5 @@ curl -fsSL https://raw.githubusercontent.com/jamesbrooks/agent-critters/main/scr
   <img src="docs/roster-dark.png" width="880" alt="Every critter with its name underneath: crabs, sea creatures, land animals, sky critters, fantasy creatures, bots, snacks and twelve dog breeds">
 </picture>
 </a>
+
+You can also make your own critters, or restyle these, with [critter packs](docs/CUSTOM-CRITTERS.md).

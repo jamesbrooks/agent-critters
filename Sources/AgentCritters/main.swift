@@ -177,6 +177,11 @@ enum Strips {
     }
 }
 
+if CommandLine.arguments.dropFirst().first == "--critters" {
+    print(Critter.report(Critter.loadRoster(), folder: Critter.packsFolder))
+    exit(0)
+}
+
 if let id = Bundle.main.bundleIdentifier,
    NSRunningApplication.runningApplications(withBundleIdentifier: id).contains(where: { $0 != .current }) {
     FileHandle.standardError.write(Data("Agent Critters is already running, so this copy is quitting.\n".utf8))

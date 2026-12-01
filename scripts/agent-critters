@@ -53,6 +53,7 @@ Usage:
   agent-critters config KEY            Show one setting
   agent-critters config KEY VALUE      Change a setting (the app picks it up within seconds)
   agent-critters config --reset [KEY]  Put one setting, or all of them, back to the default
+  agent-critters critters              List the critters, with your packs and any problems in them
   agent-critters help
 
 Install options:
@@ -463,6 +464,14 @@ cmd_config() {
   say "Set $key to $value"
 }
 
+cmd_critters() {
+  [ $# = 0 ] || usage_error "critters takes no arguments"
+  local app
+  app=$(current_app) || die "Agent Critters isn't installed. Run: agent-critters install"
+  grep -qa -- --critters "$app/$EXE" || die "this version of the app can't list critters. Run: agent-critters update"
+  "$app/$EXE" --critters
+}
+
 main() {
   local command=${1:-help}
   [ $# = 0 ] || shift
@@ -476,6 +485,7 @@ main() {
     restart) cmd_restart "$@" ;;
     uninstall) cmd_uninstall "$@" ;;
     config) cmd_config "$@" ;;
+    critters) cmd_critters "$@" ;;
     help|-h|--help) usage ;;
     *) usage_error "unknown command '$command'" ;;
   esac

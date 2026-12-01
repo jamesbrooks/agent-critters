@@ -43,7 +43,7 @@ fake_zip() {
   local build=$1 out=$2 quarantine=${3:-} dir
   dir=$(mktemp -d "$work/fake.XXXX")
   mkdir -p "$dir/AgentCritters.app/Contents/MacOS" "$dir/AgentCritters.app/Contents/Resources"
-  printf '#!/bin/sh\nwhile :; do sleep 1; done\n' > "$dir/AgentCritters.app/Contents/MacOS/AgentCritters"
+  printf '#!/bin/sh\n[ "$1" = --critters ] && { echo "crab: classic"; exit 0; }\nwhile :; do sleep 1; done\n' > "$dir/AgentCritters.app/Contents/MacOS/AgentCritters"
   chmod +x "$dir/AgentCritters.app/Contents/MacOS/AgentCritters"
   cp "$cli" "$dir/AgentCritters.app/Contents/Resources/agent-critters"
   cat > "$dir/AgentCritters.app/Contents/Info.plist" <<PLIST
@@ -73,6 +73,7 @@ expect "unknown command" 2 "unknown command 'fly'" -- "$cli" fly
 expect "bad tag" 2 "isn't a release tag" -- "$cli" install build-x
 expect "status before install" 3 "isn't installed" -- "$cli" status
 expect "start before install" 3 "isn't installed" -- "$cli" start
+expect "critters before install" 1 "isn't installed" -- "$cli" critters
 expect "update without access" 1 "couldn't get a release" -- "$cli" update
 
 expect "config lists every setting" 0 "^arrivals" -- "$cli" config
@@ -108,6 +109,8 @@ expect "checksum mismatch" 1 "doesn't match its SHA-256" -- "$cli" install --zip
 check "mismatch left the app alone" '[ "$(defaults read "$app/Contents/Info.plist" CFBundleVersion)" = 7 ]'
 expect "update in place" 0 "Updated build-7 to build-8" -- "$cli" install --zip "$work/b8/AgentCritters.zip" --no-start
 expect "quarantine removed" 0 "Removed the quarantine flag" -- "$cli" install --zip "$work/b8/AgentCritters.zip" --no-start
+expect "critters lists them" 0 "^crab: classic" -- "$cli" critters
+expect "critters takes no arguments" 2 "takes no arguments" -- "$cli" critters all
 check "no quarantine left" '! xattr -r "$app" | grep -q com.apple.quarantine'
 
 if [ -z "${CI:-}" ] && launchctl print "gui/$(id -u)" >/dev/null 2>&1; then

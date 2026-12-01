@@ -280,6 +280,12 @@ private func sessionJSON(pid: Int32, id: String, cwd: String, status: String, up
         #expect(rows == [RexRow(id: "block:1", pid: 4242, kind: .claude, cwd: "/a/b", state: "working", session: "s")])
     }
 
+    @Test func cleansSpinnersAndCodexFolderSuffixes() {
+        #expect(RexRow.cleanTitle("⠏ Investigate deploy cache | webshop", kind: .codex) == "Investigate deploy cache")
+        #expect(RexRow.cleanTitle("Fix a | b split", kind: .claude) == "Fix a | b split")
+        #expect(RexRow.cleanTitle(" ⠋⠙ ", kind: .claude) == nil)
+    }
+
     @Test func missingRexBinaryGivesNoRows() {
         #expect(RexSource(path: "/nonexistent/rex").rows() == nil)
     }

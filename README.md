@@ -1,8 +1,8 @@
 # Desk Crabs
 
-Pixel crabs that walk along the bottom of your Mac's desktop, one for each coding agent running in Rex. They sit above the wallpaper and behind every window, and clicks pass straight through them.
+Pixel crabs that walk along the bottom of your Mac's desktop, one for each coding agent running on it. They sit above the wallpaper and behind every window, and clicks pass straight through them.
 
-Each crab is labelled with its session title, agent, folder and Rex session. How it moves shows what the agent is doing:
+Each crab is labelled with its session title, agent and folder, plus its Rex session when it runs in Rex. How it moves shows what the agent is doing:
 
 | Agent state | Crab |
 | --- | --- |
@@ -12,7 +12,7 @@ Each crab is labelled with its session title, agent, folder and Rex session. How
 | Idle | Dozes, faded, with `zzz` |
 | Error | Shakes, with ✗ on its label |
 
-Every crab also gets its own shape, colour, hat and way of walking, picked from its Rex pane ID so it looks the same after a restart. New crabs drop in from above, and a crab whose agent has gone digs itself into the ground.
+Every crab also gets its own shape, colour, hat and way of walking, picked from its session ID so it looks the same after a restart. New crabs drop in from above, and a crab whose agent has gone digs itself into the ground.
 
 Crabs appear on your portrait display, or on the main display if you don't have one.
 
@@ -20,7 +20,7 @@ Crabs appear on your portrait display, or on the main display if you don't have 
 
 - macOS 14 or later
 - Xcode or the Command Line Tools (Swift 6)
-- Rex, running
+- Rex is optional: it adds agents other than Claude Code and Codex, plus pane titles and states
 
 ## Setup
 
@@ -62,4 +62,9 @@ swift test
 
 ## How it works
 
-Every 2 seconds the app runs one `rex do` Lua script. The script lists each pane's foreground program, title and reported status, and the app keeps the panes running Claude Code, Codex, agy, Pi, OpenCode or another known agent CLI. Nothing leaves your Mac.
+Every 2 seconds the app looks for agents in two places and merges them into one list:
+
+- Claude Code sessions from `~/.claude/sessions/<pid>.json` (and `$CLAUDE_CONFIG_DIR/sessions`), kept only while that process is still running. Titles come from the session's transcript.
+- Codex sessions from running `codex` processes and its state database (`~/.codex/state_<n>.sqlite`, or under `$CODEX_HOME`).
+
+If Rex is running, the app also runs one `rex do` Lua script that lists each pane's foreground program and PID, title and reported status. A pane whose PID matches a session found above adds its title, state and Rex session to it, so each agent shows once. Panes running agy, Pi, OpenCode or another known agent CLI are added too. Nothing leaves your Mac.

@@ -108,17 +108,31 @@ struct RexRow: Equatable {
 
     init?(row: [String: Any]) {
         guard let id = row["id"] as? String else { return nil }
-        let title = (row["title"] as? String)?.trimmingCharacters(in: .whitespaces)
+        let kind = AgentKind.from(program: row["program"] as? String, app: row["app"] as? String)
         self.init(
             id: id,
             pid: (row["pid"] as? NSNumber)?.int32Value,
-            kind: AgentKind.from(program: row["program"] as? String, app: row["app"] as? String),
+            kind: kind,
             cwd: row["cwd"] as? String,
-            title: title?.isEmpty == false ? title : nil,
+            title: (row["title"] as? String).flatMap { Self.cleanTitle($0, kind: kind) },
             state: row["state"] as? String,
             blockedKind: row["kind"] as? String,
             session: (row["session"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         )
+    }
+
+    /// Drops the braille spinner agents put before a title while working, and the " | folder" Codex puts after it.
+    static func cleanTitle(_ title: String, kind: AgentKind?) -> String? {
+        var text = Substring(title)
+        while let first = text.unicodeScalars.first, first.properties.isWhitespace || (0x2800...0x28FF).contains(first.value) {
+            text = text.dropFirst()
+        }
+        var cleaned = String(text)
+        if kind == .codex, let bar = cleaned.range(of: " | ", options: .backwards) {
+            cleaned = String(cleaned[..<bar.lowerBound])
+        }
+        cleaned = cleaned.trimmingCharacters(in: .whitespaces)
+        return cleaned.isEmpty ? nil : cleaned
     }
 
     var folder: String {

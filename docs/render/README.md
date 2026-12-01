@@ -25,7 +25,7 @@ You need Google Chrome, `ffmpeg` (`brew install ffmpeg`) and, for AVIF, `avifenc
 
 ## What's here
 
-- `engine.js` is the critter engine the site and the playground draw with: sprites, sizes, walking, drops and digs, interactions and the nine label styles. `docs/index.html` and `docs/studio.html` load this same file, so a change here shows up everywhere. The pixel style's font comes from `Sources/AgentCritters/Resources/PixelifySans.ttf`.
+- `engine.js` is the critter engine the site and the playground draw with: sprites, sizes, walking, drops and digs, interactions and the nine label styles. `docs/index.html`, `docs/studio.html` and `docs/editor.html` load this same file, so a change here shows up everywhere. The pixel style's font comes from `Sources/AgentCritters/Resources/PixelifySans.ttf`.
 - `scenes.js` describes each image: its size, length, frame rate, outputs, which critters and agents it uses, and anything scripted, like a drop-in at 0.5 seconds. Add a scene here to add an image.
 - `rig.js` runs one scene: it steps the engine, draws each frame at 2x and writes the frames out as PNG data URLs.
 - `render.html` loads the critters, then the three scripts above.
@@ -33,7 +33,7 @@ You need Google Chrome, `ffmpeg` (`brew install ffmpeg`) and, for AVIF, `avifenc
 
 ## Critters
 
-`render.html`, `docs/index.html` and `docs/studio.html` all load `Sources/AgentCritters/Resources/critters.json` when they run (the deployed site gets a copy), so a new critter shows up on the site straight away and in the images as soon as you render them again. The roster (`roster-dark.png` and `roster-light.png`) shows every critter, so it only needs a re-render.
+`render.html`, `docs/index.html`, `docs/studio.html` and `docs/editor.html` all load `Sources/AgentCritters/Resources/critters.json` when they run (the deployed site gets a copy), so a new critter shows up on the site straight away and in the images as soon as you render them again. The roster (`roster-dark.png` and `roster-light.png`) shows every critter, so it only needs a re-render.
 
 ## Previewing a scene
 
@@ -45,7 +45,7 @@ docs/render/render.html?scene=hero&preview=1
 
 ## Opening the site and playground
 
-`docs/index.html` is the site and `docs/studio.html` is the playground, with copyable `defaults write` lines. Browsers don't let a `file://` page read other files, so serve the repo folder and open them over HTTP:
+`docs/index.html` is the site, `docs/studio.html` is the playground, with copyable `defaults write` lines, and `docs/editor.html` is the critter editor. Browsers don't let a `file://` page read other files, so serve the repo folder and open them over HTTP:
 
 ```sh
 python3 -m http.server 8000      # from the repo root

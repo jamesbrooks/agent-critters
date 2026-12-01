@@ -1,0 +1,548 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Agent Critters editor</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦀</text></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    --bg: #12101a;
+    --panel: #1b1825;
+    --panel-2: #231f30;
+    --line: #2f2a3d;
+    --fg: #ece8f4;
+    --muted: #9d97ad;
+    --accent: #f2a65a;
+    --accent-ink: #1a1206;
+    --bad: #ff7a6b;
+    --display: "Space Grotesk", "Avenir Next", system-ui, sans-serif;
+    --body: "Inter", -apple-system, system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { background: var(--bg); color: var(--fg); font-family: var(--body); line-height: 1.5; margin: 0; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 40px max(16px, env(safe-area-inset-left, 0px)) 72px; display: grid; gap: 28px; }
+  h1, h2, h3 { font-family: var(--display); margin: 0; }
+  h1 { font-size: clamp(1.9rem, 4.2vw, 2.6rem); letter-spacing: -0.01em; }
+  h2 { font-size: 1.15rem; }
+  p { margin: 0; }
+  a { color: var(--accent); }
+  code { font: 0.84em var(--mono); }
+  .lede { color: var(--muted); max-width: 72ch; }
+  .muted { color: var(--muted); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+  .layout { display: grid; grid-template-columns: 230px minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+  @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .field { display: grid; gap: 4px; }
+  .field > span, .label { font: 500 0.72rem var(--body); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  input[type=text], input[type=number], select, textarea {
+    font: 500 0.88rem var(--body); color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; width: 100%; min-width: 0;
+  }
+  input[type=number] { width: 64px; }
+  input[type=color] { width: 36px; height: 28px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); padding: 1px; }
+  button { font: 600 0.84rem var(--body); border-radius: 8px; padding: 6px 12px; cursor: pointer; color: var(--fg); background: transparent; border: 1px solid var(--line); }
+  button.act { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  .list { display: grid; gap: 6px; }
+  .list button { text-align: left; display: flex; justify-content: space-between; gap: 8px; }
+  .list button small { color: inherit; opacity: 0.7; font-weight: 500; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .grid-wrap { overflow: auto; background: var(--panel-2); border-radius: 10px; padding: 12px; display: grid; place-items: center; }
+  #grid { display: block; cursor: crosshair; touch-action: none; image-rendering: pixelated; }
+  .brushes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .brush { padding: 0; height: 38px; display: grid; place-items: center; font: 600 0.8rem var(--mono); position: relative; }
+  .brush .sw { position: absolute; inset: 4px; border-radius: 5px; }
+  .brush .k { position: relative; background: rgba(0,0,0,0.55); color: #fff; border-radius: 4px; padding: 0 4px; }
+  .brush[aria-pressed="true"] { outline: 2px solid var(--fg); outline-offset: 1px; background: transparent; }
+  canvas.strip { display: block; width: 100%; height: 190px; border-radius: 10px; }
+  .problems { margin: 0; padding-left: 18px; color: var(--bad); font-size: 0.86rem; display: grid; gap: 2px; }
+  .ok { color: #8fd18f; font-size: 0.86rem; }
+  .note { font-size: 0.86rem; color: var(--muted); }
+  pre { margin: 0; font: 0.78rem/1.55 var(--mono); white-space: pre; overflow-x: auto; background: var(--panel-2); border-radius: 8px; padding: 10px 12px; }
+  .pending { padding: 18px 20px; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; }
+  .check { display: flex; gap: 6px; align-items: center; font-size: 0.88rem; }
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:6px">
+    <p><a href="studio.html">← Playground</a></p>
+    <h1>Critter editor</h1>
+    <p class="lede">Draw your own critters, or restyle the built-in ones, and download them as a critter pack for the app. Your work is saved in this browser as you go. See <a href="https://github.com/jamesbrooks/agent-critters/blob/main/docs/CUSTOM-CRITTERS.md">Custom critters</a> for how packs work.</p>
+  </header>
+
+  <div class="layout" id="app" hidden>
+    <aside class="panel">
+      <h2>Pack</h2>
+      <label class="field"><span>File name</span><input type="text" id="pack-name" spellcheck="false"></label>
+      <div class="list" id="pack-list"></div>
+      <div class="row">
+        <button type="button" id="new-blank">New critter</button>
+        <button type="button" id="remove" title="Remove this critter from the pack">Remove</button>
+      </div>
+      <label class="field"><span>Start from a built-in</span><select id="from-builtin"></select></label>
+      <div class="row">
+        <button type="button" id="open-pack">Open a pack…</button>
+        <input type="file" id="open-file" accept=".json,application/json" hidden>
+      </div>
+      <p class="note">Opening a pack replaces the one here.</p>
+    </aside>
+
+    <main class="panel">
+      <div class="row" style="justify-content:space-between">
+        <div class="tabs" id="tabs"></div>
+        <div class="row">
+          <button type="button" id="undo" title="Undo (⌘Z)">Undo</button>
+          <button type="button" id="redo" title="Redo (⇧⌘Z)">Redo</button>
+        </div>
+      </div>
+      <p class="note" id="tab-note"></p>
+      <div class="grid-wrap"><canvas id="grid" aria-label="Pixel grid"></canvas></div>
+      <div class="row">
+        <label class="row muted">Width <input type="number" id="width" min="3" max="32"></label>
+        <label class="row muted">Body rows <input type="number" id="height" min="1" max="23"></label>
+        <label class="row muted">Leg rows <input type="number" id="legs" min="1" max="10"></label>
+      </div>
+      <div class="row">
+        <span class="muted">Move</span>
+        <button type="button" data-shift="-1,0" aria-label="Move left">←</button>
+        <button type="button" data-shift="1,0" aria-label="Move right">→</button>
+        <button type="button" data-shift="0,-1" aria-label="Move up">↑</button>
+        <button type="button" data-shift="0,1" aria-label="Move down">↓</button>
+        <button type="button" id="mirror" title="Copy the left half onto the right half">Mirror ⇢</button>
+      </div>
+      <p class="note">Click or drag to paint. Right-click or hold ⌥ to erase.</p>
+      <div>
+        <div class="row" style="justify-content:space-between;margin-bottom:8px">
+          <span class="label">Preview</span>
+          <div class="row">
+            <button type="button" id="shuffle">New colours</button>
+            <button type="button" id="drop">Drop in</button>
+            <button type="button" id="poke">Interact</button>
+          </div>
+        </div>
+        <canvas id="preview" class="strip" role="img" aria-label="Your critter walking with three others"></canvas>
+      </div>
+    </main>
+
+    <aside class="panel">
+      <h2>Critter</h2>
+      <label class="field"><span>Id</span><input type="text" id="c-id" spellcheck="false"></label>
+      <label class="field"><span>Name</span><input type="text" id="c-name"></label>
+      <label class="field"><span>Group</span><input type="text" id="c-group" spellcheck="false" list="groups"></label>
+      <datalist id="groups"></datalist>
+      <label class="check"><input type="checkbox" id="c-hats"> Can wear hats</label>
+      <label class="check"><input type="checkbox" id="c-faces"> Side-on: flip to face the way it walks</label>
+
+      <span class="label">Paint</span>
+      <div class="brushes" id="brushes"></div>
+      <div id="colour" class="note"></div>
+
+      <span class="label">Check</span>
+      <div id="check"></div>
+
+      <span class="label">Save</span>
+      <div class="row">
+        <button type="button" class="act" id="download">Download pack</button>
+        <button type="button" id="copy">Copy JSON</button>
+      </div>
+      <p class="note">Then put the file in the packs folder and restart the app:</p>
+      <pre id="install"></pre>
+    </aside>
+  </div>
+</div>
+
+<div class="wrap" id="load-error" hidden><p class="pending">Couldn't load <code>Sources/AgentCritters/Resources/critters.json</code>. Browsers block that from a <code>file://</code> page, so serve the repo folder instead: run <code>python3 -m http.server</code> in the repo root and open <code>http://localhost:8000/docs/editor.html</code>.</p></div>
+<script>
+  for (const url of ["critters.json", "../Sources/AgentCritters/Resources/critters.json"]) {
+    try {
+      const xhr = new XMLHttpRequest();
+      xhr.open("GET", url, false);
+      xhr.send();
+      if (xhr.status === 200 || (xhr.status === 0 && xhr.responseText)) { window.CRITTERS_DATA = JSON.parse(xhr.responseText); break; }
+    } catch (e) {}
+  }
+  if (!window.CRITTERS_DATA) document.getElementById("load-error").hidden = false;
+</script>
+<script src="render/engine.js"></script>
+<script>
+if (!window.CRITTERS_DATA) throw new Error("critters.json did not load");
+document.getElementById("app").hidden = false;
+const $ = id => document.getElementById(id);
+
+// The app's rules, from Sources/AgentCritters/Critter.swift.
+const MAX_WIDTH = 32, MAX_HEIGHT = 24;
+const BUILT_IN = CRITTERS.map(c => JSON.parse(JSON.stringify(c)));
+const BUILT_IN_GROUPS = [...new Set(BUILT_IN.map(c => c.group))];
+const STORE = "agent-critters-editor";
+const BRUSHES = [
+  [".", "Clear"], ["B", "Body, the agent's colour"], ["H", "Highlight, a lighter body colour"], ["D", "Dark, a darker body colour"], ["L", "Legs, same as dark"], ["C", "The agent's hat colour"],
+  ["E", "Eye white"], ["P", "Pupil"], ["K", "Near black"], ["W", "Off white"], ["R", "Red"], ["Y", "Yellow"],
+  ["M", "Pink"], ["O", "Orange"], ["G", "Green"], ["U", "Blue"], ["N", "Brown"], ["S", "Grey"],
+];
+const TINTED = "BHDLC";
+
+// ---------- Drafts ----------
+function blank(id) {
+  return {
+    id, name: "", group: "custom", hats: true, facesWalk: false, palette: {},
+    body: ["..DDDDDD..", ".DBBBBBBD.", ".BEPBBEPB.", ".BHHHHHHB.", ".BBBBBBBB.", "..DDDDDD.."],
+    raised: null,
+    walk: [[".L.L..L.L."], ["L.L....L.L"]],
+  };
+}
+function fromCritter(c) {
+  const raised = c.raised && Object.keys(c.raised).length ? c.rows.map((r, i) => c.raised[i] ?? r) : null;
+  return { id: c.id, name: c.name || "", group: c.group, hats: c.hats !== false, facesWalk: !!c.facesWalk, palette: { ...(c.palette || {}) },
+    body: [...c.rows], raised, walk: c.walk.map(f => [...f]) };
+}
+function eyeRowOf(d) { const i = d.body.findIndex(r => r.includes("E")); return i < 0 ? d.body.findIndex(r => r.includes("P")) : i; }
+function toCritter(d) {
+  const c = { id: d.id, name: d.name || d.id, group: d.group, eyeRow: Math.max(0, eyeRowOf(d)), rows: [...d.body] };
+  if (d.raised) {
+    const raised = {};
+    d.raised.forEach((r, i) => { if (r !== d.body[i]) raised[i] = r; });
+    if (Object.keys(raised).length) c.raised = raised;
+  }
+  c.walk = d.walk.map(f => [...f]);
+  c.facesWalk = d.facesWalk;
+  c.hats = d.hats;
+  if (Object.keys(d.palette).length) c.palette = { ...d.palette };
+  return c;
+}
+
+let state = load() || { name: "my-critters", drafts: [blank("blob")], at: 0 };
+let tab = "body", brush = "B", previewSeed = "a";
+const history = [], future = [];
+function draft() { return state.drafts[state.at]; }
+function load() { try { const s = JSON.parse(localStorage.getItem(STORE)); return s && s.drafts && s.drafts.length ? s : null; } catch { return null; } }
+function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {} }
+function snapshot() { history.push(JSON.stringify(state)); if (history.length > 200) history.shift(); future.length = 0; }
+function restore(from, to) { if (!from.length) return; to.push(JSON.stringify(state)); state = JSON.parse(from.pop()); changed(true); }
+
+// ---------- Checks ----------
+const NAME = /^[A-Za-z0-9-]+$/;
+function problems(d) {
+  const out = [], c = toCritter(d);
+  if (!NAME.test(d.id) || d.id.toLowerCase() === "all") out.push("Id must be letters, digits and hyphens, and not all.");
+  if (!/^[a-z0-9-]+$/.test(d.group) || d.group === "all") out.push("Group must be lowercase letters, digits and hyphens, and not all.");
+  const width = d.body[0].length;
+  if (width > MAX_WIDTH) out.push(`It's wider than ${MAX_WIDTH}.`);
+  if (d.body.length + d.walk[0].length > MAX_HEIGHT) out.push(`It's taller than ${MAX_HEIGHT} with its legs.`);
+  if (d.walk.length < 2) out.push("It needs at least two walk frames.");
+  const eye = eyeRowOf(d);
+  if (eye < 0 || !d.body[eye].includes("E")) out.push("It needs at least one eye white (E).");
+  else {
+    const eyes = r => /[EP]/.test(r);
+    if (d.body.some((r, i) => i !== eye && eyes(r))) out.push("Eyes (E and P) can only be on one row of the body.");
+    if (c.raised && Object.entries(c.raised).some(([i, r]) => +i !== eye && eyes(r))) out.push("The raised pose has eyes outside the eye row.");
+    if (c.raised && c.raised[eye] !== undefined && !c.raised[eye].includes("E")) out.push("The raised pose's eye row needs an eye white (E).");
+  }
+  if (d.walk.some(f => f.some(r => /[EP]/.test(r)))) out.push("Legs can't have eyes (E or P).");
+  const id = d.id.toLowerCase();
+  const others = [...BUILT_IN, ...state.drafts.filter(x => x !== d).map(toCritter)].filter(o => o.id.toLowerCase() !== id);
+  const groups = new Set([...others.map(o => o.group), d.group]);
+  if ([...groups].some(g => id === g || id === g + "s")) out.push(`Id ${d.id} is also a group name, so the critters setting couldn't tell them apart.`);
+  if (others.some(o => [d.group, d.group + "s"].includes(o.id.toLowerCase()))) out.push(`Group ${d.group} is also a critter's id.`);
+  if (state.drafts.some(x => x !== d && x.id.toLowerCase() === id)) out.push("Another critter in this pack has the same id.");
+  return out;
+}
+
+// ---------- Grid ----------
+const grid = $("grid"), gctx = grid.getContext("2d");
+let cell = 20;
+function layerRows(d) {
+  if (tab === "body") return d.body;
+  if (tab === "raised") return d.raised || d.body;
+  return d.walk[+tab];
+}
+function setLayerRows(d, rows) {
+  if (tab === "body") d.body = rows;
+  else if (tab === "raised") d.raised = rows;
+  else d.walk[+tab] = rows;
+}
+function layout(d) {
+  const top = tab === "body" || tab === "raised" ? (tab === "raised" ? d.raised || d.body : d.body) : d.body;
+  const legs = typeof tab === "number" || /^\d+$/.test(tab) ? d.walk[+tab] : d.walk[0];
+  return { rows: [...top, ...legs], from: tab === "body" || tab === "raised" ? 0 : top.length, to: tab === "body" || tab === "raised" ? top.length : top.length + legs.length };
+}
+function colours(d) {
+  const p = personality(previewSeed + "grid", [{}]);
+  return palette({ palette: d.palette }, p);
+}
+function drawGrid() {
+  const d = draft(), { rows, from, to } = layout(d), w = rows[0].length, h = rows.length;
+  cell = Math.max(10, Math.min(28, Math.floor(620 / Math.max(w, h))));
+  const dpr = devicePixelRatio || 1;
+  grid.style.width = w * cell + "px"; grid.style.height = h * cell + "px";
+  grid.width = w * cell * dpr; grid.height = h * cell * dpr;
+  gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const pal = colours(d);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      gctx.globalAlpha = 1;
+      gctx.fillStyle = (x + y) % 2 ? "#4a4458" : "#433d50";
+      gctx.fillRect(x * cell, y * cell, cell, cell);
+      const col = pal[rows[y][x]];
+      if (!col) continue;
+      gctx.globalAlpha = y >= from && y < to ? 1 : 0.3;
+      gctx.fillStyle = col;
+      gctx.fillRect(x * cell, y * cell, cell, cell);
+    }
+  }
+  gctx.globalAlpha = 1;
+  gctx.strokeStyle = "rgba(255,255,255,0.06)";
+  for (let x = 1; x < w; x++) { gctx.beginPath(); gctx.moveTo(x * cell + 0.5, 0); gctx.lineTo(x * cell + 0.5, h * cell); gctx.stroke(); }
+  for (let y = 1; y < h; y++) { gctx.beginPath(); gctx.moveTo(0, y * cell + 0.5); gctx.lineTo(w * cell, y * cell + 0.5); gctx.stroke(); }
+  gctx.strokeStyle = "rgba(242,166,90,0.8)"; gctx.lineWidth = 2;
+  gctx.strokeRect(1, from * cell + 1, w * cell - 2, (to - from) * cell - 2);
+  gctx.lineWidth = 1;
+}
+let painting = null;
+function paintAt(e) {
+  const r = grid.getBoundingClientRect(), d = draft(), { from, to } = layout(d);
+  const x = Math.floor((e.clientX - r.left) / cell), y = Math.floor((e.clientY - r.top) / cell);
+  if (y < from || y >= to || x < 0 || x >= d.body[0].length) return;
+  const letter = painting.erase ? "." : brush;
+  if (tab === "raised" && !d.raised) d.raised = [...d.body];
+  const rows = [...layerRows(d)], row = rows[y - from];
+  if (row[x] === letter) return;
+  rows[y - from] = row.slice(0, x) + letter + row.slice(x + 1);
+  setLayerRows(d, rows);
+  changed();
+}
+grid.addEventListener("contextmenu", e => e.preventDefault());
+grid.addEventListener("pointerdown", e => {
+  snapshot();
+  painting = { erase: e.button === 2 || e.altKey };
+  grid.setPointerCapture(e.pointerId);
+  paintAt(e);
+});
+grid.addEventListener("pointermove", e => { if (painting) paintAt(e); });
+grid.addEventListener("pointerup", () => { painting = null; });
+
+// ---------- Shape ----------
+function fit(row, w) { return row.length >= w ? row.slice(0, w) : row + ".".repeat(w - row.length); }
+function edit(fn) { snapshot(); fn(draft()); changed(true); }
+$("width").addEventListener("change", e => edit(d => {
+  const w = Math.max(3, Math.min(MAX_WIDTH, +e.target.value || 3));
+  d.body = d.body.map(r => fit(r, w));
+  if (d.raised) d.raised = d.raised.map(r => fit(r, w));
+  d.walk = d.walk.map(f => f.map(r => fit(r, w)));
+}));
+function setRows(rows, n, w) { return rows.length >= n ? rows.slice(0, n) : [...rows, ...Array(n - rows.length).fill(".".repeat(w))]; }
+$("height").addEventListener("change", e => edit(d => {
+  const n = Math.max(1, Math.min(MAX_HEIGHT - 1, +e.target.value || 1)), w = d.body[0].length;
+  d.body = setRows(d.body, n, w);
+  if (d.raised) d.raised = setRows(d.raised, n, w);
+}));
+$("legs").addEventListener("change", e => edit(d => {
+  const n = Math.max(1, Math.min(10, +e.target.value || 1)), w = d.body[0].length;
+  d.walk = d.walk.map(f => setRows(f, n, w));
+}));
+function shiftRows(rows, dx, dy) {
+  const w = rows[0].length, empty = ".".repeat(w);
+  let out = rows.map(r => dx > 0 ? "." + r.slice(0, w - 1) : dx < 0 ? r.slice(1) + "." : r);
+  if (dy > 0) out = [empty, ...out.slice(0, -1)];
+  if (dy < 0) out = [...out.slice(1), empty];
+  return out;
+}
+document.querySelectorAll("[data-shift]").forEach(b => b.addEventListener("click", () => edit(d => {
+  const [dx, dy] = b.dataset.shift.split(",").map(Number);
+  d.body = shiftRows(d.body, dx, dy);
+  if (d.raised) d.raised = shiftRows(d.raised, dx, dy);
+  d.walk = d.walk.map(f => shiftRows(f, dx, 0));
+})));
+$("mirror").addEventListener("click", () => edit(d => {
+  if (tab === "raised" && !d.raised) d.raised = [...d.body];
+  setLayerRows(d, layerRows(d).map(r => { const half = r.slice(0, Math.ceil(r.length / 2)); return half + [...r.slice(0, Math.floor(r.length / 2))].reverse().join(""); }));
+}));
+
+// ---------- Tabs ----------
+function buildTabs() {
+  const d = draft(), host = $("tabs"); host.innerHTML = "";
+  const add = (key, label) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = label;
+    b.setAttribute("aria-pressed", String(String(tab) === String(key)));
+    b.addEventListener("click", () => { tab = key; render(); }); host.appendChild(b);
+  };
+  add("body", "Body");
+  add("raised", "Raised");
+  d.walk.forEach((_, i) => add(String(i), `Legs ${i + 1}`));
+  const plus = document.createElement("button"); plus.type = "button"; plus.textContent = "+ Legs"; plus.title = "Add a walk frame, copied from the last one";
+  plus.addEventListener("click", () => edit(dd => { dd.walk.push([...dd.walk[dd.walk.length - 1]]); tab = String(dd.walk.length - 1); }));
+  host.appendChild(plus);
+  if (d.walk.length > 2 && /^\d+$/.test(tab)) {
+    const minus = document.createElement("button"); minus.type = "button"; minus.textContent = "− Legs"; minus.title = "Remove this walk frame";
+    minus.addEventListener("click", () => edit(dd => { dd.walk.splice(+tab, 1); tab = "0"; }));
+    host.appendChild(minus);
+  }
+  $("tab-note").textContent = {
+    body: "The critter standing. Put its eyes on one row.",
+    raised: draft().raised ? "The pose for waving, cheering and dancing, such as claws up. Rows you don't change stay as the body." : "The pose for waving, cheering and dancing. Paint here to start one from the body.",
+  }[tab] || "One frame of legs. The app cycles through the frames as it walks, so make each one a step.";
+}
+
+// ---------- Brushes and colours ----------
+function buildBrushes() {
+  const host = $("brushes"); host.innerHTML = "";
+  const pal = colours(draft());
+  for (const [k, label] of BRUSHES) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "brush"; b.title = `${k}: ${label}`;
+    b.setAttribute("aria-pressed", String(brush === k));
+    b.innerHTML = `<span class="sw" style="background:${pal[k] || "repeating-conic-gradient(#4a4458 0 25%, #433d50 0 50%) 50% / 10px 10px"}"></span><span class="k">${k}</span>`;
+    b.addEventListener("click", () => { brush = k; buildBrushes(); });
+    host.appendChild(b);
+  }
+  const host2 = $("colour"), d = draft();
+  if (brush === ".") { host2.textContent = "Clear: see-through."; return; }
+  const label = BRUSHES.find(b => b[0] === brush)[1], fixed = d.palette[brush];
+  const def = FIXED[brush] || "#888888";
+  host2.innerHTML = `<div class="row"><strong>${brush}</strong> ${label}.</div>
+    <div class="row" style="margin-top:6px">${fixed ? `Fixed colour <input type="color" id="fix" value="${fixed}"> <button type="button" id="unfix">Use the default</button>`
+      : TINTED.includes(brush) ? `Changes with each agent. <button type="button" id="setfix">Fix a colour</button>` : `Default colour. <button type="button" id="setfix">Change it</button>`}</div>`;
+  const setFix = v => edit(dd => { dd.palette[brush] = v.toUpperCase(); });
+  $("fix")?.addEventListener("change", e => setFix(e.target.value));
+  $("unfix")?.addEventListener("click", () => edit(dd => { delete dd.palette[brush]; }));
+  $("setfix")?.addEventListener("click", () => setFix(TINTED.includes(brush) ? (brush === "B" ? "#3FA34D" : def) : def));
+}
+
+// ---------- Pack list ----------
+function buildList() {
+  const host = $("pack-list"); host.innerHTML = "";
+  state.drafts.forEach((d, i) => {
+    const b = document.createElement("button"); b.type = "button";
+    b.setAttribute("aria-pressed", String(i === state.at));
+    const replaces = BUILT_IN.some(c => c.id.toLowerCase() === d.id.toLowerCase());
+    b.innerHTML = `<span>${escapeHtml(d.name || d.id || "untitled")}</span><small>${replaces ? "replaces" : escapeHtml(d.group)}</small>`;
+    b.addEventListener("click", () => { state.at = i; tab = "body"; history.length = 0; future.length = 0; changed(true); });
+    host.appendChild(b);
+  });
+  $("remove").disabled = state.drafts.length < 2;
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]); }
+function uniqueId(base) { let id = base, n = 2; while (state.drafts.some(d => d.id.toLowerCase() === id.toLowerCase())) id = base + n++; return id; }
+$("new-blank").addEventListener("click", () => { snapshot(); state.drafts.push(blank(uniqueId("blob"))); state.at = state.drafts.length - 1; tab = "body"; changed(true); });
+$("remove").addEventListener("click", () => { snapshot(); state.drafts.splice(state.at, 1); state.at = Math.max(0, state.at - 1); tab = "body"; changed(true); });
+const pick = $("from-builtin");
+pick.innerHTML = `<option value="">Choose one to copy…</option>` + BUILT_IN.map(c => `<option value="${c.id}">${escapeHtml(c.name)} (${c.group})</option>`).join("");
+pick.addEventListener("change", () => {
+  const c = BUILT_IN.find(x => x.id === pick.value); pick.value = "";
+  if (!c) return;
+  snapshot(); state.drafts.push(fromCritter(c)); state.at = state.drafts.length - 1; tab = "body"; changed(true);
+});
+$("open-pack").addEventListener("click", () => $("open-file").click());
+$("open-file").addEventListener("change", async e => {
+  const file = e.target.files[0]; e.target.value = "";
+  if (!file) return;
+  try {
+    const list = JSON.parse(await file.text());
+    if (!Array.isArray(list) || !list.length) throw new Error();
+    const drafts = list.filter(c => c && Array.isArray(c.rows) && c.rows.length && Array.isArray(c.walk) && c.walk.length).map(c => fromCritter({ group: "custom", ...c, id: String(c.id || "critter") }));
+    if (!drafts.length) throw new Error();
+    snapshot(); state = { name: file.name.replace(/\.json$/i, ""), drafts, at: 0 }; tab = "body"; changed(true);
+  } catch { alertBox("That file isn't a list of critters."); }
+});
+function alertBox(text) { $("check").innerHTML = `<ul class="problems"><li>${escapeHtml(text)}</li></ul>`; }
+
+// ---------- Fields ----------
+const fields = { "c-id": "id", "c-name": "name", "c-group": "group" };
+for (const [el, key] of Object.entries(fields)) {
+  $(el).addEventListener("focus", snapshot);
+  $(el).addEventListener("input", e => { draft()[key] = key === "group" ? e.target.value.toLowerCase() : e.target.value; changed(false, true); });
+}
+$("c-hats").addEventListener("change", e => edit(d => { d.hats = e.target.checked; }));
+$("c-faces").addEventListener("change", e => edit(d => { d.facesWalk = e.target.checked; }));
+$("pack-name").addEventListener("input", e => { state.name = e.target.value; save(); showSave(); });
+$("groups").innerHTML = BUILT_IN_GROUPS.map(g => `<option value="${g}">`).join("");
+
+// ---------- Save ----------
+function fileName() { return (state.name.trim().replace(/[^A-Za-z0-9._-]+/g, "-") || "my-critters") + ".json"; }
+function packJson() { return JSON.stringify(state.drafts.map(toCritter), null, 2) + "\n"; }
+function showSave() {
+  const name = fileName(), bad = state.drafts.filter(d => problems(d).length);
+  $("install").textContent = `dir=~/Library/"Application Support"/net.jamesbrooks.agent-critters/critters\nmkdir -p "$dir"\nmv ~/Downloads/${name} "$dir"\nagent-critters restart\nagent-critters critters`;
+  $("download").disabled = bad.length > 0;
+  $("download").title = bad.length ? `Fix ${bad.map(d => d.id || "untitled").join(", ")} first` : `Download ${name}`;
+}
+$("download").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([packJson()], { type: "application/json" }));
+  a.download = fileName(); a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(packJson()); $("copy").textContent = "Copied"; } catch { $("copy").textContent = "Couldn't copy"; }
+  setTimeout(() => { $("copy").textContent = "Copy JSON"; }, 1500);
+});
+
+// ---------- Preview ----------
+const PREVIEW_ID = "__editor_preview__";
+const previewCritter = { ...toCritter(draft()), id: PREVIEW_ID };
+CRITTERS.push(previewCritter);
+const preview = new Stage($("preview"), { critters: [PREVIEW_ID], labels: "none", count: 4, scale: 4, interactions: ["scuffle", "wave", "leapfrog", "dance"], interval: 6, seed: previewSeed,
+  agents: [
+    { title: "one", agent: "Claude", folder: "a", session: "a", state: "working" },
+    { title: "two", agent: "Codex", folder: "b", session: "b", state: "working" },
+    { title: "three", agent: "Claude", folder: "c", session: "c", state: "done" },
+    { title: "four", agent: "Claude", folder: "d", session: "d", state: "blocked" },
+  ] });
+let previewSize = "";
+function updatePreview() {
+  const c = toCritter(draft());
+  for (const k of Object.keys(previewCritter)) if (k !== "id") delete previewCritter[k];
+  Object.assign(previewCritter, c, { id: PREVIEW_ID });
+  rowCache.clear();
+  const size = `${c.rows[0].length}x${c.rows.length + c.walk[0].length}x${c.eyeRow}x${c.hats}`;
+  if (size !== previewSize) { previewSize = size; preview.reset(); }
+}
+$("shuffle").addEventListener("click", () => { previewSeed = Math.random().toString(36).slice(2, 7); preview.set({ seed: previewSeed }); preview.reset(); render(); });
+$("drop").addEventListener("click", () => preview.dropAll());
+$("poke").addEventListener("click", () => preview.poke());
+
+// ---------- Render ----------
+function render() {
+  const d = draft();
+  for (const [el, key] of Object.entries(fields)) if (document.activeElement !== $(el)) $(el).value = d[key];
+  $("c-hats").checked = d.hats; $("c-faces").checked = d.facesWalk;
+  if (document.activeElement !== $("pack-name")) $("pack-name").value = state.name;
+  $("width").value = d.body[0].length; $("height").value = d.body.length; $("legs").value = d.walk[0].length;
+  $("undo").disabled = !history.length; $("redo").disabled = !future.length;
+  if (/^\d+$/.test(tab) && +tab >= d.walk.length) tab = "0";
+  buildTabs(); buildBrushes(); buildList(); drawGrid(); updatePreview(); showCheck(); showSave();
+}
+function showCheck() {
+  const d = draft(), list = problems(d);
+  const replaces = BUILT_IN.find(c => c.id.toLowerCase() === d.id.toLowerCase());
+  const note = replaces ? `<p class="note">This replaces the built-in ${escapeHtml(replaces.name)}, since it has the same id. Change the id to add it as a new critter instead.</p>` : "";
+  $("check").innerHTML = (list.length ? `<ul class="problems">${list.map(p => `<li>${escapeHtml(p)}</li>`).join("")}</ul>` : `<p class="ok">Ready for the app.</p>`) + note;
+}
+let saveTimer = 0;
+function changed(full = true, fieldsOnly = false) {
+  clearTimeout(saveTimer); saveTimer = setTimeout(save, 300);
+  if (fieldsOnly) { buildList(); showCheck(); showSave(); updatePreview(); return; }
+  render();
+}
+$("undo").addEventListener("click", () => restore(history, future));
+$("redo").addEventListener("click", () => restore(future, history));
+addEventListener("keydown", e => {
+  if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z" || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  e.preventDefault(); e.shiftKey ? restore(future, history) : restore(history, future);
+});
+
+render();
+preview.reset();
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.1); last = now;
+  preview.step(reduced ? 0 : dt); preview.draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>

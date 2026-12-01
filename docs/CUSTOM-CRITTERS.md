@@ -92,3 +92,37 @@ Each letter is a colour, and `.` is see-through.
 | `G` `U` `N` `S` | Green, blue, brown, grey |
 
 Leave `B` out of `palette` and each agent tints the critter a different colour. Set `B` (and `H`, `D` and `L` if you want) to give it fixed colours. `palette` can change any letter, so a critter can have up to 17 colours of its own.
+
+## Drawing critters in the editor
+
+You don't have to write the JSON by hand. The critter editor lets you paint a critter, watch it walk, and download a pack file. Open it at https://jamesbrooks.github.io/agent-critters/editor.html, or run it from a clone of the repo:
+
+```sh
+git clone https://github.com/jamesbrooks/agent-critters.git
+cd agent-critters
+python3 -m http.server 8000
+open http://localhost:8000/docs/editor.html
+```
+
+To make a critter:
+
+1. Click **New critter** to start from a simple blob, or pick one under **Start from a built-in** to copy it. A copy keeps the built-in's id, so it replaces that critter. Give it a new id to add it alongside instead.
+2. Set its id, name and group on the right. Use an existing group like `sea` to join it, or any new name to start your own.
+3. Paint on the **Body** tab. Pick a letter under **Paint**, then click or drag. Right-click, or hold ⌥, to erase. Put both eyes (`E` with a `P` beside it) on one row.
+4. Change the size with **Width**, **Body rows** and **Leg rows**, and use the arrows to move the whole drawing.
+5. Draw the legs on the **Legs** tabs. Each tab is one step of the walk, and **+ Legs** adds another.
+6. Optionally, paint the **Raised** tab: the pose it uses to wave, cheer and dance, such as claws up.
+7. To fix a colour, pick its letter and click **Fix a colour** or **Change it**. Leave `B` unfixed and each agent tints the critter its own colour.
+8. Watch the preview strip. **New colours** shows other agent colours, and **Interact** sets off a scuffle, wave or leapfrog.
+
+Under **Check**, the editor warns about anything the app would skip, and **Download pack** stays off until every critter in the pack is fine. You can keep several critters in one pack, and **Open a pack…** loads a pack file to keep working on it. Your work is saved in the browser as you go.
+
+**Download pack** saves a `.json` file named after **File name**. Move it into the packs folder, then restart the app:
+
+```sh
+dir=~/Library/"Application Support"/net.jamesbrooks.agent-critters/critters
+mkdir -p "$dir"
+mv ~/Downloads/my-critters.json "$dir"
+agent-critters restart
+agent-critters critters
+```

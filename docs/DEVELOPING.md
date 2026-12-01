@@ -45,7 +45,7 @@ The release workflow refuses tags that aren't `build-<integer>` or that aren't o
 
 ## The site
 
-The site at https://jamesbrooks.github.io/agent-critters/ is `docs/index.html`, with the playground in `docs/studio.html`. Both draw the critters live with `docs/render/engine.js` and the app's own `critters.json`, so a new critter shows up on the site with no extra work. The engine copies the app's rules by hand, so change it when the app's movement or labels change (see `docs/render/README.md`).
+The site at https://jamesbrooks.github.io/agent-critters/ is `docs/index.html`, with the playground in `docs/studio.html` and the critter editor in `docs/editor.html`. They all draw the critters live with `docs/render/engine.js` and the app's own `critters.json`, so a new critter shows up on the site with no extra work. The engine copies the app's rules by hand, so change it when the app's movement or labels change (see `docs/render/README.md`). The editor's checks copy the rules in `Critter.swift` the same way.
 
 To preview it, serve the repo folder and open the page:
 

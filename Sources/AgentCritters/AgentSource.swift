@@ -7,6 +7,9 @@ final class AgentSource {
     private let rex: RexSource
     private let queue = DispatchQueue(label: "agent-critters.agents")
     private var rexRetryAt = Date.distantPast
+    private var rexPacing = ProbePacing()
+    private var rexRows: [RexRow] = []
+    private var lastLocal: [String] = []
 
     init(claude: ClaudeSessions = ClaudeSessions(), codex: CodexThreads = CodexThreads(), rex: RexSource = RexSource()) {
         self.claude = claude
@@ -14,25 +17,29 @@ final class AgentSource {
         self.rex = rex
     }
 
-    func poll(_ done: @escaping ([Agent]) -> Void) {
+    func poll(every interval: Double = 2, _ done: @escaping ([Agent]) -> Void) {
         queue.async { [self] in
-            let agents = current()
+            let agents = current(every: interval)
             DispatchQueue.main.async { done(agents) }
         }
     }
 
-    func current(now: Date = Date()) -> [Agent] {
+    func current(now: Date = Date(), every interval: Double = 2) -> [Agent] {
         let local = claude.agents(now: now) + codex.agents(now: now)
-        var rows: [RexRow] = []
-        if now >= rexRetryAt {
+        let signature = local.map { "\($0.id) \($0.state)" }
+        let localChanged = signature != lastLocal
+        lastLocal = signature
+        if now >= rexRetryAt && (localChanged || rexPacing.due(at: now, every: interval)) {
             if let found = rex.rows() {
-                rows = found
+                rexPacing.probed(at: now, every: interval, changed: found != rexRows)
+                rexRows = found
             } else {
                 // Rex is missing or stopped, so give it a rest rather than spawning a failing probe every poll.
                 rexRetryAt = now.addingTimeInterval(30)
+                rexRows = []
             }
         }
-        return Self.merge(local, rex: rows)
+        return Self.merge(local, rex: rexRows)
     }
 
     /// Rex's generic pane titles say nothing a session's own title doesn't.
@@ -62,5 +69,22 @@ final class AgentSource {
             }
         }
         return out + rexOnly
+    }
+}
+
+/// Probes Rex every poll while its panes change, and less often, up to `cap`, while they stay the same.
+struct ProbePacing: Equatable {
+    static let cap = 6.0
+    private(set) var interval = 0.0
+    private(set) var last = Date.distantPast
+
+    func due(at now: Date, every poll: Double) -> Bool {
+        // Half a poll of slack, so a probe due just after a poll doesn't wait for the next one.
+        now.timeIntervalSince(last) >= max(interval, poll) - poll / 2
+    }
+
+    mutating func probed(at now: Date, every poll: Double, changed: Bool) {
+        interval = changed ? poll : min(max(interval, poll) * 2, max(Self.cap, poll))
+        last = now
     }
 }

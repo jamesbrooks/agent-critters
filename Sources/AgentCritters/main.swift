@@ -7,6 +7,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var windows: [NSWindow] = []
     private var agents: [Agent] = []
     private var timer: Timer?
+    private var asleep = false
+    private var polling = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildWindows()
@@ -14,8 +16,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self, selector: #selector(screensChanged),
             name: NSApplication.didChangeScreenParametersNotification, object: nil
         )
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(visibilityChanged), name: NSWindow.didChangeOcclusionStateNotification, object: nil)
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.addObserver(self, selector: #selector(sleep), name: NSWorkspace.screensDidSleepNotification, object: nil)
+        workspace.addObserver(self, selector: #selector(sleep), name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
+        workspace.addObserver(self, selector: #selector(wake), name: NSWorkspace.screensDidWakeNotification, object: nil)
+        workspace.addObserver(self, selector: #selector(wake), name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
+        let distributed = DistributedNotificationCenter.default()
+        distributed.addObserver(self, selector: #selector(sleep), name: .init("com.apple.screenIsLocked"), object: nil)
+        distributed.addObserver(self, selector: #selector(wake), name: .init("com.apple.screenIsUnlocked"), object: nil)
         poll()
         schedule()
+    }
+
+    @objc private func sleep() {
+        asleep = true
+        visibilityChanged()
+    }
+
+    @objc private func wake() {
+        asleep = false
+        visibilityChanged()
+    }
+
+    /// Pauses strips nobody can see, and catches up with a poll when one comes back.
+    @objc private func visibilityChanged() {
+        var resumed = false
+        for window in windows {
+            guard let pond = window.contentView as? PondView else { continue }
+            let hide = asleep || !window.occlusionState.contains(.visible)
+            if pond.paused && !hide { resumed = true }
+            pond.setPaused(hide)
+        }
+        if resumed { poll() }
+    }
+
+    private var allPaused: Bool {
+        windows.allSatisfy { ($0.contentView as? PondView)?.paused ?? true }
     }
 
     @objc private func screensChanged() {
@@ -33,8 +71,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings = fresh
         if fresh.layout != old.layout { buildWindows() }
         if fresh.pollInterval != old.pollInterval { schedule() }
-        source.poll { [weak self] agents in
+        guard !allPaused, !polling else { return }
+        polling = true
+        source.poll(every: settings.pollInterval) { [weak self] agents in
             guard let self else { return }
+            self.polling = false
             self.agents = agents
             self.refresh()
         }
@@ -66,6 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return window
         }
         refresh()
+        visibilityChanged()
     }
 }
 

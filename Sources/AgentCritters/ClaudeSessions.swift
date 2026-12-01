@@ -36,13 +36,17 @@ struct ClaudeSession: Equatable {
 
     /// `procStart` is the process start time in UTC, as "Tue Dec  1 00:06:06 2026".
     static func parseProcStart(_ text: String) -> Date? {
+        let squeezed = text.split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
+        return procStartFormat.date(from: squeezed)
+    }
+
+    private static let procStartFormat: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = TimeZone(identifier: "UTC")
         formatter.dateFormat = "EEE MMM d HH:mm:ss yyyy"
-        let squeezed = text.split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
-        return formatter.date(from: squeezed)
-    }
+        return formatter
+    }()
 
     /// busy and shell are working, waiting is blocked, idle is done for a while and then idle.
     static func state(status: String?, updatedAt: Date?, now: Date) -> AgentState {

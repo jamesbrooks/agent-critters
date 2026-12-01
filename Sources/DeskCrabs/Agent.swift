@@ -48,21 +48,40 @@ enum AgentState: Equatable {
 struct Agent: Equatable {
     let id: String
     let kind: AgentKind
-    let state: AgentState
-    let title: String
-    let detail: String
+    var state: AgentState
+    var title: String
+    let folder: String
+    var session: String?
+    var pid: Int32?
+    var parentPid: Int32?
 
-    init?(row: [String: Any]) {
-        guard let id = row["id"] as? String,
-              let kind = AgentKind.from(program: row["program"] as? String, app: row["app"] as? String)
-        else { return nil }
-        let folder = (row["cwd"] as? String).map { ($0 as NSString).lastPathComponent } ?? ""
-        let title = (row["title"] as? String)?.trimmingCharacters(in: .whitespaces) ?? ""
+    init(id: String, kind: AgentKind, state: AgentState, title: String, folder: String,
+         session: String? = nil, pid: Int32? = nil, parentPid: Int32? = nil) {
         self.id = id
         self.kind = kind
-        state = AgentState(state: row["state"] as? String, kind: row["kind"] as? String)
+        self.state = state
         self.title = title.isEmpty ? folder : title
-        detail = [kind.displayName, folder, row["session"] as? String ?? ""]
+        self.folder = folder
+        self.session = session
+        self.pid = pid
+        self.parentPid = parentPid
+    }
+
+    init?(row: [String: Any]) {
+        guard let row = RexRow(row: row) else { return nil }
+        self.init(rex: row)
+    }
+
+    init?(rex row: RexRow) {
+        guard let kind = row.kind else { return nil }
+        self.init(
+            id: row.id, kind: kind, state: AgentState(state: row.state, kind: row.blockedKind),
+            title: row.title ?? "", folder: row.folder, session: row.session, pid: row.pid
+        )
+    }
+
+    var detail: String {
+        [kind.displayName, folder, session ?? ""]
             .filter { !$0.isEmpty }
             .joined(separator: " · ")
     }

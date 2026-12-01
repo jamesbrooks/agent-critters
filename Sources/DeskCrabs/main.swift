@@ -1,7 +1,7 @@
 import AppKit
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let source = RexSource()
+    private let source = AgentSource()
     private var windows: [NSWindow] = []
     private var agents: [Agent] = []
 

@@ -25,9 +25,10 @@ struct Release: Equatable {
     }
 }
 
-/// Asks GitHub for the latest release now and every few hours, sooner after a failed check.
+/// Asks GitHub for the latest release now and about every half hour, sooner after a failed check.
 final class UpdateWatcher {
-    static let every: TimeInterval = 6 * 3600
+    static let every: TimeInterval = 30 * 60
+    static let jitter: TimeInterval = 5 * 60
     static let retry: TimeInterval = 15 * 60
 
     var found: ((Release) -> Void)?
@@ -57,7 +58,7 @@ final class UpdateWatcher {
                 guard let self else { return }
                 if let release { self.found?(release) }
                 self.timer?.invalidate()
-                self.timer = Timer.scheduledTimer(withTimeInterval: release == nil ? Self.retry : Self.every, repeats: false) { [weak self] _ in
+                self.timer = Timer.scheduledTimer(withTimeInterval: release == nil ? Self.retry : Self.every + .random(in: -Self.jitter...Self.jitter), repeats: false) { [weak self] _ in
                     self?.check()
                 }
             }

@@ -33,7 +33,7 @@ swift test
 
 ## Releasing
 
-Releases are cut from `main` by pushing a tag named `build-N`, where N is the next whole number after the latest `build-*` tag (build-1, build-2, and so on). GitHub Actions runs the tests, builds a universal app with `CFBundleVersion` N, and publishes a GitHub Release with `AgentCritters.zip` and its SHA-256. Users get it with `agent-critters update`, or automatically with `autoUpdate` on. Running apps notice the new release within 6 hours and show the update frog.
+Releases are cut from `main` by pushing a tag named `build-N`, where N is the next whole number after the latest `build-*` tag (build-1, build-2, and so on). GitHub Actions runs the tests, builds a universal app with `CFBundleVersion` N, and publishes a GitHub Release with `AgentCritters.zip` and its SHA-256. Users get it with `agent-critters update`, or automatically with `autoUpdate` on. Running apps notice the new release within about half an hour and show the update frog.
 
 To tag the tip of `main` with the next number and push it:
 

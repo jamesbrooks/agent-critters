@@ -14,7 +14,7 @@ Each Claude Code or Codex session gets its own critter, living along the bottom 
 
 Needs macOS 14 or later.
 
-The easy way is to paste this into Claude Code or Codex. Your agent installs the app, then helps you pick critters and labels one question at a time while you watch them change on your desktop:
+The easy way is to paste this into Claude Code or Codex. Your agent installs the app with the default settings and shows you what you can change:
 
 ```text
 Set up Agent Critters for me by following https://raw.githubusercontent.com/jamesbrooks/agent-critters/main/SETUP.md

@@ -82,18 +82,19 @@ import Testing
     @Test func everyCritterInTheFileIsValid() {
         let (critters, problems) = Critter.load(Self.file)
         #expect(problems.isEmpty, "\(problems)")
-        #expect(critters.count == Critter.all.count)
+        #expect(critters.count == Critter.builtIn.count)
+        #expect(critters.allSatisfy { $0.source == Critter.builtInSource })
     }
 
-    @Test(arguments: Critter.all.map(\.id))
+    @Test(arguments: Critter.builtIn.map(\.id))
     func critterIsWellFormed(id: String) {
-        let c = Critter.all.first { $0.id == id }!
+        let c = Critter.builtIn.first { $0.id == id }!
         let rows = c.rows + c.raised.values + c.walk.joined()
         #expect(rows.allSatisfy { $0.count == c.width })
         #expect(rows.allSatisfy { Set($0).isSubset(of: Critter.letters) })
         #expect(c.rows[c.eyeRow].contains("E"))
         #expect(c.walk.count >= 2)
-        #expect(Critter.groups.contains(c.group))
+        #expect(Critter.clash(c, with: Critter.builtIn) == nil)
         if c.group == "dog" {
             #expect(c.width <= 19)
             #expect(c.rows.count + c.walk[0].count <= 12)
@@ -103,21 +104,24 @@ import Testing
         }
     }
 
+    static let crabs = Critter.select(["crabs"], from: Critter.builtIn)
+
     @Test func theFiveCrabsComeFirstAndKeepTheirShapes() {
-        #expect(Critter.crabs.map(\.id) == ["classic", "compact", "handsUp", "pebble", "fiddler"])
-        let fiddler = Critter.all.first { $0.id == "fiddler" }!
+        #expect(Self.crabs.map(\.id) == ["classic", "compact", "handsUp", "pebble", "fiddler"])
+        let fiddler = Critter.builtIn.first { $0.id == "fiddler" }!
         #expect(fiddler.facesWalk)
         #expect(fiddler.raised[2] == "DBBD.EP..PE.DD")
-        #expect(Critter.all.first { $0.id == "classic" }!.width == 18)
+        #expect(Critter.builtIn.first { $0.id == "classic" }!.width == 18)
     }
 
     @Test func selectsByIdGroupOrAll() {
-        #expect(Critter.select(["all"]).count == Critter.all.count)
-        #expect(Critter.select(["crab"]) == Critter.crabs)
-        #expect(Critter.select(["crabs"]).count == 5)
-        #expect(Set(Critter.select(["crabs", "frog", "sea"]).map(\.id)) == Set(Critter.crabs.map(\.id) + ["frog", "octopus", "pufferfish", "jellyfish", "hermit", "turtle", "penguin"]))
-        #expect(Critter.select(["HANDSUP", "nonsense"]).map(\.id) == ["handsUp"])
-        #expect(Critter.select(["nonsense"]) == Critter.crabs)
+        func select(_ names: [String]) -> [Critter] { Critter.select(names, from: Critter.builtIn) }
+        #expect(select(["all"]).count == Critter.builtIn.count)
+        #expect(select(["crab"]) == Self.crabs)
+        #expect(select(["crabs"]).count == 5)
+        #expect(Set(select(["crabs", "frog", "sea"]).map(\.id)) == Set(Self.crabs.map(\.id) + ["frog", "octopus", "pufferfish", "jellyfish", "hermit", "turtle", "penguin"]))
+        #expect(select(["HANDSUP", "nonsense"]).map(\.id) == ["handsUp"])
+        #expect(select(["nonsense"]) == Self.crabs)
     }
 
     static func load(_ critter: String) -> (critters: [Critter], problems: [String]) {
@@ -156,12 +160,87 @@ import Testing
         #"{"id": "a", "group": "land", "eyeRow": 0, "rows": [".EP.", "BBBB"], "raised": {"5": "BBBB"}, "walk": [["L..L"], [".LL."]]}"#,
         #"{"id": "a", "group": "land", "eyeRow": 0, "rows": [".EP.", "BEBB"], "walk": [["L..L"], [".LL."]]}"#,
         #"{"id": "a", "group": "land", "eyeRow": 0, "rows": [".EP.", "BBBB"], "walk": [["L..L"], [".LL."]], "palette": {"B": "green"}}"#,
-        #"{"id": "a", "group": "moon", "eyeRow": 0, "rows": [".EP.", "BBBB"], "walk": [["L..L"], [".LL."]]}"#,
+        #"{"id": "a", "group": "Moon", "eyeRow": 0, "rows": [".EP.", "BBBB"], "walk": [["L..L"], [".LL."]]}"#,
+        #"{"id": "a", "group": "all", "eyeRow": 0, "rows": [".EP.", "BBBB"], "walk": [["L..L"], [".LL."]]}"#,
+        #"{"id": "a,b", "group": "land", "eyeRow": 0, "rows": [".EP.", "BBBB"], "walk": [["L..L"], [".LL."]]}"#,
     ])
     func rejectsBrokenCritters(json: String) {
         let (critters, problems) = Self.load(json)
         #expect(critters.isEmpty)
         #expect(problems.count == 1)
+    }
+
+    static func critter(_ id: String, group: String = "land", width: Int = 4, height: Int = 2) -> String {
+        let body = Array(repeating: "\"" + String(repeating: "B", count: width) + "\"", count: height - 1).joined(separator: ", ")
+        let eyes = ".EP" + String(repeating: ".", count: width - 3)
+        let legs = String(repeating: "L", count: width)
+        return #"{"id": "\#(id)", "group": "\#(group)", "eyeRow": 0, "rows": ["\#(eyes)", \#(body)], "walk": [["\#(legs)"], ["\#(legs)"]]}"#
+    }
+
+    @Test func limitsTheSize() {
+        #expect(Self.load(Self.critter("a", width: Critter.maxWidth)).critters.count == 1)
+        #expect(Self.load(Self.critter("a", width: Critter.maxWidth + 1)).problems == ["a: wider than 32"])
+        #expect(Self.load(Self.critter("a", height: Critter.maxHeight - 1)).critters.count == 1)
+        #expect(Self.load(Self.critter("a", height: Critter.maxHeight)).problems == ["a: taller than 24 with its legs"])
+    }
+
+    static func pack(_ name: String, _ critters: String...) -> (name: String, data: Data) {
+        (name, Data("[\(critters.joined(separator: ","))]".utf8))
+    }
+
+    @Test func packsAddToGroupsAndReplaceById() {
+        let roster = Critter.merge(Critter.builtIn, packs: [
+            Self.pack("a.json", Self.critter("axolotl", group: "sea"), Self.critter("classic", group: "crab"), Self.critter("comet", group: "space")),
+            Self.pack("b.json", Self.critter("Classic", group: "space", width: 6)),
+        ])
+        #expect(roster.problems.isEmpty, "\(roster.problems)")
+        #expect(roster.packs == ["a.json", "b.json"])
+        #expect(roster.critters.count == Critter.builtIn.count + 2)
+        let classic = roster.critters[0]
+        #expect(classic.id == "Classic" && classic.source == "b.json" && classic.width == 6 && classic.group == "space")
+        #expect(roster.replaced == ["classic from a.json replaces the one from built-in", "Classic from b.json replaces the one from a.json"])
+        #expect(Critter.select(["sea"], from: roster.critters).last?.id == "axolotl")
+        #expect(Critter.select(["spaces"], from: roster.critters).map(\.id) == ["Classic", "comet"])
+        #expect(Critter.select(["crabs"], from: roster.critters).count == 4)
+    }
+
+    @Test func packsCantMakeIdsAndGroupsAmbiguous() {
+        let roster = Critter.merge(Critter.builtIn, packs: [
+            Self.pack("bad.json", Self.critter("sea"), Self.critter("dogs"), Self.critter("x", group: "frog"), Self.critter("y", group: "y")),
+            Self.pack("broken.json", "{\"id\": \"z\"}"),
+            ("junk.json", Data("{}".utf8)),
+        ])
+        #expect(roster.critters == Critter.builtIn)
+        #expect(roster.problems == [
+            "bad.json: sea: id is also a group name",
+            "bad.json: dogs: id is also a group name",
+            "bad.json: x: group frog is also a critter id",
+            "bad.json: y: id is also a group name",
+            "broken.json: z: group must be lowercase letters, digits and hyphens, and not all",
+            "junk.json is not a list of critters",
+        ])
+    }
+
+    @Test func readsPackFilesInNameOrder() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("critter-packs-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        for name in ["10-b.json", "2-a.JSON", "notes.txt", ".hidden.json"] {
+            try Data("[]".utf8).write(to: folder.appendingPathComponent(name))
+        }
+        try Data(count: Critter.maxPackBytes + 1).write(to: folder.appendingPathComponent("3-huge.json"))
+        let (packs, problems) = Critter.packs(in: folder)
+        #expect(packs.map(\.name) == ["2-a.JSON", "10-b.json"])
+        #expect(problems == ["3-huge.json: bigger than 1 MB"])
+        #expect(Critter.packs(in: folder.appendingPathComponent("missing")).packs.isEmpty)
+    }
+
+    @Test func reportsGroupsPacksAndProblems() {
+        let roster = Critter.merge(Critter.builtIn, packs: [Self.pack("mine.json", Self.critter("classic", group: "crab"), Self.critter("sea"))])
+        let report = Critter.report(roster, folder: URL(fileURLWithPath: NSHomeDirectory() + "/packs"))
+        #expect(report.hasPrefix("Packs folder: ~/packs\nPacks: mine.json\n\ncrab: classic (mine.json), compact,"))
+        #expect(report.hasSuffix("Replaced:\n  classic from mine.json replaces the one from built-in\n\nSkipped:\n  mine.json: sea: id is also a group name"))
+        #expect(Critter.report(Critter.Roster(critters: Critter.builtIn), folder: URL(fileURLWithPath: "/x")).contains("No packs yet"))
     }
 
     @Test func skipsDuplicatesButKeepsTheRest() {

@@ -770,9 +770,9 @@ final class PondView: NSView {
         let sorted = visible.sorted { $0.crab.x < $1.crab.x }
         let labels = sorted.map { crab, _ -> (key: String, text: NSAttributedString, size: CGSize) in
             let detail = crab.agent.detail(tokens: settings.labelTokens)
-            let key = "\(style)|\(crab.agent.shortTitle)|\(crab.agent.state)|\(detail)|\(crab.agent.activity ?? "")|\(crab.personality.critter.id)"
+            let key = "\(style)|\(settings.labelFocus)|\(crab.agent.shortTitle)|\(crab.agent.state)|\(detail)|\(crab.agent.activity ?? "")|\(crab.personality.critter.id)"
             if let cached = crab.label, cached.key == key { return cached }
-            let text = LabelPainter.text(style, agent: crab.agent, detail: detail, body: crab.body)
+            let text = LabelPainter.text(style, agent: crab.agent, detail: detail, body: crab.body, focus: settings.labelFocus)
             let size = text.size()
             let box = CGSize(width: ceil(size.width) + style.padding.width, height: ceil(size.height) + style.padding.height)
             crab.label = (key, text, box)

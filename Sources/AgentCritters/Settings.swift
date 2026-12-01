@@ -24,6 +24,7 @@ struct Settings: Equatable {
     var activityModel = ActivityModel.same
     var activityInterval = 300.0
     var activityWords = 5
+    var labelFocus = LabelFocus.title
 
     init() {}
 
@@ -70,6 +71,7 @@ struct Settings: Equatable {
         if let v = text("activityModel").flatMap(ActivityModel.init) { activityModel = v }
         if let v = number("activityInterval", in: 60...3600) { activityInterval = v }
         if let v = number("activityWords", in: 2...8) { activityWords = Int(v.rounded()) }
+        if let v = text("labelFocus").flatMap(LabelFocus.init) { labelFocus = v }
         switch text("arrivals") {
         case "false", "no", "0": arrivals = false
         default: arrivals = true

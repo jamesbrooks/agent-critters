@@ -54,6 +54,9 @@ enum LabelLayout {
     }
 }
 
+/// Which line leads a label: the session title, or what the agent is doing now.
+enum LabelFocus: String { case title, activity }
+
 enum LabelPainter {
     static func badge(_ state: AgentState, onLight: Bool) -> (String, NSColor)? {
         let warn = NSColor(hex: onLight ? 0xB87800 : 0xF5B83D)
@@ -70,7 +73,7 @@ enum LabelPainter {
         }
     }
 
-    static func text(_ style: LabelStyle, agent: Agent, detail: String, body: NSColor) -> NSAttributedString {
+    static func text(_ style: LabelStyle, agent: Agent, detail: String, body: NSColor, focus: LabelFocus = .title) -> NSAttributedString {
         let titleSize: CGFloat = style == .sign || style == .tag ? 10 : 11
         let titleWeight: NSFont.Weight = style == .sign ? .bold : .semibold
         let titleColor: NSColor
@@ -96,11 +99,18 @@ enum LabelPainter {
                 .foregroundColor: badgeColor ?? color,
             ]))
         }
-        out.append(NSAttributedString(string: agent.shortTitle, attributes: [
+        let activity = agent.activity.flatMap { $0.isEmpty ? nil : $0 }
+        let leadWithActivity = focus == .activity && activity != nil && (style.showsActivity || style == .tag)
+        out.append(NSAttributedString(string: leadWithActivity ? activity! : agent.shortTitle, attributes: [
             .font: NSFont.systemFont(ofSize: titleSize, weight: titleWeight),
             .foregroundColor: titleColor,
         ]))
-        if style.showsActivity, let activity = agent.activity, !activity.isEmpty {
+        if leadWithActivity && style.showsActivity {
+            let color = style == .sign ? NSColor(hex: 0x6B4A2B) : style == .bubble ? detailColor : NSColor.white.withAlphaComponent(0.8)
+            out.append(NSAttributedString(string: "\n" + agent.shortTitle, attributes: [
+                .font: NSFont.systemFont(ofSize: 9, weight: .medium), .foregroundColor: color,
+            ]))
+        } else if style.showsActivity, let activity {
             let color: NSColor
             switch style {
             case .minimal: color = NSColor.white.withAlphaComponent(0.8)

@@ -623,9 +623,11 @@ final class PondView: NSView {
         let spans = zip(sorted, labels).map { crab, label in
             (x: LabelLayout.boxX(centre: crab.x + crab.width / 2, width: label.size.width, stripWidth: bounds.width), width: label.size.width)
         }
-        let levels = LabelLayout.levels(for: spans, count: labelLevels)
         let tallest = visible.map(\.height).max() ?? 14 * scale
         let base = ground + tallest + (style == .bubble ? 12 : 8)
+        let tallestLabel = labels.map(\.size.height).max() ?? 0
+        let rows = max(labelLevels, Int((bounds.height - base - tallestLabel) / labelRow) + 1)
+        let levels = LabelLayout.levels(for: spans, count: rows)
         for i in sorted.indices.sorted(by: { levels[$0] > levels[$1] }) {
             let crab = sorted[i]
             guard let pose = poses[ObjectIdentifier(crab)] else { continue }

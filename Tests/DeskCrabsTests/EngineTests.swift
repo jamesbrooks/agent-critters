@@ -13,7 +13,7 @@ import Testing
         #expect(s.critters == ["crabs"])
         #expect(s.labels == .pill)
         #expect(s.interactions == Set(Interaction.allCases))
-        #expect(s.interactionInterval == 30)
+        #expect(s.interactionInterval == 20)
         #expect(s.scale == 3)
         #expect(s.pollInterval == 2)
         #expect(s.arrivals)

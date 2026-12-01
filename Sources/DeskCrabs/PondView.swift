@@ -589,7 +589,8 @@ final class PondView: NSView {
         let levels = LabelLayout.levels(for: spans, count: labelLevels)
         let tallest = CGFloat(critters.map(\.height).max() ?? 14) * scale
         let base = ground + tallest + (style == .bubble ? 12 : 8)
-        for (i, crab) in sorted.enumerated() {
+        for i in sorted.indices.sorted(by: { levels[$0] > levels[$1] }) {
+            let crab = sorted[i]
             guard let pose = poses[ObjectIdentifier(crab)] else { continue }
             let box = CGRect(x: spans[i].x, y: base + CGFloat(levels[i]) * labelRow + pose.labelRise,
                              width: labels[i].size.width, height: labels[i].size.height)

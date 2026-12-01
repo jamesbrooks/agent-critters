@@ -10,7 +10,7 @@ struct Settings: Equatable {
     var critters = ["crabs"]
     var labels = LabelStyle.pill
     var interactions = Set(Interaction.allCases)
-    var interactionInterval = 30.0
+    var interactionInterval = 20.0
     var scale = 3.0
     var pollInterval = 2.0
     var arrivals = true

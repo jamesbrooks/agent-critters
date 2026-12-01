@@ -47,7 +47,7 @@ Usage:
   agent-critters version               Show the installed build and the latest release
   agent-critters status                Show whether it's running, its PID, CPU and LaunchAgent
   agent-critters start | stop | restart
-  agent-critters uninstall [--purge]   Remove the app, LaunchAgent and this command (--purge: settings too)
+  agent-critters uninstall [--purge]   Remove the app, LaunchAgent and this command (--purge: settings and cache too)
   agent-critters config                List settings with their defaults and allowed values
   agent-critters config KEY            Show one setting
   agent-critters config KEY VALUE      Change a setting (the app picks it up within seconds)
@@ -378,7 +378,10 @@ cmd_uninstall() {
   say "Removed Agent Critters, its LaunchAgent and the agent-critters command"
   if [ "$purge" = 1 ]; then
     defaults delete "$LABEL" >/dev/null 2>&1 || true
-    say "Deleted your settings"
+    # cfprefsd keeps the prefs file in the real home whatever HOME says, and delete leaves it behind
+    rm -f "$(eval echo ~"$(id -un)")/Library/Preferences/$LABEL.plist"
+    rm -rf "$HOME/Library/Caches/$LABEL"
+    say "Deleted your settings and cache"
   else
     say "Kept your settings. To delete them too: defaults delete $LABEL"
   fi

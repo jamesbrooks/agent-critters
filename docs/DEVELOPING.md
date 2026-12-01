@@ -23,7 +23,7 @@ curl -fsSL https://raw.githubusercontent.com/jamesbrooks/agent-critters/main/scr
 
 ## Uninstall a source build
 
-`agent-critters uninstall` removes the app and the login item, and `--purge` deletes your settings too. If you built from source and never installed the command: `launchctl bootout gui/$(id -u)/net.jamesbrooks.agent-critters`, delete `~/Library/LaunchAgents/net.jamesbrooks.agent-critters.plist`, then the folder.
+`agent-critters uninstall` removes the app and the login item, and `--purge` deletes your settings and cache too. If you built from source and never installed the command: `launchctl bootout gui/$(id -u)/net.jamesbrooks.agent-critters`, delete `~/Library/LaunchAgents/net.jamesbrooks.agent-critters.plist`, then the folder.
 
 ## Tests
 

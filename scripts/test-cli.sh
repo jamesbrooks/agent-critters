@@ -124,8 +124,11 @@ fi
 expect "uninstall" 0 "Kept your settings" -- "$cli" uninstall
 check "uninstall removed everything" '[ ! -e "$app" ] && [ ! -e "$plist" ] && [ ! -e "$HOME/.local/bin/agent-critters" ]'
 check "uninstall kept settings" '[ "$(defaults read "$AGENT_CRITTERS_LABEL" labels)" = tag ]'
-expect "uninstall --purge" 0 "Deleted your settings" -- "$cli" uninstall --purge
+mkdir -p "$HOME/Library/Caches/$AGENT_CRITTERS_LABEL" && touch "$HOME/Library/Caches/$AGENT_CRITTERS_LABEL/Cache.db"
+expect "uninstall --purge" 0 "Deleted your settings and cache" -- "$cli" uninstall --purge
 check "purge deleted settings" '! defaults read "$AGENT_CRITTERS_LABEL" labels >/dev/null 2>&1'
+check "purge deleted the prefs file" '[ ! -e "$real_prefs/$AGENT_CRITTERS_LABEL.plist" ]'
+check "purge deleted the cache" '[ ! -e "$HOME/Library/Caches/$AGENT_CRITTERS_LABEL" ]'
 
 if [ -n "${1:-}" ]; then
   zip=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")

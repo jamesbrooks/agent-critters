@@ -112,7 +112,7 @@ final class ClaudeSessions {
                       seen.insert(session.sessionId).inserted
                 else { continue }
                 let path = transcript(for: session, in: dir, now: now)
-                path.map { read.insert($0) }
+                if let path { read.insert(path) }
                 let transcript = path.flatMap(transcripts.read)
                 logs["claude:" + session.sessionId] = transcript?.log
                 out.append(Agent(

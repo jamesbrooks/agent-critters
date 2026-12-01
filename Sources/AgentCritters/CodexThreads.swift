@@ -79,7 +79,7 @@ final class CodexThreads {
         defer { rollouts = rollouts.filter { used.contains($0.key) } }
         return found.map { process in
             let thread = database.flatMap { Self.thread(for: process, in: $0) }
-            thread.map { used.insert($0.rolloutPath) }
+            if let thread { used.insert(thread.rolloutPath) }
             let rollout = thread.flatMap { read($0) }
             let folder = ((thread?.cwd ?? process.cwd ?? "") as NSString).lastPathComponent
             // A Node wrapper's PID is what a terminal sees as its foreground program.

@@ -119,7 +119,7 @@ defaults write net.jamesbrooks.agent-critters labelTokens -bool false
 
 ### activity
 
-Adds a short line saying what the agent is doing now. `pill` and `bubble` show it between the title and the detail line, `minimal` and `sign` show it under the title, and `tag` leaves it out. The default, `rules`, works it out on your Mac. `model` and `auto` can ask the agent's own provider for a summary, which sends a short excerpt of recent activity off your Mac, so they're opt-in.
+Adds a short line saying what the agent is doing now. `pill` and `bubble` show it between the title and the detail line, `minimal` and `sign` show it under the title, and `tag` leaves it out. It's off by default. `rules` works it out on your Mac. `model` and `auto` can ask the agent's own provider for a summary, which sends a short excerpt of recent activity off your Mac, so they're opt-in.
 
 ```sh
 defaults write net.jamesbrooks.agent-critters activity rules
@@ -307,11 +307,11 @@ defaults delete net.jamesbrooks.agent-critters               # put them all back
 
 ### activity
 
-- Type: word. Default: `rules`.
+- Type: word. Default: `off`.
 - Values: `off` (no activity line), `rules` (worked out on your Mac from the agent's recent activity), `model` (a short summary from a model), `auto` (lets the app choose between rules and model summaries).
 - `model` and `auto` send an excerpt of about 1 KB of recent activity to the agent's own provider: Claude Code sessions use `claude -p` with Haiku, Codex sessions use `codex exec`. Choose them only if that's fine for your work.
 - Shown in `pill` and `bubble` as a middle line, and in `minimal` and `sign` under the title. `tag` doesn't show it.
-- Example: `defaults write net.jamesbrooks.agent-critters activity off`, or `agent-critters config activity off`.
+- Example: `defaults write net.jamesbrooks.agent-critters activity rules`, or `agent-critters config activity rules`.
 
 ### activityModel
 

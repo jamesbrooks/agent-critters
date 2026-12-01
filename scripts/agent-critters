@@ -29,7 +29,7 @@ sizeSpeed|true|bool|
 pollInterval|2|number|1 30
 fps|30|number|10 120
 arrivals|true|bool|
-activity|rules|enum|off rules model auto
+activity|off|enum|off rules model auto
 activityModel|same|enum|same claude codex
 activityInterval|300|number|60 3600
 activityWords|5|number|2 8

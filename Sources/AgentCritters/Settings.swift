@@ -20,7 +20,7 @@ struct Settings: Equatable {
     var pollInterval = 2.0
     var fps = 30.0
     var arrivals = true
-    var activity = ActivityMode.rules
+    var activity = ActivityMode.off
     var activityModel = ActivityModel.same
     var activityInterval = 300.0
     var activityWords = 5

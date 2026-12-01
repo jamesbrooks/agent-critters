@@ -91,7 +91,7 @@
       <div class="controls">
         <div class="field"><span>Critters</span><div class="chips" id="pg-critters"></div></div>
         <div class="field"><span>Label style</span><div class="chips" id="pg-labels"></div>
-          <div class="row"><button class="chip" id="pg-tokens" aria-pressed="true" type="button">Token counts</button><button class="chip" id="pg-activity" aria-pressed="true" type="button">Activity line</button></div></div>
+          <div class="row"><button class="chip" id="pg-tokens" aria-pressed="true" type="button">Token counts</button><button class="chip" id="pg-activity" aria-pressed="false" type="button">Activity line</button></div></div>
         <div class="field"><span>Interactions</span><div class="chips" id="pg-inter"></div></div>
         <div class="field">
           <span>Timing and size</span>
@@ -206,7 +206,7 @@ function groupsPresent() { return [...new Set(CRITTERS.map(c => c.group))]; }
 
 // Playground
 const pgState = { critters: new Set(["crab"]), labels: "pill", interactions: new Set(["scuffle", "wave", "leapfrog", "dance"]) };
-const pg = new Stage(document.getElementById("pg"), { critters: [], labels: "pill", interactions: [...pgState.interactions], interval: 20, scale: 3, size: "context", count: 5, seed: "pg", speed: 1, sizeSpeed: true, labelTokens: true, activity: "rules" });
+const pg = new Stage(document.getElementById("pg"), { critters: [], labels: "pill", interactions: [...pgState.interactions], interval: 20, scale: 3, size: "context", count: 5, seed: "pg", speed: 1, sizeSpeed: true, labelTokens: true, activity: "off" });
 stages.push(pg);
 
 function chip(label, pressed, onClick) {
@@ -257,7 +257,7 @@ function applyPg() {
   put("speed", $("pg-speed").value, 1);
   if (!on("pg-sizespeed")) lines.push("defaults write net.jamesbrooks.agent-critters sizeSpeed -bool false");
   if (!on("pg-tokens")) lines.push("defaults write net.jamesbrooks.agent-critters labelTokens -bool false");
-  if (!on("pg-activity")) lines.push("defaults write net.jamesbrooks.agent-critters activity off");
+  if (on("pg-activity")) lines.push("defaults write net.jamesbrooks.agent-critters activity rules");
   if ($("pg-arrivals").getAttribute("aria-pressed") !== "true") lines.push("defaults write net.jamesbrooks.agent-critters arrivals -bool false");
   $("pg-config").textContent = lines.length ? lines.join("\n") : "# These are the defaults, so there's nothing to set.";
   $("pg-config-note").textContent = lines.length ? "Run these to use this setup. The app picks them up within a couple of seconds." : "Settings for this setup";

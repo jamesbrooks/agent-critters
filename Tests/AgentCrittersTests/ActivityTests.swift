@@ -262,7 +262,7 @@ private func codexItem(_ item: String, at time: String = "2026-11-30T04:38:53.33
 @Suite struct ActivitySettingsTests {
     @Test func defaultsKeepEverythingOnTheMac() {
         let s = Settings()
-        #expect(s.activity == .rules)
+        #expect(s.activity == .off)
         #expect(s.activityModel == .same)
         #expect(s.activityInterval == 300)
         #expect(s.activityWords == 5)
@@ -414,9 +414,10 @@ private final class FakeRunner: SummaryRunner {
         var log = ActivityLog()
         log.record(.tool(id: "1", name: "Bash", input: ["description": "Run the tests"]))
         let agent = Agent(id: "a", kind: .claude, state: .working, title: "T", folder: "f")
-        #expect(tracker.apply([agent], logs: ["a": log], settings: Settings(), now: t0)[0].activity == "Run the tests")
-        var off = Settings()
-        off.activity = .off
+        var rules = Settings()
+        rules.activity = .rules
+        #expect(tracker.apply([agent], logs: ["a": log], settings: rules, now: t0)[0].activity == "Run the tests")
+        let off = Settings()
         #expect(tracker.apply([agent], logs: ["a": log], settings: off, now: t0)[0].activity == nil)
         #expect(runner.calls.isEmpty)
     }

@@ -1,0 +1,393 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Agent Critters studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  /* Layout: a sticky-free single column. Playground strip with controls first, then galleries of critters, label styles and interactions. */
+  :root {
+    --bg: #12101a;
+    --panel: #1b1825;
+    --panel-2: #231f30;
+    --line: #2f2a3d;
+    --fg: #ece8f4;
+    --muted: #9d97ad;
+    --accent: #f2a65a;
+    --accent-ink: #1a1206;
+    --display: "Space Grotesk", "Avenir Next", system-ui, sans-serif;
+    --body: "Inter", -apple-system, system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--fg); font-family: var(--body); line-height: 1.5; }
+  .wrap {
+    max-width: 1120px; margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 40px 72px;
+    display: grid; gap: 40px;
+  }
+  h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
+  h1 { font-size: clamp(1.9rem, 4.2vw, 2.8rem); letter-spacing: -0.01em; }
+  h2 { font-size: 1.45rem; }
+  h3 { font-size: 1.05rem; }
+  p { margin: 0; }
+  .lede { color: var(--muted); max-width: 68ch; }
+  .muted { color: var(--muted); }
+  section { display: grid; gap: 16px; }
+  .section-head { display: grid; gap: 6px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  canvas.strip { display: block; width: 100%; height: 170px; }
+  canvas.strip.tall { height: 210px; }
+
+  /* Playground */
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px 24px; padding: 18px 20px 20px; border-top: 1px solid var(--line); }
+  .field { display: grid; gap: 8px; min-width: 0; align-content: start; }
+  .field > span { font: 500 0.72rem var(--body); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font: 500 0.84rem var(--body); color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .chip:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+  select { font: 500 0.88rem var(--body); color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+  button.act { font: 600 0.86rem var(--body); color: var(--accent-ink); background: var(--accent); border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+  button.ghost { font: 600 0.86rem var(--body); color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 6px 13px; cursor: pointer; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .config { padding: 16px 20px; border-top: 1px solid var(--line); display: grid; gap: 10px; background: var(--panel-2); }
+  .config pre { margin: 0; font: 0.82rem/1.6 var(--mono); color: var(--fg); white-space: pre-wrap; word-break: break-all; overflow-x: auto; }
+  .config .row { justify-content: space-between; }
+
+  /* Galleries */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: grid; }
+  .card canvas { display: block; width: 100%; height: 110px; }
+  .card .meta { padding: 10px 12px 12px; display: grid; gap: 2px; border-top: 1px solid var(--line); }
+  .card .meta .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .tag { font: 500 0.68rem var(--body); text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); }
+  .size { font: 0.75rem var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .card p { font-size: 0.84rem; color: var(--muted); }
+  .card code, .strip-head code { font: 0.78rem var(--mono); color: var(--fg); }
+  .strip-head { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; justify-content: space-between; padding: 14px 18px; }
+  .strip-head .text { display: grid; gap: 2px; min-width: 0; flex: 1 1 320px; }
+  .strip-head p { font-size: 0.88rem; color: var(--muted); }
+  .stack { display: grid; gap: 14px; }
+  .pending { padding: 18px 20px; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; }
+</style>
+
+<div class="wrap">
+  <header class="section-head">
+    <h1>Agent Critters studio</h1>
+    <p class="lede">Try out critters, label styles and interactions before they go on your desktop. Pick a setup in the playground and copy the matching settings. Everything below it is a gallery of what's available.</p>
+  </header>
+
+  <section aria-labelledby="pg-h">
+    <div class="section-head">
+      <h2 id="pg-h">Playground</h2>
+      <p class="muted">The strip runs the same rules as the app, with interactions sped up so you don't wait 30 seconds.</p>
+    </div>
+    <div class="panel">
+      <canvas id="pg" class="strip tall" role="img" aria-label="Playground: critters walking along a desktop"></canvas>
+      <div class="controls">
+        <div class="field"><span>Critters</span><div class="chips" id="pg-critters"></div></div>
+        <div class="field"><span>Label style</span><div class="chips" id="pg-labels"></div>
+          <div class="row"><button class="chip" id="pg-tokens" aria-pressed="true" type="button">Token counts</button><button class="chip" id="pg-activity" aria-pressed="true" type="button">Activity line</button></div></div>
+        <div class="field"><span>Interactions</span><div class="chips" id="pg-inter"></div></div>
+        <div class="field">
+          <span>Timing and size</span>
+          <div class="row">
+            <label class="muted" for="pg-interval">Every</label>
+            <select id="pg-interval"><option value="5">5s</option><option value="10">10s</option><option value="20" selected>20s</option><option value="30">30s</option><option value="60">60s</option><option value="120">2 min</option></select>
+            <label class="muted" for="pg-scale">Pixel</label>
+            <select id="pg-scale"><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+          </div>
+          <div class="row">
+            <label class="muted" for="pg-size">Size</label>
+            <select id="pg-size"><option value="fixed">Same size</option><option value="random">Random</option><option value="context" selected>By context</option></select>
+            <label class="muted" for="pg-count">Agents</label>
+            <select id="pg-count"><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>8</option></select>
+            <button class="chip" id="pg-arrivals" aria-pressed="true" type="button">Drop in and dig out</button>
+          </div>
+        </div>
+        <div class="field">
+          <span>Walking</span>
+          <div class="row">
+            <label class="muted" for="pg-speed">Speed</label>
+            <select id="pg-speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+            <button class="chip" id="pg-sizespeed" aria-pressed="true" type="button">Bigger walks slower</button>
+          </div>
+        </div>
+        <div class="field">
+          <span>Displays (app only)</span>
+          <div class="row">
+            <select id="pg-displays" aria-label="Which displays"><option value="main">Main display</option><option value="portrait">Portrait display</option><option value="all">All displays</option></select>
+            <select id="pg-spread" aria-label="Mirror or split"><option value="mirror">Every critter on each</option><option value="split">Split between them</option></select>
+          </div>
+        </div>
+        <div class="field">
+          <span>Try it</span>
+          <div class="row">
+            <button class="act" id="pg-drop" type="button">Drop in</button>
+            <button class="ghost" id="pg-dig" type="button">Dig out</button>
+            <button class="ghost" id="pg-poke" type="button">Interact now</button>
+          </div>
+        </div>
+      </div>
+      <div class="config">
+        <div class="row">
+          <span class="muted" id="pg-config-note">Settings for this setup</span>
+          <button class="ghost" id="pg-copy" type="button">Copy</button>
+        </div>
+        <pre id="pg-config"></pre>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="cr-h">
+    <div class="section-head">
+      <h2 id="cr-h">Critters</h2>
+      <p class="muted" id="cr-count"></p>
+    </div>
+    <div class="grid" id="critters"></div>
+  </section>
+
+  <section aria-labelledby="sz-h">
+    <div class="section-head">
+      <h2 id="sz-h">Sizes</h2>
+      <p class="muted">How big each critter is. Set it with <code>size</code>. Sizes go up in half-point steps so the pixels stay crisp on a Retina screen.</p>
+    </div>
+    <div class="stack" id="sizes"></div>
+  </section>
+
+  <section aria-labelledby="lb-h">
+    <div class="section-head">
+      <h2 id="lb-h">Label styles</h2>
+      <p class="muted">How the title, agent and folder sit above each critter. Any style works with any critter. Set it with <code>labels</code>.</p>
+    </div>
+    <div class="stack" id="labels"></div>
+  </section>
+
+  <section aria-labelledby="in-h">
+    <div class="section-head">
+      <h2 id="in-h">Interactions</h2>
+      <p class="muted">When two critters walk into each other, at most one of these happens per strip every 20 seconds by default. Dance is a solo celebration for a critter whose agent has finished. Each strip below plays on a loop.</p>
+    </div>
+    <div class="stack" id="interactions"></div>
+  </section>
+</div>
+
+<div class="wrap" id="load-error" hidden><p class="pending">Couldn't load <code>Sources/AgentCritters/Resources/critters.json</code>. Browsers block that from a <code>file://</code> page, so serve the repo folder instead: run <code>python3 -m http.server</code> in the repo root and open <code>http://localhost:8000/docs/studio.html</code>.</p></div>
+<script>
+  // Critters come straight from the app's own file, so new ones show up here too.
+  try {
+    const xhr = new XMLHttpRequest();
+    xhr.open("GET", "../Sources/AgentCritters/Resources/critters.json", false);
+    xhr.send();
+    window.CRITTERS_DATA = JSON.parse(xhr.responseText);
+  } catch (e) {
+    document.getElementById("load-error").hidden = false;
+  }
+</script>
+<script src="render/engine.js"></script>
+<script>
+if (!window.CRITTERS_DATA) throw new Error("critters.json did not load");
+const ACTIVITY = {
+  "Fix login redirect": "Fixing flaky login tests", "Release notes draft": "Wrote the release notes", "Flaky test hunt": "Needs OK: Run deploy",
+  "Schema migration": "Running swift test", "Bump dependencies": "Updating package versions", "Write onboarding guide": "Drafting the setup page",
+  "Profile slow query": "Reading query plans",
+};
+AGENTS.forEach(a => { a.activity = ACTIVITY[a.title]; });
+
+// ---------- Page ----------
+const stages = [];
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function groupsPresent() { return [...new Set(CRITTERS.map(c => c.group))]; }
+
+// Playground
+const pgState = { critters: new Set(["crab"]), labels: "pill", interactions: new Set(["scuffle", "wave", "leapfrog", "dance"]) };
+const pg = new Stage(document.getElementById("pg"), { critters: [], labels: "pill", interactions: [...pgState.interactions], interval: 20, scale: 3, size: "context", count: 5, seed: "pg", speed: 1, sizeSpeed: true, labelTokens: true, activity: "rules" });
+stages.push(pg);
+
+function chip(label, pressed, onClick) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "chip"; b.textContent = label; b.setAttribute("aria-pressed", String(pressed));
+  b.addEventListener("click", () => onClick(b)); return b;
+}
+function resolveCritters(sel) {
+  if (sel.has("all")) return CRITTERS.map(c => c.id);
+  return CRITTERS.filter(c => sel.has(c.group) || sel.has(c.id)).map(c => c.id);
+}
+function buildCritterChips() {
+  const host = document.getElementById("pg-critters"); host.innerHTML = "";
+  const opts = [["all", "All"], ...groupsPresent().map(g => [g, GROUP_NAMES[g] || g])];
+  for (const [key, label] of opts) {
+    host.appendChild(chip(label, pgState.critters.has(key), b => {
+      pgState.critters = new Set([key]);
+      buildCritterChips(); applyPg();
+    }));
+  }
+}
+function buildLabelChips() {
+  const host = document.getElementById("pg-labels"); host.innerHTML = "";
+  for (const s of ["pill", "minimal", "bubble", "sign", "tag", "none"]) host.appendChild(chip(s, pgState.labels === s, () => { pgState.labels = s; buildLabelChips(); applyPg(); }));
+}
+function buildInterChips() {
+  const host = document.getElementById("pg-inter"); host.innerHTML = "";
+  for (const s of ["scuffle", "wave", "leapfrog", "dance"]) host.appendChild(chip(s, pgState.interactions.has(s), () => { pgState.interactions.has(s) ? pgState.interactions.delete(s) : pgState.interactions.add(s); buildInterChips(); applyPg(); }));
+}
+const $ = id => document.getElementById(id);
+function applyPg() {
+  const ids = resolveCritters(pgState.critters);
+  const on = id => $(id).getAttribute("aria-pressed") === "true";
+  pg.set({ critters: ids, labels: pgState.labels, interactions: [...pgState.interactions], interval: Math.min(+$("pg-interval").value, 8), scale: +$("pg-scale").value, size: $("pg-size").value, count: +$("pg-count").value, arrivals: on("pg-arrivals"),
+    speed: +$("pg-speed").value, sizeSpeed: on("pg-sizespeed"), labelTokens: on("pg-tokens"), activity: on("pg-activity") ? "rules" : "off" });
+  const lines = [];
+  const crit = pgState.critters.has("all") ? "all" : [...pgState.critters].map(k => k === "crab" ? "crabs" : k).join(",");
+  const put = (k, v, def) => { if (String(v) !== String(def)) lines.push(`defaults write net.jamesbrooks.agent-critters ${k} ${/[ ,]/.test(String(v)) ? `"${v}"` : v}`); };
+  put("displays", $("pg-displays").value, "main");
+  put("spread", $("pg-spread").value, "mirror");
+  put("critters", crit, "crabs");
+  put("labels", pgState.labels, "pill");
+  const inter = ["scuffle", "wave", "leapfrog", "dance"].filter(k => pgState.interactions.has(k));
+  put("interactions", inter.length ? inter.join(",") : "none", "scuffle,wave,leapfrog,dance");
+  put("interactionInterval", $("pg-interval").value, 20);
+  put("size", $("pg-size").value, "context");
+  put("scale", $("pg-scale").value, 3);
+  put("speed", $("pg-speed").value, 1);
+  if (!on("pg-sizespeed")) lines.push("defaults write net.jamesbrooks.agent-critters sizeSpeed -bool false");
+  if (!on("pg-tokens")) lines.push("defaults write net.jamesbrooks.agent-critters labelTokens -bool false");
+  if (!on("pg-activity")) lines.push("defaults write net.jamesbrooks.agent-critters activity off");
+  if ($("pg-arrivals").getAttribute("aria-pressed") !== "true") lines.push("defaults write net.jamesbrooks.agent-critters arrivals -bool false");
+  $("pg-config").textContent = lines.length ? lines.join("\n") : "# These are the defaults, so there's nothing to set.";
+  $("pg-config-note").textContent = lines.length ? "Run these to use this setup. The app picks them up within a couple of seconds." : "Settings for this setup";
+}
+["pg-interval", "pg-scale", "pg-size", "pg-count", "pg-displays", "pg-spread", "pg-speed"].forEach(id => $(id).addEventListener("change", applyPg));
+["pg-arrivals", "pg-sizespeed", "pg-tokens", "pg-activity"].forEach(id => $(id).addEventListener("click", e => { const b = e.currentTarget; b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); applyPg(); }));
+$("pg-drop").addEventListener("click", () => pg.dropAll());
+$("pg-dig").addEventListener("click", () => pg.digAll());
+$("pg-poke").addEventListener("click", () => pg.poke());
+$("pg-copy").addEventListener("click", async () => {
+  const text = $("pg-config").textContent;
+  try { await navigator.clipboard.writeText(text); $("pg-copy").textContent = "Copied"; }
+  catch { const r = document.createRange(); r.selectNodeContents($("pg-config")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $("pg-copy").textContent = "Selected"; }
+  setTimeout(() => { $("pg-copy").textContent = "Copy"; }, 1500);
+});
+
+// Critter gallery
+function buildGallery() {
+  const host = $("critters"); host.innerHTML = "";
+  const groups = groupsPresent();
+  $("cr-count").textContent = `${CRITTERS.length} critters in ${groups.length} group${groups.length === 1 ? "" : "s"}. Each one walks in its own little strip, cycling through working, done, waiting and idle. Pick them by id or by group with the critters setting.`;
+  CRITTERS.forEach((c, i) => {
+    const card = document.createElement("article"); card.className = "card";
+    const sz = spriteSize(c);
+    card.innerHTML = `<canvas role="img" aria-label="${c.name} walking"></canvas>
+      <div class="meta"><div class="top"><h3>${c.name}</h3><span class="tag">${GROUP_NAMES[c.group] || c.group}</span></div>
+      <p>${c.note}</p><div class="top"><code>${c.id}</code><span class="size">${sz.w} × ${sz.h} px</span></div></div>`;
+    host.appendChild(card);
+    const states = ["working", "done", "blocked", "idle"];
+    const st = new Stage(card.querySelector("canvas"), { critters: [c.id], labels: "none", count: 1, seed: c.id + i, scale: 4,
+      agents: [{ title: c.name, agent: "Claude", folder: c.id, session: "demo", state: "working", x: 0.5 }], quickStart: false });
+    st.cycle = { states, i: 0, t: 0 };
+    stages.push(st);
+  });
+}
+
+// Label styles
+const LABEL_INFO = {
+  pill: "Today's style. A dark rounded box with the title and the agent, folder and session underneath.",
+  minimal: "Just the title in white with a soft shadow. The quietest option.",
+  bubble: "A white speech bubble pointing at its critter, with the detail line.",
+  sign: "A little parchment sign the critter holds up on a stick. Title only.",
+  tag: "A rounded chip in the critter's own colour. Title only.",
+  none: "No labels at all. Status still shows in how the critter moves.",
+};
+function buildLabels() {
+  const host = $("labels");
+  for (const [style, info] of Object.entries(LABEL_INFO)) {
+    const panel = document.createElement("div"); panel.className = "panel";
+    panel.innerHTML = `<div class="strip-head"><div class="text"><h3>${style[0].toUpperCase() + style.slice(1)}</h3><p>${info}</p></div><code>labels ${style}</code></div><canvas class="strip"></canvas>`;
+    host.appendChild(panel);
+    stages.push(new Stage(panel.querySelector("canvas"), { critters: ["compact", "handsUp", "pebble", "fiddler"], labels: style, count: 4, interactions: [], seed: "labels" }));
+  }
+}
+
+// Sizes
+const SIZE_INFO = {
+  context: ["By context", "Grows with the agent's context window: normal size when it starts, double at 200k tokens and over. The tokens here count up so you can watch them grow."],
+  random: ["Random", "Each critter gets its own size between normal and double, fixed by its agent so it doesn't change."],
+  fixed: ["Same size", "Every critter at the small size."],
+};
+function buildSizes() {
+  const host = $("sizes");
+  for (const [mode, [name, info]] of Object.entries(SIZE_INFO)) {
+    const panel = document.createElement("div"); panel.className = "panel";
+    panel.innerHTML = `<div class="strip-head"><div class="text"><h3>${name}</h3><p>${info}</p></div><code>size ${mode}</code></div><canvas class="strip tall"></canvas>`;
+    host.appendChild(panel);
+    const agents = AGENTS.slice(0, 5).map((a, i) => ({ ...a, state: i === 3 ? "done" : a.state === "idle" ? "done" : a.state, tokens: mode === "context" ? [5000, 60000, 120000, 170000, 30000][i] : a.tokens }));
+    const st = new Stage(panel.querySelector("canvas"), { critters: ["compact", "frog", "ghost", "octopus", "robot"], labels: "pill", agents, count: 5, size: mode, interactions: [], seed: "sizes" });
+    if (mode === "context") st.grow = true;
+    stages.push(st);
+  }
+}
+function growTokens(dt) {
+  for (const st of stages) {
+    if (!st.grow) continue;
+    for (const c of st.crabs) { c.a.tokens = (c.a.tokens + dt * 9000) % 230000; }
+  }
+}
+
+// Interactions
+const INTER_INFO = {
+  scuffle: ["Scuffle", "They bump, disappear into a cartoon fight cloud, and one gets knocked back seeing stars. Then both walk off."],
+  wave: ["Wave", "They stop, wave twice and a heart floats up, then carry on past each other."],
+  leapfrog: ["Leapfrog", "The faster one jumps clean over the other, which ducks."],
+  dance: ["Dance", "A critter whose agent has finished hops side to side with a couple of notes. Solo."],
+};
+function buildInteractions() {
+  const host = $("interactions");
+  for (const [kind, [name, info]] of Object.entries(INTER_INFO)) {
+    const panel = document.createElement("div"); panel.className = "panel";
+    panel.innerHTML = `<div class="strip-head"><div class="text"><h3>${name}</h3><p>${info}</p></div><div class="row"><code>${kind}</code><button class="ghost" type="button">Play</button></div></div><canvas class="strip"></canvas>`;
+    host.appendChild(panel);
+    const agents = kind === "dance"
+      ? [{ title: "Release notes draft", agent: "Codex", folder: "docs", session: "main", state: "done" }]
+      : [{ title: "Fix login redirect", agent: "Claude", folder: "web-app", session: "main", state: "working" }, { title: "Schema migration", agent: "Codex", folder: "db", session: "main", state: "working" }];
+    const st = new Stage(panel.querySelector("canvas"), { critters: ["compact", "handsUp", "pebble"], labels: "pill", agents, count: agents.length, interactions: [kind], demo: { kind }, seed: "inter-" + kind });
+    stages.push(st);
+    panel.querySelector("button").addEventListener("click", () => { st.inter = null; st.opts.demo.wait = 0; });
+  }
+}
+
+function cycleGallery(dt) {
+  for (const st of stages) {
+    if (!st.cycle) continue;
+    st.cycle.t += dt;
+    if (st.cycle.t > 3.2) { st.cycle.t = 0; st.cycle.i = (st.cycle.i + 1) % st.cycle.states.length; st.crabs[0].a = { ...st.crabs[0].a, state: st.cycle.states[st.cycle.i] }; }
+  }
+}
+
+buildCritterChips(); buildLabelChips(); buildInterChips(); applyPg();
+buildGallery(); buildSizes(); buildLabels(); buildInteractions();
+pg.reset();
+
+const FF = +(new URLSearchParams(location.search).get("ff") || 0);
+for (let t = 0; t < FF; t += 1 / 30) { cycleGallery(1 / 30); stages.forEach(s => s.step(1 / 30)); }
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.1); last = now;
+  cycleGallery(reduced ? 0 : dt);
+  growTokens(reduced ? 0 : dt);
+  for (const s of stages) {
+    const rect = s.c.getBoundingClientRect();
+    if (s.drawn && (rect.bottom < -50 || rect.top > innerHeight + 50)) continue;
+    s.drawn = true;
+    s.step(reduced ? 0 : dt); s.draw();
+  }
+  requestAnimationFrame(frame);
+}
+if (reduced) stages.forEach(s => s.crabs.forEach(c => { c.mode = "walk"; }));
+requestAnimationFrame(frame);
+addEventListener("resize", () => stages.forEach(s => s.crabs.forEach(c => { c.x = Math.max(0, Math.min(s.W - c.w, c.x)); })));
+</script>

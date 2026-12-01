@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Agent Critters render rig</title>
+<style>body { margin: 0; background: #12101a; color: #ece8f4; font: 13px -apple-system, system-ui, sans-serif; } canvas { display: block; max-width: 100%; }</style>
+<script>
+  // Load the app's own critters so new ones show up in regenerated docs.
+  (function () {
+    const xhr = new XMLHttpRequest();
+    xhr.open("GET", "../../Sources/AgentCritters/Resources/critters.json", false);
+    xhr.send();
+    window.CRITTERS_DATA = JSON.parse(xhr.responseText);
+  })();
+</script>
+<script src="engine.js"></script>
+<script src="scenes.js"></script>
+<script src="rig.js"></script>

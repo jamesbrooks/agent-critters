@@ -408,9 +408,9 @@ final class PondView: NSView {
         var key: Sprites.Key
         var motion = Motion.Frame()
 
-        /// How far the label rises with it: drops, digs and interactions, but not the walking bob.
-        var labelRise: CGFloat { lift + motion.lift - motion.sink }
-        var rise: CGFloat { dy + labelRise }
+        /// Labels follow drops and digs only, so an interaction hop can't push one into the row above.
+        var labelRise: CGFloat { motion.lift - motion.sink }
+        var rise: CGFloat { dy + lift + labelRise }
     }
 
     private func pose(_ crab: Crab) -> Pose {

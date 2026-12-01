@@ -800,9 +800,10 @@ final class PondView: NSView {
         let sorted = visible.sorted { $0.crab.x < $1.crab.x }
         let labels = sorted.map { crab, _ -> (key: String, text: NSAttributedString, size: CGSize) in
             let detail = crab.agent.detail(tokens: settings.labelTokens)
-            let key = "\(style)|\(settings.labelFocus)|\(crab.agent.shortTitle)|\(crab.agent.state)|\(detail)|\(crab.agent.activity ?? "")|\(crab.personality.critter.id)"
+            let key = "\(style)|\(settings.labelFocus)|\(settings.labelMarks)|\(crab.agent.shortTitle)|\(crab.agent.state)|\(detail)|\(crab.agent.activity ?? "")|\(crab.personality.critter.id)"
             if let cached = crab.label, cached.key == key { return cached }
-            let text = LabelPainter.text(style, agent: crab.agent, detail: detail, body: crab.body, focus: settings.labelFocus)
+            let text = LabelPainter.text(style, agent: crab.agent, detail: detail, body: crab.body, focus: settings.labelFocus,
+                                         marks: settings.labelMarks)
             let size = text.size()
             let box = CGSize(width: ceil(size.width) + style.padding.width, height: ceil(size.height) + style.padding.height)
             crab.label = (key, text, box)
@@ -828,10 +829,10 @@ final class PondView: NSView {
             let imageKey = "\(labels[i].key)|\((tail * 2).rounded())|\(backingScale)"
             if part.labelKey != imageKey {
                 part.label.contents = LabelPainter.image(style, text: labels[i].text, size: box.size, tailX: tail,
-                                                         body: crab.body, scale: backingScale)
+                                                         body: crab.body, scale: backingScale, state: crab.agent.state)
                 part.labelKey = imageKey
             }
-            let alpha = pose.motion.labelAlpha
+            let alpha = pose.motion.labelAlpha * (style.fadesIdle && crab.agent.state == .idle ? 0.55 : 1)
             part.set(part.label, hidden: false)
             part.set(part.label, frame: box.insetBy(dx: -pad, dy: -pad), slot: 2)
             part.set(part.label, opacity: alpha, slot: 2)

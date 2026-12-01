@@ -9,6 +9,7 @@ on:
       - docs/og.png
       - docs/render/engine.js
       - Sources/AgentCritters/Resources/critters.json
+      - Sources/AgentCritters/Resources/PixelifySans.ttf
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -30,13 +31,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      # The site is the two pages, the engine they share and the app's own critters.json.
+      # The site is the two pages, the engine they share, and the app's own critters.json and pixel font.
       - name: Assemble the site
         run: |
           mkdir -p _site/render
           cp docs/index.html docs/studio.html docs/og.png _site/
           cp docs/render/engine.js _site/render/
-          cp Sources/AgentCritters/Resources/critters.json _site/
+          cp Sources/AgentCritters/Resources/critters.json Sources/AgentCritters/Resources/PixelifySans.ttf _site/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

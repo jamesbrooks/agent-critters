@@ -17,7 +17,8 @@ EXE=Contents/MacOS/AgentCritters
 SETTINGS='displays|main|enum|main portrait all
 spread|mirror|enum|mirror split
 critters|crabs|list|
-labels|pill|enum|pill minimal bubble sign tag none
+labels|hush|enum|hush pill minimal bubble sign tag attention pixel none
+labelMarks|glyph|enum|glyph dot
 interactions|scuffle,wave,leapfrog,dance|set|scuffle wave leapfrog dance
 interactionInterval|20|number|5 3600
 scale|3|number|2 5

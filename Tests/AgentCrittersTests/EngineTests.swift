@@ -11,7 +11,8 @@ import Testing
         #expect(s.displays == .main)
         #expect(s.spread == .mirror)
         #expect(s.critters == ["crabs"])
-        #expect(s.labels == .pill)
+        #expect(s.labels == .hush)
+        #expect(s.labelMarks == .glyph)
         #expect(s.interactions == Set(Interaction.allCases))
         #expect(s.interactionInterval == 20)
         #expect(s.scale == 3)
@@ -279,11 +280,11 @@ import Testing
         #expect(!LabelLayout.prefersDarkText(red: 0, green: 0, blue: 0))
     }
 
-    @Test func onlyPillAndBubbleShowTheDetailLine() throws {
+    @Test func onlyStylesWithRoomShowTheDetailLine() throws {
         let agent = try #require(Agent(row: ["id": "b", "program": "claude", "cwd": "/x/app", "title": "Fix", "state": "done"]))
         for style in LabelStyle.allCases {
             let text = LabelPainter.text(style, agent: agent, detail: agent.detail, body: .red).string
-            #expect(text.hasPrefix("✓ Fix"))
+            #expect(text.hasPrefix(style == .pixel ? "\u{FFFC}Fix" : "✓ Fix"))
             #expect(text.contains("\n") == style.showsDetail)
         }
     }

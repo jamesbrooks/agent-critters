@@ -1,11 +1,13 @@
 import AppKit
 
 enum LabelStyle: String, CaseIterable {
-    case pill, minimal, bubble, sign, tag, none
+    case hush, pill, minimal, bubble, sign, tag, attention, pixel, none
 
     /// Space around the text inside the label's box.
     var padding: CGSize {
         switch self {
+        case .hush, .attention: return CGSize(width: 16, height: 7)
+        case .pixel: return CGSize(width: 16, height: 9)
         case .pill: return CGSize(width: 12, height: 4)
         case .minimal: return CGSize(width: 4, height: 0)
         case .bubble: return CGSize(width: 14, height: 6)
@@ -15,9 +17,14 @@ enum LabelStyle: String, CaseIterable {
         }
     }
 
-    var showsDetail: Bool { self == .pill || self == .bubble }
+    var showsDetail: Bool { [.hush, .pill, .bubble, .attention, .pixel].contains(self) }
     var showsActivity: Bool { self != .tag && self != .none }
+    /// Idle labels fade with their critter.
+    var fadesIdle: Bool { self == .hush || self == .attention || self == .pixel }
 }
+
+/// How a label shows its agent's state: a glyph such as ✓ or ?, or a small coloured dot.
+enum LabelMarks: String { case glyph, dot }
 
 enum LabelLayout {
     /// Puts each label on the lowest row where it clears the one before, or else the row that frees up first.
@@ -58,76 +65,181 @@ enum LabelLayout {
 enum LabelFocus: String { case title, activity }
 
 enum LabelPainter {
-    static func badge(_ state: AgentState, onLight: Bool) -> (String, NSColor)? {
-        let warn = NSColor(hex: onLight ? 0xB87800 : 0xF5B83D)
+    enum Tone { case done, waiting, error }
+
+    static func tone(_ state: AgentState) -> Tone? {
         switch state {
-        case .blocked(let kind):
-            switch kind {
-            case "question": return ("?", warn)
-            case "auth": return ("🔑", warn)
-            default: return ("!", warn)
-            }
-        case .done: return ("✓", NSColor(hex: onLight ? 0x2E8B47 : 0x7BD88F))
-        case .error: return ("✗", NSColor(hex: onLight ? 0xC62828 : 0xFF6B6B))
+        case .done: return .done
+        case .blocked: return .waiting
+        case .error: return .error
         default: return nil
         }
     }
 
-    static func text(_ style: LabelStyle, agent: Agent, detail: String, body: NSColor, focus: LabelFocus = .title) -> NSAttributedString {
-        let titleSize: CGFloat = style == .sign || style == .tag ? 10 : 11
-        let titleWeight: NSFont.Weight = style == .sign ? .bold : .semibold
-        let titleColor: NSColor
-        var detailColor = NSColor.white.withAlphaComponent(0.65)
-        var badgeColor: NSColor?
+    static func tint(_ tone: Tone, onLight: Bool) -> NSColor {
+        switch tone {
+        case .done: return NSColor(hex: onLight ? 0x4F8F61 : 0x9CCBA8)
+        case .waiting: return NSColor(hex: onLight ? 0xA87410 : 0xE9C07A)
+        case .error: return NSColor(hex: onLight ? 0xB5524A : 0xE79A91)
+        }
+    }
+
+    static func badge(_ state: AgentState, onLight: Bool) -> (String, NSColor)? {
+        guard let tone = tone(state) else { return nil }
+        let symbol: String
+        switch state {
+        case .blocked("question"): symbol = "?"
+        case .blocked("auth"): symbol = "🔑"
+        case .blocked: symbol = "!"
+        case .done: symbol = "✓"
+        default: symbol = "✗"
+        }
+        return (symbol, tint(tone, onLight: onLight))
+    }
+
+    private struct Ink {
+        var title: NSColor
+        var activity: NSColor
+        var detail: NSColor
+        var secondary: NSColor
+        var onLight = false
+        var mark: NSColor?
+    }
+
+    private static func ink(_ style: LabelStyle, state: AgentState, body: NSColor) -> Ink {
+        let white = { (a: CGFloat) in NSColor.white.withAlphaComponent(a) }
         switch style {
         case .bubble:
-            titleColor = NSColor(hex: 0x1D1B22)
-            detailColor = NSColor(hex: 0x5D5867)
+            let sub = NSColor(hex: 0x5D5867)
+            return Ink(title: NSColor(hex: 0x1D1B22), activity: sub, detail: sub, secondary: sub, onLight: true)
         case .sign:
-            titleColor = NSColor(hex: 0x4A3520)
+            let sub = NSColor(hex: 0x6B4A2B)
+            return Ink(title: NSColor(hex: 0x4A3520), activity: sub, detail: white(0.65), secondary: sub, onLight: true)
         case .tag:
             let c = body.usingColorSpace(.sRGB) ?? body
-            titleColor = LabelLayout.prefersDarkText(red: c.redComponent, green: c.greenComponent, blue: c.blueComponent) ? .black : .white
-            badgeColor = titleColor
-        default:
-            titleColor = .white
-        }
-        let out = NSMutableAttributedString()
-        let mark = badge(agent.state, onLight: style == .bubble || style == .sign)
-        func lead(_ text: String, size: CGFloat, weight: NSFont.Weight, color: NSColor) {
-            if let (symbol, tint) = mark {
-                out.append(NSAttributedString(string: symbol + " ", attributes: [
-                    .font: NSFont.systemFont(ofSize: size, weight: .heavy), .foregroundColor: badgeColor ?? tint,
-                ]))
+            let title: NSColor = LabelLayout.prefersDarkText(red: c.redComponent, green: c.greenComponent, blue: c.blueComponent) ? .black : .white
+            return Ink(title: title, activity: white(0.8), detail: white(0.65), secondary: white(0.8), mark: title)
+        case .minimal:
+            return Ink(title: .white, activity: white(0.8), detail: white(0.65), secondary: white(0.8))
+        case .hush:
+            return Ink(title: white(0.94), activity: white(0.6), detail: white(0.6), secondary: white(0.6))
+        case .pixel:
+            let c = NSColor(hex: 0xF1EEF7)
+            return Ink(title: c, activity: c.withAlphaComponent(0.58), detail: c.withAlphaComponent(0.58), secondary: c.withAlphaComponent(0.58))
+        case .attention:
+            switch tone(state) {
+            case .waiting:
+                let sub = NSColor(hex: 0x7A5A22)
+                return Ink(title: NSColor(hex: 0x3B2805), activity: sub, detail: sub, secondary: sub, onLight: true)
+            case .error:
+                let sub = NSColor(hex: 0xFFD6D0).withAlphaComponent(0.7)
+                return Ink(title: NSColor(hex: 0xFFE1DC), activity: sub, detail: sub, secondary: sub)
+            default:
+                return Ink(title: .white, activity: white(0.78), detail: white(0.72), secondary: white(0.78))
             }
-            out.append(NSAttributedString(string: text, attributes: [
-                .font: NSFont.systemFont(ofSize: size, weight: weight), .foregroundColor: color,
-            ]))
+        case .pill, .none:
+            return Ink(title: .white, activity: white(0.65), detail: white(0.65), secondary: white(0.8))
+        }
+    }
+
+    /// The state mark that leads a label's first line, or nil when the state has none.
+    static func mark(_ state: AgentState, marks: LabelMarks, style: LabelStyle, onLight: Bool, color: NSColor?, size: CGFloat) -> NSAttributedString? {
+        guard let tone = tone(state), let (symbol, soft) = badge(state, onLight: onLight) else { return nil }
+        let tint = color ?? soft
+        if marks == .dot { return attachment(dot(tint), baseline: 1.5) }
+        if style == .pixel, let rows = pixelIcons[symbol] ?? (tone == .waiting ? pixelIcons["!"] : nil) {
+            return attachment(pixelIcon(rows, tint: tint), baseline: 0.5)
+        }
+        return NSAttributedString(string: symbol + " ", attributes: [
+            .font: NSFont.systemFont(ofSize: size, weight: .semibold), .foregroundColor: tint,
+        ])
+    }
+
+    private static func attachment(_ image: NSImage, baseline: CGFloat) -> NSAttributedString {
+        let a = NSTextAttachment()
+        a.image = image
+        a.bounds = CGRect(origin: CGPoint(x: 0, y: baseline), size: image.size)
+        return NSAttributedString(attachment: a)
+    }
+
+    private static func dot(_ tint: NSColor) -> NSImage {
+        NSImage(size: CGSize(width: 11, height: 6), flipped: false) { _ in
+            tint.setFill()
+            NSBezierPath(ovalIn: CGRect(x: 0, y: 0, width: 6, height: 6)).fill()
+            return true
+        }
+    }
+
+    static let pixelIcons: [String: [String]] = [
+        "✓": ["......#", ".....##", "#...##.", "##.##..", ".###...", "..#...."],
+        "?": [".###.", "#...#", "...#.", "..#..", ".....", "..#.."],
+        "!": ["#", "#", "#", "#", ".", "#"],
+        "✗": ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"],
+    ]
+
+    private static func pixelIcon(_ rows: [String], tint: NSColor) -> NSImage {
+        let u: CGFloat = 1.5
+        let w = CGFloat(rows[0].count) * u
+        return NSImage(size: CGSize(width: w + 5, height: CGFloat(rows.count) * u), flipped: true) { _ in
+            tint.setFill()
+            for (y, row) in rows.enumerated() {
+                for (x, ch) in row.enumerated() where ch == "#" {
+                    CGRect(x: CGFloat(x) * u, y: CGFloat(y) * u, width: u, height: u).fill()
+                }
+            }
+            return true
+        }
+    }
+
+    static let pixelFontName = "Pixelify Sans"
+
+    /// Registers the bundled pixel font once; the pixel style falls back to the system font without it.
+    static let pixelFontReady: Bool = {
+        guard let url = Bundle.module.url(forResource: "PixelifySans", withExtension: "ttf") else { return false }
+        CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        return NSFont(name: pixelFontName, size: 12) != nil
+    }()
+
+    static func pixelFont(_ size: CGFloat) -> NSFont {
+        guard pixelFontReady, let font = NSFont(name: pixelFontName, size: size) else { return .systemFont(ofSize: size, weight: .medium) }
+        let medium = font.fontDescriptor.addingAttributes([.traits: [NSFontDescriptor.TraitKey.weight: NSFont.Weight.medium]])
+        return NSFont(descriptor: medium, size: size) ?? font
+    }
+
+    static func text(_ style: LabelStyle, agent: Agent, detail: String, body: NSColor, focus: LabelFocus = .title,
+                     marks: LabelMarks = .glyph) -> NSAttributedString {
+        let titleSize: CGFloat = style == .sign || style == .tag ? 10 : style == .pixel ? 12 : 11
+        let titleWeight: NSFont.Weight = style == .sign ? .bold : .semibold
+        let titleFont = style == .pixel ? pixelFont(titleSize) : NSFont.systemFont(ofSize: titleSize, weight: titleWeight)
+        let ink = ink(style, state: agent.state, body: body)
+        let out = NSMutableAttributedString()
+        let lead = mark(agent.state, marks: marks, style: style, onLight: ink.onLight, color: ink.mark, size: titleSize)
+        func line(_ text: String, font: NSFont, color: NSColor) {
+            if let lead { out.append(lead) }
+            out.append(NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color]))
         }
         let activity = agent.activity.flatMap { $0.isEmpty ? nil : $0 }
-        let secondary = style == .sign ? NSColor(hex: 0x6B4A2B) : style == .bubble ? detailColor : NSColor.white.withAlphaComponent(0.8)
         let small = NSFont.systemFont(ofSize: 9, weight: .medium)
         if focus == .activity && style.showsActivity {
             // Same layout for every critter: a bold activity line when there is one, and the title always small.
             if let activity {
-                lead(activity, size: titleSize, weight: titleWeight, color: titleColor)
-                out.append(NSAttributedString(string: "\n" + agent.shortTitle, attributes: [.font: small, .foregroundColor: secondary]))
+                line(activity, font: titleFont, color: ink.title)
+                out.append(NSAttributedString(string: "\n" + agent.shortTitle, attributes: [.font: small, .foregroundColor: ink.secondary]))
             } else {
-                lead(agent.shortTitle, size: 9, weight: .medium, color: secondary)
+                line(agent.shortTitle, font: small, color: ink.secondary)
             }
         } else if focus == .activity && style == .tag, let activity {
-            lead(activity, size: titleSize, weight: titleWeight, color: titleColor)
+            line(activity, font: titleFont, color: ink.title)
         } else {
-            lead(agent.shortTitle, size: titleSize, weight: titleWeight, color: titleColor)
+            line(agent.shortTitle, font: titleFont, color: ink.title)
             if style.showsActivity, let activity {
-                let color = style == .minimal ? NSColor.white.withAlphaComponent(0.8) : style == .sign ? NSColor(hex: 0x6B4A2B) : detailColor
-                out.append(NSAttributedString(string: "\n" + activity, attributes: [.font: italic(9), .foregroundColor: color]))
+                out.append(NSAttributedString(string: "\n" + activity, attributes: [.font: italic(9), .foregroundColor: ink.activity]))
             }
         }
         if style.showsDetail && !detail.isEmpty {
             out.append(NSAttributedString(string: "\n" + detail, attributes: [
                 .font: NSFont.systemFont(ofSize: 9),
-                .foregroundColor: detailColor,
+                .foregroundColor: ink.detail,
             ]))
         }
         return out
@@ -143,7 +255,7 @@ enum LabelPainter {
 
     /// One label's box and text as an image, `imagePad` bigger than the box on every side.
     static func image(_ style: LabelStyle, text: NSAttributedString, size: CGSize, tailX: CGFloat,
-                      body: NSColor, scale: CGFloat) -> CGImage? {
+                      body: NSColor, scale: CGFloat, state: AgentState = .working) -> CGImage? {
         let pad = imagePad
         guard let ctx = CGContext(
             data: nil, width: Int(((size.width + 2 * pad) * scale).rounded(.up)),
@@ -153,14 +265,14 @@ enum LabelPainter {
         ctx.scaleBy(x: scale, y: scale)
         let saved = NSGraphicsContext.current
         NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
-        drawBox(style, text: text, box: CGRect(origin: CGPoint(x: pad, y: pad), size: size), tailX: pad + tailX, body: body, in: ctx)
+        drawBox(style, text: text, box: CGRect(origin: CGPoint(x: pad, y: pad), size: size), tailX: pad + tailX, body: body, state: state, in: ctx)
         NSGraphicsContext.current = saved
         return ctx.makeImage()
     }
 
     /// Draws one label's box and text in `box`; `tailX` is where a bubble's tail meets its bottom edge.
     static func drawBox(_ style: LabelStyle, text: NSAttributedString, box: CGRect, tailX tx: CGFloat,
-                        body: NSColor, in ctx: CGContext) {
+                        body: NSColor, state: AgentState = .working, in ctx: CGContext) {
         ctx.saveGState()
         defer { ctx.restoreGState() }
         let pad = style.padding
@@ -168,6 +280,46 @@ enum LabelPainter {
         switch style {
         case .none:
             return
+        case .hush:
+            NSColor.black.withAlphaComponent(0.36).setFill()
+            NSBezierPath(roundedRect: box, xRadius: 7, yRadius: 7).fill()
+            let edge = NSBezierPath(roundedRect: box.insetBy(dx: 0.25, dy: 0.25), xRadius: 7, yRadius: 7)
+            edge.lineWidth = 0.5
+            NSColor.white.withAlphaComponent(0.16).setStroke()
+            edge.stroke()
+        case .attention:
+            let card = NSBezierPath(roundedRect: box.insetBy(dx: 0.5, dy: 0.5), xRadius: 7, yRadius: 7)
+            switch tone(state) {
+            case .waiting:
+                ctx.saveGState()
+                ctx.setShadow(offset: CGSize(width: 0, height: -1), blur: 4, color: NSColor.black.withAlphaComponent(0.18).cgColor)
+                NSColor(hex: 0xFFF2DA).setFill()
+                card.fill()
+                ctx.restoreGState()
+                NSColor(hex: 0xD49834).withAlphaComponent(0.55).setStroke()
+                card.lineWidth = 1
+                card.stroke()
+            case .error:
+                NSColor(hex: 0x461614).withAlphaComponent(0.72).setFill()
+                card.fill()
+                NSColor(hex: 0xFFA096).withAlphaComponent(0.35).setStroke()
+                card.lineWidth = 0.5
+                card.stroke()
+            default:
+                ctx.setShadow(offset: CGSize(width: 0, height: -1), blur: 3, color: NSColor.black.withAlphaComponent(0.45).cgColor)
+            }
+        case .pixel:
+            let n: CGFloat = 2
+            let (l, r, b, t) = (box.minX, box.maxX, box.minY, box.maxY)
+            let plate = NSBezierPath()
+            plate.move(to: NSPoint(x: l, y: b + n))
+            for p in [(l + n, b + n), (l + n, b), (r - n, b), (r - n, b + n), (r, b + n), (r, t - n), (r - n, t - n),
+                      (r - n, t), (l + n, t), (l + n, t - n), (l, t - n)] {
+                plate.line(to: NSPoint(x: p.0, y: p.1))
+            }
+            plate.close()
+            NSColor(hex: 0x18161F).withAlphaComponent(0.8).setFill()
+            plate.fill()
         case .pill:
             NSColor.black.withAlphaComponent(0.55).setFill()
             NSBezierPath(roundedRect: box, xRadius: 6, yRadius: 6).fill()
@@ -211,7 +363,7 @@ enum LabelPainter {
         switch style {
         case .none, .minimal: return nil
         case .sign: return Line(from: anchor, to: CGPoint(x: box.midX, y: box.minY), width: 2, color: 0x6B4A2B, alpha: 1)
-        case .pill, .tag:
+        case .hush, .pill, .tag, .attention, .pixel:
             return level > 0 ? Line(from: start, to: under, width: 1, color: 0xFFFFFF, alpha: 0.25) : nil
         case .bubble:
             let tip = CGPoint(x: LabelLayout.tailX(centre: anchor.x, box: box), y: box.minY - 5)

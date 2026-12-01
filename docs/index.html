@@ -250,6 +250,9 @@ agent-critters uninstall       <span class="c"># add --purge</span></pre>
   }
   if (!data) { document.getElementById("hero").replaceWith(Object.assign(document.createElement("p"), { className: "muted", textContent: "The critters couldn't load. Serve the repo folder over HTTP to see them locally." })); return; }
   window.CRITTERS_DATA = data;
+  for (const url of ["PixelifySans.ttf", "../Sources/AgentCritters/Resources/PixelifySans.ttf"]) {
+    try { document.fonts.add(await new FontFace("Pixelify Sans", `url(${url})`, { weight: "400 700" }).load()); break; } catch (e) {}
+  }
   const s = document.createElement("script"); s.src = "render/engine.js"; s.onload = start; document.head.appendChild(s);
 })();
 
@@ -275,7 +278,7 @@ function start() {
   }
 
   // Hero
-  const hero = strip($("hero"), { critters: CRAB_IDS, labels: "pill", size: "context", count: narrow() ? 3 : 5, interactions: ["scuffle", "wave", "leapfrog", "dance"], interval: 7, seed: "hero", agents: AG, activity: "off" });
+  const hero = strip($("hero"), { critters: CRAB_IDS, labels: "hush", size: "context", count: narrow() ? 3 : 5, interactions: ["scuffle", "wave", "leapfrog", "dance"], interval: 7, seed: "hero", agents: AG, activity: "off" });
   $("hero-drop").onclick = () => hero.dropAll();
   $("hero-meet").onclick = () => hero.poke();
 
@@ -326,8 +329,9 @@ function start() {
   const crittersFor = v => v === "all" ? CRITTERS.map(c => c.id) : v === "crabs" ? CRAB_IDS : CRITTERS.filter(c => groupValue(c.group) === v).map(c => c.id);
   const SETTINGS = [
     { group: "Labels" },
-    { key: "labels", text: "How the title, agent and folder sit above each critter. Any style goes with any critter.", values: ["pill", "minimal", "bubble", "sign", "tag", "none"], def: "pill", apply: v => ({ labels: v }) },
-    { key: "labelTokens", text: "Tacks the agent's context size onto the end of the label, like 142k. Only pill and bubble have room for it.", values: ["true", "false"], def: "true", apply: v => ({ labelTokens: v === "true" }) },
+    { key: "labels", text: "How the title, agent and folder sit above each critter. Any style goes with any critter.", values: ["hush", "pill", "minimal", "bubble", "sign", "tag", "attention", "pixel", "none"], def: "hush", apply: v => ({ labels: v }) },
+    { key: "labelMarks", text: "How a label marks an agent that's done, waiting on you or failed: a small glyph like ✓, or a coloured dot.", values: ["glyph", "dot"], def: "glyph", apply: v => ({ labelMarks: v }) },
+    { key: "labelTokens", text: "Tacks the agent's context size onto the end of the label, like 142k. Only the styles with a second line (hush, pill, bubble, attention and pixel) have room for it.", values: ["true", "false"], def: "true", apply: v => ({ labelTokens: v === "true" }) },
     { key: "activity", text: "Adds a few words on what the agent is doing right now. rules works it out on your Mac. model and auto can ask the agent's own provider for a nicer summary, which sends a short excerpt off your Mac, so they're opt-in.", values: ["off", "rules"], def: "off", apply: v => ({ activity: v }), more: "Also model and auto. Shown here with rules." },
     { group: "Size" },
     { key: "size", text: "context grows a critter as its agent's context fills up, to double size at 200k tokens. Watch the token counts climb. random gives each agent its own size for keeps, and fixed keeps everyone the same.", values: ["context", "random", "fixed"], def: "context", apply: v => ({ size: v }), tall: true, grow: true },
@@ -358,8 +362,8 @@ function start() {
       <div class="panel-foot"><div class="seg" role="group" aria-label="${s.key} value"></div><div class="cmd"><code></code><button type="button" data-copy>Copy</button></div></div>
       ${s.more ? `<p class="note">${s.more}</p>` : ""}`;
     $("setting-panels").appendChild(el);
-    const agents = s.key === "interactions" ? [AG[0], AG[4], { ...AG[1], state: "done" }] : s.key === "sizeSpeed" ? [{ ...AG[0], tokens: 4000 }, { ...AG[4], tokens: 230000 }, { ...AG[5], tokens: 90000 }] : AG;
-    const st = strip(el.querySelector("canvas"), { critters: CRAB_IDS, labels: "pill", size: "fixed", count: s.tall ? 4 : 3, interactions: [], seed: "set-" + s.key, agents, activity: "off" }, { timeScale: s.fast || 1, grow: !!s.grow });
+    const agents = s.key === "labelMarks" ? [{ ...AG[1], state: "done" }, { ...AG[2], state: "blocked" }, { ...AG[4], state: "error" }] : s.key === "interactions" ? [AG[0], AG[4], { ...AG[1], state: "done" }] : s.key === "sizeSpeed" ? [{ ...AG[0], tokens: 4000 }, { ...AG[4], tokens: 230000 }, { ...AG[5], tokens: 90000 }] : AG;
+    const st = strip(el.querySelector("canvas"), { critters: CRAB_IDS, labels: "hush", size: "fixed", count: s.tall ? 4 : 3, interactions: [], seed: "set-" + s.key, agents, activity: "off" }, { timeScale: s.fast || 1, grow: !!s.grow });
     const seg = el.querySelector(".seg"), code = el.querySelector(".cmd code");
     if (s.key === "interactionInterval") st.set({ interactions: ["scuffle", "wave", "leapfrog"] });
 

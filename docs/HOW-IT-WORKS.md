@@ -7,3 +7,5 @@ Every `pollInterval` seconds the app looks for agents and merges them into one l
 - Rex, if it's running. One `rex do` script lists each pane's program and process ID, title and status. A pane whose process ID matches a session found above adds its title, state and Rex session to that agent, so each agent shows once and keeps the same critter whether Rex is running or not. Panes running agy, Pi, OpenCode or another known agent CLI get their own critters.
 
 Installed releases also ask GitHub's API for the latest release when they start and every 6 hours after that, to show the update frog. That request sends nothing about you or your agents. Apart from that check, nothing leaves your Mac unless you set `activity` to `model` or `auto`.
+
+The `pixel` label style uses [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans) by The Pixelify Sans Project Authors, under the SIL Open Font License. The licence ships with the app, in `Sources/AgentCritters/Resources/PixelifySans-OFL.txt`.

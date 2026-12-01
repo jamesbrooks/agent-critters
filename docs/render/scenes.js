@@ -49,7 +49,7 @@ SCENES.hero = {
   build(rig) {
     const fighter = (title, agent) => ({ title, agent, folder: "api", session: "main", state: "working", tokens: 88000 });
     const agents = [fighter("Rewrite auth.ts", "Claude"), fighter("Also rewrite auth.ts", "Codex"), agent(2, { title: "Waiting on you", x: 0.05 }), agent(3, { title: "Popcorn break", x: 0.95 })];
-    const st = rig.panel({ x: 0, y: 0, w: FULL, h: 280, opts: { critters: CRAB_IDS, labels: "pill", size: "fixed", agents, count: 4, interactions: [], demo: { kind: "scuffle", wait: 0 }, seed: "conflict" } });
+    const st = rig.panel({ x: 0, y: 0, w: FULL, h: 280, opts: { critters: CRAB_IDS, labels: "hush", size: "fixed", agents, count: 4, interactions: [], demo: { kind: "scuffle", wait: 0 }, seed: "conflict" } });
     hold(st);
     rig.overlay(ctx => wordmark(ctx, FULL, 26));
   },
@@ -87,7 +87,7 @@ SCENES.critters = {
 
 // labels: one GIF per style
 const LABEL_AGENTS = [agent(0, { x: 0.3, dir: -1 }), agent(1, { x: 0.46, dir: 1 }), agent(2, { x: 0.7 }), agent(3, { x: 0.93 })];
-for (const style of ["pill", "minimal", "bubble", "sign", "tag", "none"]) {
+for (const style of ["hush", "pill", "minimal", "bubble", "sign", "tag", "attention", "pixel", "none"]) {
   SCENES["labels-" + style] = {
     fps: 15, seconds: 5, width: FULL, height: 180,
     build(rig) {
@@ -109,12 +109,26 @@ for (const mode of ["context", "random", "fixed"]) {
   SCENES["size-" + mode] = {
     fps: 15, seconds: 6, width: FULL, height: 230,
     build(rig) {
-      const st = rig.panel({ x: 0, y: 0, w: FULL, h: 230, opts: { critters: CRAB_IDS, labels: "pill", size: mode, agents: SIZE_AGENTS.map(a => ({ ...a })), count: 5, seed: "sizes" } });
+      const st = rig.panel({ x: 0, y: 0, w: FULL, h: 230, opts: { critters: CRAB_IDS, labels: "hush", size: mode, agents: SIZE_AGENTS.map(a => ({ ...a })), count: 5, seed: "sizes" } });
       hold(st); apart(rig, st);
       if (mode === "context") rig.every((r, dt) => st.crabs.forEach(c => { c.a.tokens = Math.min(c.a.tokens + dt * 12000, 400000); }));
     },
   };
 }
+
+// labelMarks
+SCENES["label-marks"] = {
+  fps: 12, seconds: 4, width: FULL, height: 2 * (BAND + 150),
+  build(rig) {
+    ["glyph", "dot"].forEach((marks, i) => {
+      const agents = [agent(1, { state: "done", x: 0.12, dir: 1 }), agent(2, { state: "blocked", x: 0.42, dir: -1 }),
+        agent(4, { state: "error", x: 0.7, dir: 1 }), agent(0, { state: "working", x: 0.95, dir: -1 })];
+      const st = rig.panel({ x: 0, y: BAND + i * (BAND + 150), w: FULL, h: 150, radius: 8, caption: `labelMarks ${marks}`, note: marks === "glyph" ? "default" : "",
+        opts: { critters: CRAB_IDS, labels: "hush", labelMarks: marks, size: "context", agents, count: 4, seed: "marks" } });
+      hold(st); apart(rig, st);
+    });
+  },
+};
 
 // labelTokens
 SCENES["label-tokens"] = {
@@ -123,7 +137,7 @@ SCENES["label-tokens"] = {
     [true, false].forEach((on, i) => {
       const agents = [agent(0, { x: 0.1, dir: 1 }), agent(1, { x: 0.5, dir: -1 }), agent(4, { x: 0.9, dir: -1 })];
       const st = rig.panel({ x: 0, y: BAND + i * (BAND + 150), w: FULL, h: 150, radius: 8, caption: `labelTokens ${on}`, note: on ? "default" : "",
-        opts: { critters: CRAB_IDS, labels: "pill", size: "context", labelTokens: on, agents, count: 3, seed: "tokens" } });
+        opts: { critters: CRAB_IDS, labels: "hush", size: "context", labelTokens: on, agents, count: 3, seed: "tokens" } });
       hold(st); apart(rig, st);
     });
   },
@@ -137,7 +151,7 @@ for (const kind of ["scuffle", "wave", "leapfrog", "none"]) {
     fps: 15, seconds: INTER_SECONDS[kind], width: FULL, height: 170,
     build(rig) {
       const agents = [agent(0, { title: "Fix login redirect", tokens: 60000 }), agent(4, { tokens: 60000 })];
-      const st = rig.panel({ x: 0, y: 0, w: FULL, h: 170, opts: { critters: CRAB_IDS, labels: "pill", size: "context", agents, count: 2, interactions: [], seed: "inter-" + kind } });
+      const st = rig.panel({ x: 0, y: 0, w: FULL, h: 170, opts: { critters: CRAB_IDS, labels: "hush", size: "context", agents, count: 2, interactions: [], seed: "inter-" + kind } });
       const [a, b] = st.crabs;
       a.dir = 1; b.dir = -1;
       a.x = FULL / 2 - a.w - 2 - st.speed(a) * MEET; b.x = FULL / 2 + 2 + st.speed(b) * MEET;
@@ -150,7 +164,7 @@ SCENES["interactions-dance"] = {
   fps: 15, seconds: 3, width: FULL, height: 170,
   build(rig) {
     const agents = [agent(1, { tokens: 60000 })];
-    const st = rig.panel({ x: 0, y: 0, w: FULL, h: 170, opts: { critters: CRAB_IDS, labels: "pill", size: "context", agents, count: 1, interactions: [], seed: "inter-dance" } });
+    const st = rig.panel({ x: 0, y: 0, w: FULL, h: 170, opts: { critters: CRAB_IDS, labels: "hush", size: "context", agents, count: 1, interactions: [], seed: "inter-dance" } });
     const c = st.crabs[0];
     c.x = FULL / 2 - c.w / 2 - 6; c.dir = 1;
     hold(st);
@@ -165,7 +179,7 @@ SCENES["interaction-interval"] = {
     [5, 60].forEach((interval, i) => {
       const agents = [0, 1, 4, 5, 6, 7].map((n, k) => agent(n, { state: k % 3 === 1 ? "done" : "working", x: k / 5, dir: k % 2 ? -1 : 1 }));
       rig.panel({ x: 0, y: BAND + i * (BAND + 150), w: FULL, h: 150, radius: 8, caption: `interactionInterval ${interval}`, note: interval === 5 ? "at most one every 5 s" : "at most one a minute",
-        opts: { critters: CRAB_IDS, labels: "pill", size: "fixed", agents, count: 6, interval, interactions: ["scuffle", "wave", "leapfrog", "dance"], quickStart: false, seed: "interval" } });
+        opts: { critters: CRAB_IDS, labels: "hush", size: "fixed", agents, count: 6, interval, interactions: ["scuffle", "wave", "leapfrog", "dance"], quickStart: false, seed: "interval" } });
     });
     rig.overlay((ctx, r) => {
       ctx.font = "500 12px ui-monospace, Menlo, monospace"; ctx.fillStyle = "#9d97ad"; ctx.textAlign = "right";
@@ -181,7 +195,7 @@ SCENES.arrivals = {
     [true, false].forEach((on, i) => {
       const agents = [agent(0, { x: 0.15, dir: 1 }), agent(1, { x: 0.5, dir: -1 }), agent(4, { x: 0.85, dir: -1 })];
       const st = rig.panel({ x: 0, y: BAND + i * (BAND + 160), w: FULL, h: 160, radius: 8, caption: `arrivals ${on}`, note: on ? "default: drop in, dig out" : "fade in, fade out",
-        opts: { critters: CRAB_IDS, labels: "pill", size: "context", arrivals: on, agents, count: 3, seed: "arrivals" } });
+        opts: { critters: CRAB_IDS, labels: "hush", size: "context", arrivals: on, agents, count: 3, seed: "arrivals" } });
       hold(st); apart(rig, st);
       st.crabs.forEach(c => { c.mode = "gone"; });
       rig.at(0, () => { st.dropAll(); hold(st); });
@@ -199,7 +213,7 @@ SCENES.scale = {
       const h = 14 * scale + 64;
       const agents = [agent(0, { x: 0.12, dir: 1 }), agent(1, { x: 0.5, dir: -1 }), agent(5, { x: 0.88, dir: -1 })];
       const st = rig.panel({ x: 0, y: y + BAND, w: FULL, h, radius: 8, caption: `scale ${scale}`, note: scale === 3 ? "default" : "",
-        opts: { critters: CRAB_IDS, labels: "pill", size: "fixed", scale, agents, count: 3, seed: "scale" } });
+        opts: { critters: CRAB_IDS, labels: "hush", size: "fixed", scale, agents, count: 3, seed: "scale" } });
       hold(st); apart(rig, st);
       y += BAND + h;
     }
@@ -232,7 +246,7 @@ SCENES.displays = {
       [0, 1].forEach(d => {
         const agents = spread === "mirror" ? all : all.filter((_, k) => k % 2 === d);
         const st = rig.panel({ x: x0 + d * (sw + gap), y, w: sw, h: sh, radius: 4, caption: d === 0 ? `displays all + spread ${spread}` : null, note: d === 0 ? note : null,
-          opts: { critters: CRAB_IDS, labels: "pill", size: "context", scale: 2, agents: agents.map(a => ({ ...a, x: spread === "mirror" ? a.x : (a.x * 0.6 + 0.2) })), count: agents.length, seed: "displays" } });
+          opts: { critters: CRAB_IDS, labels: "hush", size: "context", scale: 2, agents: agents.map(a => ({ ...a, x: spread === "mirror" ? a.x : (a.x * 0.6 + 0.2) })), count: agents.length, seed: "displays" } });
         hold(st); apart(rig, st);
         screens.push({ x: x0 + d * (sw + gap), y, d });
       });
@@ -271,7 +285,7 @@ SCENES["size-speed"] = {
     [[true, "default: bigger critters walk slower"], [false, "every size walks at the same pace"]].forEach(([on, note], i) => {
       const agents = [agent(0, { title: "Small context", tokens: 4000, x: 0.02, dir: 1 }), agent(4, { title: "Huge context", tokens: 230000, x: 0.02, dir: 1 })];
       const st = rig.panel({ x: 0, y: BAND + i * (BAND + 190), w: FULL, h: 190, radius: 8, caption: `sizeSpeed ${on}`, note,
-        opts: { critters: ["compact"], labels: "pill", size: "context", sizeSpeed: on, agents, count: 2, seed: "sizespeed" } });
+        opts: { critters: ["compact"], labels: "hush", size: "context", sizeSpeed: on, agents, count: 2, seed: "sizespeed" } });
       st.crabs.forEach(c => { c.p = { ...c.p, speed: 1 }; });
       st.crabs[1].x = 10; st.crabs[0].x = 10 + st.crabs[1].w + 30;
       hold(st);
@@ -283,7 +297,7 @@ SCENES["size-speed"] = {
 SCENES.activity = {
   fps: 12, seconds: 4, width: FULL, height: 3 * (BAND + 170),
   build(rig) {
-    [["pill", "a middle line"], ["minimal", "a second line under the title"], ["sign", "a second line under the title"]].forEach(([labels, note], i) => {
+    [["hush", "a middle line"], ["minimal", "a second line under the title"], ["sign", "a second line under the title"]].forEach(([labels, note], i) => {
       const agents = [
         agent(0, { title: "Fix login redirect", activity: "Fixing flaky login tests", x: 0.12, dir: -1 }),
         agent(4, { title: "Schema migration", activity: "Running swift test", x: 0.5, dir: 1 }),
@@ -301,7 +315,7 @@ SCENES.og = {
   fps: 30, seconds: 2.4, width: 600, height: 315, outputs: ["png"],
   build(rig) {
     const agents = [agent(0, { x: 0.06, dir: -1 }), agent(1, { x: 0.36, dir: 1 }), agent(2, { x: 0.66 }), agent(3, { x: 0.95 })];
-    const st = rig.panel({ x: 0, y: 0, w: 600, h: 315, opts: { critters: CRAB_IDS, labels: "pill", size: "fixed", agents, count: 4, interactions: [], seed: "og" } });
+    const st = rig.panel({ x: 0, y: 0, w: 600, h: 315, opts: { critters: CRAB_IDS, labels: "hush", size: "fixed", agents, count: 4, interactions: [], seed: "og" } });
     hold(st); apart(rig, st);
     rig.overlay(ctx => {
       ctx.fillStyle = "#ece8f4"; ctx.font = "700 44px -apple-system, system-ui, sans-serif";

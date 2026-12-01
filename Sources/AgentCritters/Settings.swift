@@ -8,7 +8,8 @@ struct Settings: Equatable {
     var displays = Displays.main
     var spread = Spread.mirror
     var critters = ["crabs"]
-    var labels = LabelStyle.pill
+    var labels = LabelStyle.hush
+    var labelMarks = LabelMarks.glyph
     var interactions = Set(Interaction.allCases)
     var interactionInterval = 20.0
     var scale = 3.0
@@ -49,6 +50,7 @@ struct Settings: Equatable {
         if let v = text("spread").flatMap(Spread.init) { spread = v }
         if let v = list("critters") { critters = v }
         if let v = text("labels").flatMap(LabelStyle.init) { labels = v }
+        if let v = text("labelMarks").flatMap(LabelMarks.init) { labelMarks = v }
         if let names = list("interactions") {
             let chosen = Set(names.compactMap(Interaction.init))
             if names == ["none"] { interactions = [] } else if !chosen.isEmpty { interactions = chosen }

@@ -1,4 +1,4 @@
-// Engine copied from the Agent Critters studio page (docs/studio.html). Rig changes: critters come from critters.json, RIG_DPR, RIG_SIZE_TOKENS, labelTokens, narrow stages, labels follow only drops and digs, label rows fill the strip, Pace.swift walking speed, activity line.
+// Engine copied from the Agent Critters studio page (docs/studio.html). Rig changes: critters come from critters.json, RIG_DPR, RIG_SIZE_TOKENS, labelTokens, narrow stages, labels follow only drops and digs, label rows fill the strip, Pace.swift walking speed, activity line, label marks.
 const CRITTERS = window.CRITTERS_DATA;
 const HATS = {
   none: [],
@@ -120,7 +120,7 @@ const SCUFFLE_TOTAL = SCUFFLE.face + SCUFFLE.cloud + SCUFFLE.knock + SCUFFLE.diz
 class Stage {
   constructor(canvas, opts) {
     this.c = canvas; this.ctx = canvas.getContext("2d");
-    this.opts = Object.assign({ critters: ["classic"], labels: "pill", interactions: [], interval: 20, scale: 3, size: "fixed", count: 4, arrivals: true, agents: AGENTS, demo: null, quickStart: true }, opts);
+    this.opts = Object.assign({ critters: ["classic"], labels: "hush", labelMarks: "glyph", interactions: [], interval: 20, scale: 3, size: "fixed", count: 4, arrivals: true, agents: AGENTS, demo: null, quickStart: true }, opts);
     this.particles = []; this.inter = null; this.clock = 0;
     this.lastInter = -Infinity; this.reset();
   }
@@ -367,7 +367,7 @@ class Stage {
     ctx.globalAlpha = 1;
     if (this.opts.labelTokens !== false) labels.forEach(l => { l.showTokens = l.c.a.tokens != null; });
     if (this.opts.activity !== "off") labels.forEach(l => { l.activity = l.c.a.activity || null; });
-    drawLabels(ctx, labels, this.opts.labels, W, ground, Math.max(...this.crabs.map(c => c.h), 30));
+    drawLabels(ctx, labels, this.opts.labels, this.opts.labelMarks, W, ground, Math.max(...this.crabs.map(c => c.h), 30));
   }
   drawEffects(ctx, ground) {
     const it = this.inter; if (!it) return;
@@ -411,22 +411,37 @@ class Stage {
 }
 
 // ---------- Labels ----------
-const BADGE = { done: ["✓", "#7BD88F"], blocked: ["?", "#F5B83D"], error: ["✗", "#FF6B6B"] };
-function drawLabels(ctx, items, style, W, ground, maxH) {
+// Mirrors Labels.swift: soft state colours, glyph or dot marks, and the hush, attention and pixel styles.
+const BADGE = { done: "✓", blocked: "?", error: "✗" };
+const TONE = { done: "done", blocked: "waiting", error: "error" };
+const SOFT = { dark: { done: "#9CCBA8", waiting: "#E9C07A", error: "#E79A91" }, light: { done: "#4F8F61", waiting: "#A87410", error: "#B5524A" } };
+const PIXEL_ICONS = {
+  "✓": ["......#", ".....##", "#...##.", "##.##..", ".###...", "..#...."],
+  "?": [".###.", "#...#", "...#.", "..#..", ".....", "..#.."],
+  "✗": ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"],
+};
+const DETAIL_STYLES = ["pill", "bubble", "hush", "attention", "pixel"];
+const FADES_IDLE = ["hush", "attention", "pixel"];
+const SYS = "-apple-system, system-ui, sans-serif";
+function drawLabels(ctx, items, style, marks, W, ground, maxH) {
   if (style === "none") return;
-  const fontAct = "italic 400 9px -apple-system, system-ui, sans-serif";
+  const fontAct = `italic 400 9px ${SYS}`;
   const anyAct = style !== "tag" && items.some(i => i.activity);
-  const rowStep = anyAct ? (style === "pill" || style === "bubble" ? 42 : 32) : 30;
+  const twoLines = DETAIL_STYLES.includes(style);
+  const roomy = style === "hush" || style === "attention" || style === "pixel";
+  const baseH = style === "pixel" ? 33 : roomy ? 31 : twoLines ? 28 : style === "minimal" ? 14 : 18;
+  const rowStep = Math.max(anyAct ? (twoLines ? 42 : 32) : 30, baseH + (anyAct ? 11 : 0) + 2);
   const ends = Array(Math.max(3, Math.floor((ground - maxH - 38) / rowStep) + 1)).fill(-1e9);
-  const fontTitle = style === "sign" ? "700 10px -apple-system, system-ui, sans-serif" : style === "tag" ? "600 10px -apple-system, system-ui, sans-serif" : "600 11px -apple-system, system-ui, sans-serif";
-  const fontDetail = "400 9px -apple-system, system-ui, sans-serif";
-  const twoLines = style === "pill" || style === "bubble";
+  const fontTitle = style === "sign" ? `700 10px ${SYS}` : style === "tag" ? `600 10px ${SYS}` : style === "pixel" ? `500 12px "Pixelify Sans", ${SYS}` : `600 11px ${SYS}`;
+  const markSize = style === "sign" || style === "tag" ? 10 : 11;
+  const fontDetail = `400 9px ${SYS}`;
   const sorted = items.filter(i => i.alpha > 0).sort((a, b) => a.x - b.x);
   for (const it of sorted) {
-    const a = it.c.a, badge = BADGE[a.state];
+    const a = it.c.a, glyph = BADGE[a.state], tone = TONE[a.state];
     const detail = `${a.agent} · ${a.folder} · ${a.session}` + (it.showTokens ? ` · ${fmtTokens(a.tokens || 0)}` : "");
-    ctx.font = "800 11px -apple-system, system-ui, sans-serif";
-    const bw = badge ? ctx.measureText(badge[0] + " ").width : 0;
+    const icon = style === "pixel" && marks !== "dot" ? PIXEL_ICONS[glyph] : null;
+    ctx.font = `600 ${markSize}px ${SYS}`;
+    const bw = !glyph ? 0 : marks === "dot" ? 11 : icon ? icon[0].length * 1.5 + 5 : ctx.measureText(glyph + " ").width;
     ctx.font = fontTitle;
     const tw = ctx.measureText(a.title).width + bw;
     ctx.font = fontDetail;
@@ -434,20 +449,46 @@ function drawLabels(ctx, items, style, W, ground, maxH) {
     const act = style !== "tag" ? it.activity : null;
     ctx.font = fontAct;
     const aw = act ? ctx.measureText(act).width : 0;
-    const padX = style === "minimal" ? 0 : style === "tag" ? 9 : 6;
+    const padX = style === "minimal" ? 0 : roomy ? 8 : style === "tag" ? 9 : 6;
     const w = Math.ceil(Math.max(tw, dw, aw)) + padX * 2;
-    const h = (twoLines ? 28 : style === "minimal" ? 14 : 18) + (act ? 11 : 0);
+    const h = baseH + (act ? 11 : 0);
     const x = Math.min(Math.max(it.x - w / 2, 2), W - w - 2);
     let level = ends.findIndex(e => e + 6 < x); if (level < 0) level = ends.indexOf(Math.min(...ends));
     ends[level] = x + w;
     const lift = (it.r && it.r.labelLift) || 0;
     const y = ground - maxH - 10 - h - level * rowStep - lift;
-    ctx.save(); ctx.globalAlpha = it.alpha;
-    const textY = y + (twoLines ? 13 : style === "minimal" ? 11 : 13);
-    let ink = "#fff", sub = "rgba(255,255,255,0.65)";
+    ctx.save(); ctx.globalAlpha = it.alpha * (FADES_IDLE.includes(style) && a.state === "idle" ? 0.55 : 1);
+    const textY = y + (style === "pixel" ? 17 : roomy ? 15 : twoLines ? 13 : style === "minimal" ? 11 : 13);
+    const detailY = y + (style === "pixel" ? 28 : roomy ? 26 : 24) + (act ? 11 : 0);
+    let ink = "#fff", sub = "rgba(255,255,255,0.65)", onLight = false, markInk = null;
+    if (level > 0 && (roomy || style === "pill" || style === "tag")) tether(ctx, it, x, w, y + h, ground - maxH - 6 - lift);
     if (style === "pill") {
-      if (level > 0) tether(ctx, it, x, w, y + h, ground - maxH - 6 - lift);
       ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.beginPath(); ctx.roundRect(x, y, w, h, 6); ctx.fill();
+    } else if (style === "hush") {
+      ctx.fillStyle = "rgba(0,0,0,0.36)"; ctx.beginPath(); ctx.roundRect(x, y, w, h, 7); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.roundRect(x + 0.25, y + 0.25, w - 0.5, h - 0.5, 7); ctx.stroke();
+      ink = "rgba(255,255,255,0.94)"; sub = "rgba(255,255,255,0.6)";
+    } else if (style === "attention") {
+      if (tone === "waiting") {
+        ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.18)"; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
+        ctx.fillStyle = "#FFF2DA"; ctx.beginPath(); ctx.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, 7); ctx.fill(); ctx.restore();
+        ctx.strokeStyle = "rgba(212,152,52,0.55)"; ctx.lineWidth = 1; ctx.stroke();
+        ink = "#3B2805"; sub = "#7A5A22"; onLight = true;
+      } else if (tone === "error") {
+        ctx.fillStyle = "rgba(70,22,20,0.72)"; ctx.beginPath(); ctx.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, 7); ctx.fill();
+        ctx.strokeStyle = "rgba(255,160,150,0.35)"; ctx.lineWidth = 0.5; ctx.stroke();
+        ink = "#FFE1DC"; sub = "rgba(255,214,208,0.7)";
+      } else {
+        ctx.shadowColor = "rgba(0,0,0,0.45)"; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
+        sub = "rgba(255,255,255,0.72)";
+      }
+    } else if (style === "pixel") {
+      const n = 2;
+      ctx.fillStyle = "rgba(24,22,32,0.8)"; ctx.beginPath();
+      [[x, y + n], [x + n, y + n], [x + n, y], [x + w - n, y], [x + w - n, y + n], [x + w, y + n], [x + w, y + h - n], [x + w - n, y + h - n],
+        [x + w - n, y + h], [x + n, y + h], [x + n, y + h - n], [x, y + h - n]].forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py));
+      ctx.closePath(); ctx.fill();
+      ink = "#F1EEF7"; sub = "rgba(241,238,247,0.58)";
     } else if (style === "minimal") {
       ctx.shadowColor = "rgba(0,0,0,0.9)"; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
     } else if (style === "bubble") {
@@ -456,28 +497,29 @@ function drawLabels(ctx, items, style, W, ground, maxH) {
       const tx = Math.min(Math.max(it.x, x + 10), x + w - 10);
       const tipY = level > 0 ? y + h + 8 + level * 6 : y + h + 7;
       ctx.beginPath(); ctx.moveTo(tx - 4, y + h - 0.5); ctx.lineTo(tx + 4, y + h - 0.5); ctx.lineTo(Math.min(Math.max(it.x, x + 4), x + w - 4), Math.min(tipY, it.top - 2)); ctx.closePath(); ctx.fill();
-      ink = "#1d1b22"; sub = "#5d5867";
+      ink = "#1d1b22"; sub = "#5d5867"; onLight = true;
     } else if (style === "sign") {
       const sx = Math.round(it.x) - 1, top = y + h, bottom = it.top;
       ctx.fillStyle = "#6B4A2B"; ctx.fillRect(sx, top, 2, Math.max(0, bottom - top));
       ctx.fillStyle = "#F3E3C3"; ctx.strokeStyle = "#8A6A43"; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, 2); ctx.fill(); ctx.stroke();
-      ink = "#4A3520"; sub = "#7a6247";
+      ink = "#4A3520"; sub = "#7a6247"; onLight = true;
     } else if (style === "tag") {
-      if (level > 0) tether(ctx, it, x, w, y + h, ground - maxH - 6 - lift);
       const col = it.c.p.color;
       ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.fill();
-      ink = luminance(col) > 0.55 ? "#141414" : "#ffffff";
+      ink = luminance(col) > 0.55 ? "#141414" : "#ffffff"; markInk = ink;
     }
     let tx = x + padX;
-    if (badge) {
-      ctx.font = "800 11px -apple-system, system-ui, sans-serif";
-      ctx.fillStyle = style === "tag" ? ink : (style === "bubble" || style === "sign") ? { done: "#2e8b47", blocked: "#b7791f", error: "#c62828" }[a.state] : badge[1];
-      ctx.fillText(badge[0] + " ", tx, textY); tx += bw;
+    if (glyph) {
+      ctx.fillStyle = markInk || SOFT[onLight ? "light" : "dark"][tone];
+      if (marks === "dot") { ctx.beginPath(); ctx.arc(tx + 3, textY - 3.5, 3, 0, Math.PI * 2); ctx.fill(); }
+      else if (icon) icon.forEach((row, ry) => [...row].forEach((ch, rx) => { if (ch === "#") ctx.fillRect(tx + rx * 1.5, textY - 9.5 + ry * 1.5, 1.5, 1.5); }));
+      else { ctx.font = `600 ${markSize}px ${SYS}`; ctx.fillText(glyph + " ", tx, textY); }
+      tx += bw;
     }
     ctx.font = fontTitle; ctx.fillStyle = ink; ctx.fillText(a.title, tx, textY);
     if (act) { ctx.font = fontAct; ctx.fillStyle = sub; ctx.fillText(act, x + padX, textY + 11); }
-    if (twoLines) { ctx.font = fontDetail; ctx.fillStyle = sub; ctx.fillText(detail, x + padX, y + 24 + (act ? 11 : 0)); }
+    if (twoLines) { ctx.font = fontDetail; ctx.fillStyle = sub; ctx.fillText(detail, x + padX, detailY); }
     ctx.restore();
   }
 }

@@ -9,6 +9,13 @@
     xhr.open("GET", "../../Sources/AgentCritters/Resources/critters.json", false);
     xhr.send();
     window.CRITTERS_DATA = JSON.parse(xhr.responseText);
+    // The pixel label style's font, loaded before the first frame is drawn.
+    const font = new XMLHttpRequest();
+    font.open("GET", "../../Sources/AgentCritters/Resources/PixelifySans.ttf", false);
+    font.overrideMimeType("text/plain; charset=x-user-defined");
+    font.send();
+    const bytes = Uint8Array.from(font.responseText, ch => ch.charCodeAt(0) & 0xff);
+    document.fonts.add(new FontFace("Pixelify Sans", bytes, { weight: "400 700" }));
   })();
 </script>
 <script src="engine.js"></script>

@@ -47,14 +47,21 @@ defaults delete net.jamesbrooks.agent-critters               # put them all back
 
 ## labels
 
-- Type: word. Default: `pill`.
-- Values: `pill` (dark rounded box, title and detail line), `minimal` (title only, white with a shadow), `bubble` (white speech bubble with the detail line), `sign` (parchment sign on a stick, title only), `tag` (chip in the critter's colour, title only), `none` (no labels; the idle `zzz` stays).
+- Type: word. Default: `hush`.
+- Values: `hush` (light see-through plate, title and detail line), `pill` (dark rounded box, title and detail line), `minimal` (title only, white with a shadow), `bubble` (white speech bubble with the detail line), `sign` (parchment sign on a stick, title only), `tag` (chip in the critter's colour, title only), `attention` (plain text with the detail line, turning into a card when the agent is waiting or has failed), `pixel` (notched plate with a pixel font and the detail line), `none` (no labels; the idle `zzz` stays).
+- `hush`, `attention` and `pixel` fade the label of an idle agent along with its critter.
 - Example: `defaults write net.jamesbrooks.agent-critters labels bubble`, or `agent-critters config labels bubble`.
+
+## labelMarks
+
+- Type: one of `glyph`, `dot`. Default: `glyph`.
+- How a label shows a done, waiting or failed agent. `glyph` puts ✓, `?`, `!`, 🔑 or ✗ before the title (`pixel` draws its own pixel icons). `dot` puts a small dot there instead: green for done, amber for waiting, red for failed. A working or idle agent has no mark.
+- Example: `defaults write net.jamesbrooks.agent-critters labelMarks dot`, or `agent-critters config labelMarks dot`.
 
 ## labelTokens
 
 - Type: true/false. Default: `true`.
-- `true` ends the detail line with the context size, such as `Claude · api · main · 142k`. It's left off while the size isn't known. Only styles with a detail line (`pill`, `bubble`) show it.
+- `true` ends the detail line with the context size, such as `Claude · api · main · 142k`. It's left off while the size isn't known. Only styles with a detail line (`hush`, `pill`, `bubble`, `attention`, `pixel`) show it.
 - Example: `defaults write net.jamesbrooks.agent-critters labelTokens -bool false`, or `agent-critters config labelTokens false`.
 
 ## activity
@@ -62,7 +69,7 @@ defaults delete net.jamesbrooks.agent-critters               # put them all back
 - Type: word. Default: `off`.
 - Values: `off` (no activity line), `rules` (worked out on your Mac from the agent's recent activity), `model` (a short summary from a model), `auto` (lets the app choose between rules and model summaries).
 - `model` and `auto` send an excerpt of about 1 KB of recent activity to the agent's own provider: Claude Code sessions use `claude -p` with Haiku, Codex sessions use `codex exec`. Choose them only if that's fine for your work.
-- Shown in `pill` and `bubble` as a middle line, and in `minimal` and `sign` under the title. `tag` doesn't show it.
+- Shown in `hush`, `pill`, `bubble`, `attention` and `pixel` as a middle line, and in `minimal` and `sign` under the title. `tag` doesn't show it.
 - Example: `defaults write net.jamesbrooks.agent-critters activity rules`, or `agent-critters config activity rules`.
 
 ## activityModel

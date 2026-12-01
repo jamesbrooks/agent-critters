@@ -15,4 +15,4 @@ The repo is public. Don't commit real session titles, client or project names, h
 
 ## When the critters change
 
-The README shows five critters in `docs/lineup.png` and says how many more there are ("These five have 20 friends"). When you add or remove a critter in `Sources/AgentCritters/Resources/critters.json`, update that number in `README.md` and re-render the lineup with `docs/render/render.sh lineup`, so its "+N more critters" card matches. The site counts the critters itself.
+The README shows every critter in `docs/roster-dark.png` and `docs/roster-light.png`. When you add, remove or rename a critter in `Sources/AgentCritters/Resources/critters.json`, re-render both with `docs/render/render.sh roster-dark` and `docs/render/render.sh roster-light`. The site counts the critters itself.

@@ -1,6 +1,6 @@
 # Render rig
 
-This folder draws the images in `docs/`: the README banner, the critter lineup and the site's link preview. It runs the same JavaScript engine as the site in headless Chrome, with seeded randomness and a fixed time step, so the same code gives the same images every time.
+This folder draws the images in `docs/`: the README banner, the critter roster and the site's link preview. It runs the same JavaScript engine as the site in headless Chrome, with seeded randomness and a fixed time step, so the same code gives the same images every time.
 
 ## Make the images
 
@@ -33,7 +33,7 @@ You need Google Chrome, `ffmpeg` (`brew install ffmpeg`) and, for AVIF, `avifenc
 
 ## Critters
 
-`render.html`, `docs/index.html` and `docs/studio.html` all load `Sources/AgentCritters/Resources/critters.json` when they run (the deployed site gets a copy), so a new critter shows up on the site straight away and in the images as soon as you render them again. The lineup (`lineup.png`) shows a fixed list of critters, set in `scenes.js`.
+`render.html`, `docs/index.html` and `docs/studio.html` all load `Sources/AgentCritters/Resources/critters.json` when they run (the deployed site gets a copy), so a new critter shows up on the site straight away and in the images as soon as you render them again. The roster (`roster-dark.png` and `roster-light.png`) shows every critter, so it only needs a re-render.
 
 ## Previewing a scene
 

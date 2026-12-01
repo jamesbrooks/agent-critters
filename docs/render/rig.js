@@ -52,8 +52,8 @@
   }
   function draw() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = def.background || "#12101a";
-    ctx.fillRect(0, 0, main.width, main.height);
+    if (def.background === "none") ctx.clearRect(0, 0, main.width, main.height);
+    else { ctx.fillStyle = def.background || "#12101a"; ctx.fillRect(0, 0, main.width, main.height); }
     for (const p of rig.panels) {
       p.stage.draw();
       ctx.setTransform(1, 0, 0, 1, 0, 0);

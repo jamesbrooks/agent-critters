@@ -58,4 +58,4 @@ open http://localhost:8000/docs/index.html
 
 ## Updating the docs images
 
-The README's banner (`docs/hero.avif`, `docs/hero.gif` and `docs/hero.png`), `docs/lineup.png` and the site's link preview (`docs/og.png`) are drawn by a small render rig that uses the app's own `critters.json`. Run `docs/render/render.sh` from the repo to make them again. See `docs/render/README.md`.
+The README's banner (`docs/hero.avif`, `docs/hero.gif` and `docs/hero.png`), the critter roster (`docs/roster-dark.png` and `docs/roster-light.png`) and the site's link preview (`docs/og.png`) are drawn by a small render rig that uses the app's own `critters.json`. Run `docs/render/render.sh` from the repo to make them again. See `docs/render/README.md`.

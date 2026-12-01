@@ -327,35 +327,49 @@ SCENES.og = {
   },
 };
 
-// A few critters standing about on a desktop, for the README. The "+N more" count comes from critters.json.
-const LINEUP = [["octopus", "blocked"], ["frog", "working"], ["dragon", "done"], ["robot", "working"], ["toast", "working"]];
-SCENES.lineup = {
-  fps: 30, seconds: 0.1, width: FULL, height: 170, outputs: ["png"],
-  build(rig) {
-    const more = 150, W = FULL - more - 12;
-    const agents = LINEUP.map(([id, state], i) => ({ title: CRITTERS.find(c => c.id === id).name, agent: "Claude", folder: id, session: "demo", state, x: 0.04 + 0.92 * i / (LINEUP.length - 1), dir: i % 2 ? -1 : 1 }));
-    const st = rig.panel({ x: 0, y: 0, w: W, h: 170, radius: 12, opts: { critters: LINEUP.map(([id]) => id), labels: "tag", size: "fixed", scale: 4, agents, count: agents.length, interactions: [], seed: "lineup" } });
-    st.crabs.forEach((c, i) => {
-      const crit = CRITTERS.find(x => x.id === LINEUP[i][0]);
-      c.crit = crit; c.p = { ...c.p, critter: crit }; c.sz = spriteSize(crit);
-      c.w = c.sz.w * c.px; c.h = c.sz.h * c.px; c.x = agents[i].x * (W - c.w);
-    });
-    hold(st);
-    rig.every(() => st.crabs.forEach(c => { c.x = Math.max(0, Math.min(W - c.w, c.x)); }));
-    rig.overlay(ctx => {
-      const x = FULL - more, y = 0, h = 170;
-      ctx.save();
-      ctx.beginPath(); ctx.roundRect(x + 1, y + 1, more - 2, h - 2, 12);
-      ctx.fillStyle = "#1b1825"; ctx.fill();
-      ctx.setLineDash([6, 5]); ctx.lineWidth = 2; ctx.strokeStyle = "#4a3f5e"; ctx.stroke();
-      ctx.restore();
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#f2a65a"; ctx.font = "700 34px -apple-system, system-ui, sans-serif";
-      ctx.fillText(`+${CRITTERS.length - LINEUP.length}`, x + more / 2, y + 78);
-      ctx.fillStyle = "#ece8f4"; ctx.font = "600 15px -apple-system, system-ui, sans-serif";
-      ctx.fillText("more critters", x + more / 2, y + 104);
-      ctx.fillStyle = "#9d97ad"; ctx.font = "400 12.5px -apple-system, system-ui, sans-serif";
-      ctx.fillText("on the site →", x + more / 2, y + 126);
-    });
-  },
+const byId = id => CRITTERS.find(c => c.id === id);
+const PIX = `"Pixelify Sans", -apple-system, system-ui, sans-serif`;
+const THEMES = {
+  dark: { desk: ["#0b1a24", "#2a0f22", "#3b0a26", "#4a1636"], ink: "#ece8f4", muted: "#a49db5", line: "rgba(255,255,255,0.10)", accent: "#f2a65a" },
+  light: { desk: ["#e9f1f6", "#f3eaf1", "#f6e6ee", "#f1dfe9"], ink: "#2a1f33", muted: "#6c6378", line: "rgba(42,31,51,0.12)", accent: "#c8691f" },
 };
+function sprite(ctx, id, x, bottom, px, { seed = id, flip = false, shut = false, raised = false, hat, shadow = true } = {}) {
+  const crit = byId(id), p = personality(seed, [crit]);
+  const rows = spriteRows(crit, { hat: hat || p.hat, flipped: flip, eyesShut: shut, raised });
+  ctx.save();
+  if (shadow) { ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 4; ctx.shadowOffsetY = 2; }
+  drawRows(ctx, rows, palette(crit, p), x, bottom, px);
+  ctx.restore();
+  return { w: rows[0].length * px, h: rows.length * px };
+}
+const spriteW = (id, px, hat = "none") => spriteRows(byId(id), { hat })[0].length * px;
+function desk(ctx, x, y, w, h, r, theme = "dark") {
+  const g = ctx.createLinearGradient(x, y, x + w, y + h);
+  THEMES[theme].desk.forEach((c, i) => g.addColorStop([0, 0.35, 0.7, 1][i], c));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill();
+}
+function fitText(ctx, s, x, y, size, max, color) {
+  do { ctx.font = `500 ${size}px ${PIX}`; size -= 0.5; } while (ctx.measureText(s).width > max && size > 7);
+  ctx.fillStyle = color; ctx.textAlign = "center"; ctx.fillText(s, x, y);
+}
+
+// Every critter for the README, grouped in the order of critters.json, in dark and light versions.
+for (const theme of ["dark", "light"]) {
+  const cols = 11, cell = FULL / cols, rowH = 90, top = 10;
+  SCENES["roster-" + theme] = {
+    fps: 30, seconds: 0.1, width: FULL, height: top + Math.ceil(CRITTERS.length / cols) * rowH + 4, outputs: ["png"], background: "none",
+    build(rig) {
+      const T = THEMES[theme];
+      rig.overlay(ctx => {
+        desk(ctx, 0, 0, FULL, this.height, 14, theme);
+        CRITTERS.forEach((c, i) => {
+          const col = i % cols, row = Math.floor(i / cols), cx = col * cell + cell / 2, ground = top + row * rowH + 66;
+          if (col === 0) { ctx.fillStyle = T.line; ctx.fillRect(12, ground + 1, FULL - 24, 2); }
+          const px = 3, w = spriteW(c.id, px);
+          sprite(ctx, c.id, Math.round(cx - w / 2), ground, px, { hat: "none", flip: (i % 3) === 1 });
+          fitText(ctx, c.name, cx, ground + 21, 13, cell - 4, T.ink);
+        });
+      });
+    },
+  };
+}

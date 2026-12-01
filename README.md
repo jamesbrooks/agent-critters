@@ -10,6 +10,8 @@
 
 Each Claude Code or Codex session gets its own critter, living along the bottom of your screen behind your windows. It marches while its agent works, hops on the spot when it needs you, and nods off when it's been left alone. Glance down and you'll know who's busy and who's waiting on you.
 
+<h3 align="center"><a href="https://jamesbrooks.github.io/agent-critters/">Meet the critters and try every setting live on the site</a></h3>
+
 ## Install
 
 Needs macOS 14 or later.
@@ -28,8 +30,10 @@ curl -fsSL https://raw.githubusercontent.com/jamesbrooks/agent-critters/main/scr
 
 ## Meet the critters
 
-<a href="https://jamesbrooks.github.io/agent-critters/#critters"><img src="docs/lineup.png" width="880" alt="Five critters on a desktop with name tags: an octopus waiting on you, a frog, a dragon that's done, a robot and a slice of toast, then a card saying +39 more critters on the site"></a>
-
-These five have 39 friends. Meet them all, and try every label, size and setting live before you pick, on the **[Agent Critters site](https://jamesbrooks.github.io/agent-critters/)**.
-
-[All critters](https://jamesbrooks.github.io/agent-critters/#critters) · [Settings](https://jamesbrooks.github.io/agent-critters/#settings) · [Playground](https://jamesbrooks.github.io/agent-critters/studio.html) · [Settings reference](docs/SETTINGS.md) · [How it works](docs/HOW-IT-WORKS.md) · [Build from source](docs/DEVELOPING.md)
+<a href="https://jamesbrooks.github.io/agent-critters/#critters">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/roster-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/roster-light.png">
+  <img src="docs/roster-dark.png" width="880" alt="Every critter with its name underneath: crabs, sea creatures, land animals, sky critters, fantasy creatures, bots, snacks and twelve dog breeds">
+</picture>
+</a>

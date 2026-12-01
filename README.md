@@ -77,7 +77,7 @@ swift test
 
 Every 2 seconds the app looks for agents in two places and merges them into one list:
 
-- Claude Code sessions from `~/.claude/sessions/<pid>.json` (and `$CLAUDE_CONFIG_DIR/sessions`), kept only while that process is still running. Titles come from the session's transcript.
-- Codex sessions from running `codex` processes and its state database (`~/.codex/state_<n>.sqlite`, or under `$CODEX_HOME`).
+- Claude Code sessions from `~/.claude/sessions/<pid>.json` (and `$CLAUDE_CONFIG_DIR/sessions`), kept only while that process is still running. Titles and context sizes come from the session's transcript.
+- Codex sessions from running `codex` processes and its state database (`~/.codex/state_<n>.sqlite`, or under `$CODEX_HOME`), with context sizes from their rollouts.
 
 If Rex is running, the app also runs one `rex do` Lua script that lists each pane's foreground program and PID, title and reported status. A pane whose PID matches a session found above adds its title, state and Rex session to it, so each agent shows once. Panes running agy, Pi, OpenCode or another known agent CLI are added too. Nothing leaves your Mac.

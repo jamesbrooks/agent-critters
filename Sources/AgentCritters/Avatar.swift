@@ -1,6 +1,7 @@
 import AppKit
 
-final class Crab {
+/// One agent's critter on the strip, in whichever design its personality picked.
+final class Avatar {
     enum Stage { case dropping, walking, digging }
 
     var agent: Agent

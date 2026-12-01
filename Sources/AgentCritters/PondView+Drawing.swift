@@ -10,22 +10,22 @@ extension PondView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
-        for (id, part) in parts where crabs[id] == nil {
+        for (id, part) in parts where avatars[id] == nil {
             part.remove()
             parts[id] = nil
         }
-        var labelled: [(crab: Crab, pose: Pose)] = []
+        var labelled: [(avatar: Avatar, pose: Pose)] = []
         for id in order {
-            guard let crab = crabs[id] else { continue }
+            guard let avatar = avatars[id] else { continue }
             let part = parts[id] ?? makeParts(id)
-            guard crab.stageTime >= 0 else {
+            guard avatar.stageTime >= 0 else {
                 part.hideAll()
                 continue
             }
-            let pose = self.pose(crab)
-            renderCrab(crab, pose: pose, part)
+            let pose = self.pose(avatar)
+            renderAvatar(avatar, pose: pose, part)
             if settings.labels != .none && pose.motion.labelAlpha > 0 {
-                labelled.append((crab, pose))
+                labelled.append((avatar, pose))
             } else {
                 part.set(part.label, hidden: true)
                 part.set(part.line, hidden: true)
@@ -46,34 +46,34 @@ extension PondView {
         return part
     }
 
-    private func renderCrab(_ crab: Crab, pose: Pose, _ part: Parts) {
+    private func renderAvatar(_ avatar: Avatar, pose: Pose, _ part: Parts) {
         let m = pose.motion
-        let w = crab.width * m.squashX
-        let h = crab.height * m.squashY * pose.squashY
-        let alpha = (crab.agent.state == .idle ? 0.6 : 1) * m.alpha
+        let w = avatar.width * m.squashX
+        let h = avatar.height * m.squashY * pose.squashY
+        let alpha = (avatar.agent.state == .idle ? 0.6 : 1) * m.alpha
         let body = part.body
         part.set(body, hidden: pose.hidden)
-        part.set(body, frame: CGRect(x: crab.x + pose.dx + (crab.width - w) / 2, y: pose.rise, width: w, height: h), slot: 0)
+        part.set(body, frame: CGRect(x: avatar.x + pose.dx + (avatar.width - w) / 2, y: pose.rise, width: w, height: h), slot: 0)
         part.set(body, opacity: alpha, slot: 0)
         if part.key != pose.key || part.size != CGSize(width: w, height: h) {
-            if part.key != pose.key { body.contents = Sprites.image(pose.key, personality: crab.personality) }
-            var fit = CGAffineTransform(scaleX: w / CGFloat(crab.personality.critter.width),
-                                        y: h / CGFloat(crab.personality.critter.height))
-            body.shadowPath = Sprites.outline(pose.key, personality: crab.personality).copy(using: &fit)
+            if part.key != pose.key { body.contents = Sprites.image(pose.key, personality: avatar.personality) }
+            var fit = CGAffineTransform(scaleX: w / CGFloat(avatar.personality.critter.width),
+                                        y: h / CGFloat(avatar.personality.critter.height))
+            body.shadowPath = Sprites.outline(pose.key, personality: avatar.personality).copy(using: &fit)
             part.key = pose.key
             part.size = CGSize(width: w, height: h)
         }
-        guard crab.agent.state == .idle && m.labelAlpha > 0 else {
+        guard avatar.agent.state == .idle && m.labelAlpha > 0 else {
             part.set(part.zzz, hidden: true)
             return
         }
-        let z = Int(crab.clock / 0.8) % 3
+        let z = Int(avatar.clock / 0.8) % 3
         let zzz = Self.zzzImage(z + 1, scale: backingScale)
         if part.zzzCount != z + 1 {
             part.zzz.contents = zzz.image
             part.zzzCount = z + 1
         }
-        let origin = CGPoint(x: snap(crab.x + crab.width - 4), y: snap(ground + crab.height - 2 + CGFloat(z) * 3 * crab.size))
+        let origin = CGPoint(x: snap(avatar.x + avatar.width - 4), y: snap(ground + avatar.height - 2 + CGFloat(z) * 3 * avatar.size))
         part.set(part.zzz, hidden: false)
         part.set(part.zzz, frame: CGRect(origin: origin, size: zzz.size), slot: 1)
         part.set(part.zzz, opacity: 0.7 * alpha * m.labelAlpha, slot: 1)
@@ -109,9 +109,9 @@ extension PondView {
     private func renderEffects() {
         var rect = CGRect.null
         for act in acts {
-            let left = act.crabs.map(\.x).min() ?? 0
-            let span = (act.crabs.map { $0.x + $0.width }.max() ?? 0) - left
-            let tall = act.crabs.map(\.height).max() ?? 0
+            let left = act.avatars.map(\.x).min() ?? 0
+            let span = (act.avatars.map { $0.x + $0.width }.max() ?? 0) - left
+            let tall = act.avatars.map(\.height).max() ?? 0
             rect = rect.union(CGRect(x: left - span - 24, y: 0, width: 3 * span + 48, height: ground + tall * 2 + 60))
         }
         for p in particles {
@@ -157,29 +157,29 @@ extension PondView {
         var rise: CGFloat { dy + lift + labelRise }
     }
 
-    func pose(_ crab: Crab) -> Pose {
-        let t = crab.clock
+    func pose(_ avatar: Avatar) -> Pose {
+        let t = avatar.clock
         var dx: CGFloat = 0
         var dy: CGFloat = 0
         var walk = 0
         var raised = false
         var eyesShut = false
-        let s = crab.size
-        let pace = Double(crab.speed / (42 * s))
-        let frames = crab.personality.critter.walk.count
-        switch crab.agent.state {
+        let s = avatar.size
+        let pace = Double(avatar.speed / (42 * s))
+        let frames = avatar.personality.critter.walk.count
+        switch avatar.agent.state {
         case .working, .done:
             if pace > 0 {
                 walk = Int(t / (0.12 / max(pace, 0.3))) % frames
             }
-            if crab.agent.state == .working {
-                dy = walk % 2 == 0 ? 0 : crab.px
+            if avatar.agent.state == .working {
+                dy = walk % 2 == 0 ? 0 : avatar.px
                 raised = Int(t / 0.5) % 2 == 0
             }
-            if crab.personality.quirk == .hopper && crab.quirkActive {
+            if avatar.personality.quirk == .hopper && avatar.quirkActive {
                 dy += abs(sin(t * 7)) * 8 * s
             }
-            if crab.personality.quirk == .sightseer && crab.quirkActive {
+            if avatar.personality.quirk == .sightseer && avatar.quirkActive {
                 raised = Int(t / 0.4) % 2 == 0
             }
         case .idle:
@@ -195,24 +195,24 @@ extension PondView {
         var squashY: CGFloat = 1
         var lift: CGFloat = 0
         var hidden = false
-        switch crab.stage {
+        switch avatar.stage {
         case .dropping:
-            motion = settings.arrivals ? Motion.drop(at: crab.stageTime, height: crab.height) : Motion.fadeIn(at: crab.stageTime)
+            motion = settings.arrivals ? Motion.drop(at: avatar.stageTime, height: avatar.height) : Motion.fadeIn(at: avatar.stageTime)
             dy = 0
             walk = 0
             raised = motion.clawsUp
         case .digging:
             guard settings.arrivals else {
-                motion = Motion.fadeOut(at: crab.stageTime)
+                motion = Motion.fadeOut(at: avatar.stageTime)
                 break
             }
-            motion = Motion.dig(at: crab.stageTime, height: crab.height)
+            motion = Motion.dig(at: avatar.stageTime, height: avatar.height)
             dy = 0
             dx = sin(t * 60) * 1.5
             walk = Int(t / 0.06) % frames
             raised = Int(t / 0.08) % 2 == 0
         case .walking:
-            if let act = crab.act, let i = act.crabs.firstIndex(where: { $0 === crab }) {
+            if let act = avatar.act, let i = act.avatars.firstIndex(where: { $0 === avatar }) {
                 let beat = act.beat(i)
                 dx = 0
                 dy = 0
@@ -223,13 +223,13 @@ extension PondView {
                 hidden = beat.hidden
             }
         }
-        if crab.grow > 0 {
-            let squash = Sizing.squash(remaining: crab.grow)
+        if avatar.grow > 0 {
+            let squash = Sizing.squash(remaining: avatar.grow)
             motion.squashX *= squash.x
             motion.squashY *= squash.y
         }
-        let flipped = crab.personality.critter.facesWalk && crab.dir > 0
-        let key = Sprites.Key(id: crab.agent.id, critter: crab.personality.critter.id, walk: walk, raised: raised, eyesShut: eyesShut, flipped: flipped)
+        let flipped = avatar.personality.critter.facesWalk && avatar.dir > 0
+        let key = Sprites.Key(id: avatar.agent.id, critter: avatar.personality.critter.id, walk: walk, raised: raised, eyesShut: eyesShut, flipped: flipped)
         return Pose(dx: dx, dy: dy, lift: lift, squashY: squashY, hidden: hidden, key: key, motion: motion)
     }
 
@@ -239,25 +239,25 @@ extension PondView {
         case .scuffle:
             if Choreography.cloud.contains(t) { drawCloud(act, in: ctx) }
             if Choreography.dizzy.contains(t) {
-                let crab = act.crabs[act.lead]
-                let centre = crab.x + crab.width / 2
+                let avatar = act.avatars[act.lead]
+                let centre = avatar.x + avatar.width / 2
                 for i in 0..<3 {
                     let angle = t * 7 + Double(i) * 2 * .pi / 3
-                    let point = CGPoint(x: centre + CGFloat(cos(angle)) * crab.width * 0.35 - 4,
-                                        y: ground + crab.height + 1 + CGFloat(sin(angle)) * 3 * crab.size)
+                    let point = CGPoint(x: centre + CGFloat(cos(angle)) * avatar.width * 0.35 - 4,
+                                        y: ground + avatar.height + 1 + CGFloat(sin(angle)) * 3 * avatar.size)
                     symbol("✦", at: point, size: 9, color: NSColor(hex: 0xFFC83D).withAlphaComponent(0.75 + 0.25 * CGFloat(sin(angle))))
                 }
             }
         case .wave:
             guard let heart = Choreography.heart(at: t) else { return }
-            let a = act.crabs[0], b = act.crabs[1]
+            let a = act.avatars[0], b = act.avatars[1]
             let centre = (a.x + a.width / 2 + b.x + b.width / 2) / 2
             symbol("♥", at: CGPoint(x: centre - 5, y: ground + max(a.height, b.height) * 0.7 + heart.rise * max(a.size, b.size)),
                    size: 12, color: NSColor(hex: 0xFF6FB5).withAlphaComponent(heart.alpha))
         case .dance:
-            let crab = act.crabs[0]
+            let avatar = act.avatars[0]
             for note in Choreography.notes(at: t) {
-                symbol("♪", at: CGPoint(x: crab.x + crab.width / 2 - 4 + note.dx * 2 * crab.size, y: ground + crab.height + note.rise * crab.size),
+                symbol("♪", at: CGPoint(x: avatar.x + avatar.width / 2 - 4 + note.dx * 2 * avatar.size, y: ground + avatar.height + note.rise * avatar.size),
                        size: 12, color: NSColor.white.withAlphaComponent(0.9 * note.alpha))
             }
         case .leapfrog:
@@ -279,7 +279,7 @@ extension PondView {
     /// A jittering heap of pixel puffs with stars popping off its edge.
     private func drawCloud(_ act: Act, in ctx: CGContext) {
         let rect = cloudRect(act)
-        let scale = act.crabs.map(\.px).max() ?? self.scale
+        let scale = act.avatars.map(\.px).max() ?? self.scale
         var rng = SeededRandom(seed: "cloud\(Int(act.t / 0.07))")
         let count = 7
         let radius = max(3, Int(rect.height * 0.36 / scale))

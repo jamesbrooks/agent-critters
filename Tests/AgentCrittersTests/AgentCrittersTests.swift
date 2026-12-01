@@ -55,7 +55,7 @@ import Testing
 }
 
 @Suite struct PersonalityTests {
-    @Test func sameIdGivesSameCrab() {
+    @Test func sameIdGivesSamePersonality() {
         let a = Personality(id: "block:01a22b5f")
         let b = Personality(id: "block:01a22b5f")
         #expect(a.color == b.color)
@@ -64,12 +64,12 @@ import Testing
         #expect(a.speed == b.speed)
     }
 
-    @Test func crabsVaryAndHatsNeverMatchTheBody() {
-        let crabs = (0..<50).map { Personality(id: "block:\($0)") }
-        #expect(Set(crabs.map { $0.color.description }).count > 5)
-        #expect(Set(crabs.map { "\($0.hat)" }).count > 3)
-        #expect(crabs.allSatisfy { $0.color != $0.hatColor })
-        #expect(crabs.allSatisfy { (0.7...1.4).contains($0.speed) })
+    @Test func personalitiesVaryAndHatsNeverMatchTheBody() {
+        let personalities = (0..<50).map { Personality(id: "block:\($0)") }
+        #expect(Set(personalities.map { $0.color.description }).count > 5)
+        #expect(Set(personalities.map { "\($0.hat)" }).count > 3)
+        #expect(personalities.allSatisfy { $0.color != $0.hatColor })
+        #expect(personalities.allSatisfy { (0.7...1.4).contains($0.speed) })
     }
 }
 
@@ -117,7 +117,7 @@ import Testing
         #expect(b == a.map { String($0.reversed()) })
     }
 
-    @Test func crabsOnlyUseTheChosenCritters() {
+    @Test func personalitiesOnlyUseTheChosenCritters() {
         let chosen = Critter.select(["pebble", "fiddler"])
         let picked = Set((0..<40).map { Personality(id: "block:\($0)", critters: chosen).critter.id })
         #expect(picked == ["pebble", "fiddler"])

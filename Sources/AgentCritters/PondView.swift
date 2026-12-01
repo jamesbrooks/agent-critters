@@ -17,7 +17,7 @@ final class PondView: NSView {
     var settings: Settings
     private var critters: [Critter]
     private var director: Director
-    var crabs: [String: Crab] = [:]
+    var avatars: [String: Avatar] = [:]
     var order: [String] = []
     var acts: [Act] = []
     var particles: [Particle] = []
@@ -72,39 +72,39 @@ final class PondView: NSView {
     func update(_ agents: [Agent], settings: Settings) {
         if settings.critters != self.settings.critters {
             critters = Critter.select(settings.critters)
-            for crab in crabs.values {
-                crab.use(critters)
-                crab.x = min(max(crab.x, 0), max(walkWidth - crab.width, 0))
+            for avatar in avatars.values {
+                avatar.use(critters)
+                avatar.x = min(max(avatar.x, 0), max(walkWidth - avatar.width, 0))
             }
         }
         if settings.labels != self.settings.labels {
-            crabs.values.forEach { $0.label = nil }
+            avatars.values.forEach { $0.label = nil }
         }
         self.settings = settings
         director.interval = settings.interactionInterval
         let ids = Set(agents.map(\.id))
         var arrivals = 0
         for agent in agents {
-            if let crab = crabs[agent.id] {
-                crab.agent = agent
-                if crab.stage == .digging { crab.dropIn() }
+            if let avatar = avatars[agent.id] {
+                avatar.agent = agent
+                if avatar.stage == .digging { avatar.dropIn() }
             } else {
-                let crab = Crab(agent: agent, critters: critters, px: scale, delay: Double(arrivals) * 0.18)
-                _ = crab.resize(pixelSize(crab))
-                let room = max(walkWidth - crab.width, 1)
+                let avatar = Avatar(agent: agent, critters: critters, px: scale, delay: Double(arrivals) * 0.18)
+                _ = avatar.resize(pixelSize(avatar))
+                let room = max(walkWidth - avatar.width, 1)
                 let spots = (0..<Crowding.landingTries(elbowRoom: settings.elbowRoom)).map { _ in CGFloat.random(in: 0...room) }
-                let others = crabs.values.filter { $0.stage != .digging }.map { $0.x + $0.width / 2 }
-                crab.x = Crowding.roomiest(spots, width: crab.width, others: others) ?? spots[0]
-                crabs[agent.id] = crab
+                let others = avatars.values.filter { $0.stage != .digging }.map { $0.x + $0.width / 2 }
+                avatar.x = Crowding.roomiest(spots, width: avatar.width, others: others) ?? spots[0]
+                avatars[agent.id] = avatar
                 order.append(agent.id)
                 arrivals += 1
             }
         }
-        for (id, crab) in crabs where !ids.contains(id) && crab.stage != .digging {
-            crab.stage = .digging
-            crab.stageTime = 0
+        for (id, avatar) in avatars where !ids.contains(id) && avatar.stage != .digging {
+            avatar.stage = .digging
+            avatar.stageTime = 0
         }
-        if !crabs.isEmpty { start() }
+        if !avatars.isEmpty { start() }
     }
 
     /// Shows the update frog with this message, or takes it away for nil.
@@ -122,14 +122,14 @@ final class PondView: NSView {
             frog.layer.opacity = 0
             frogLayer.addSublayer(frog.layer)
             self.frog = frog
-            for crab in crabs.values { crab.x = min(crab.x, max(walkWidth - crab.width, 0)) }
+            for avatar in avatars.values { avatar.x = min(avatar.x, max(walkWidth - avatar.width, 0)) }
         }
         start()
     }
 
-    private func pixelSize(_ crab: Crab) -> CGFloat {
-        Sizing.pixelSize(scale: scale, settings.size, tokens: crab.agent.contextTokens,
-                         sizeTokens: settings.sizeTokens, random: crab.personality.randomSize)
+    private func pixelSize(_ avatar: Avatar) -> CGFloat {
+        Sizing.pixelSize(scale: scale, settings.size, tokens: avatar.agent.contextTokens,
+                         sizeTokens: settings.sizeTokens, random: avatar.personality.randomSize)
     }
 
     /// Stops all animation while the strip can't be seen, and picks up where it left off after.
@@ -139,7 +139,7 @@ final class PondView: NSView {
         if paused {
             timer?.invalidate()
             timer = nil
-        } else if !crabs.isEmpty || !particles.isEmpty || frog != nil {
+        } else if !avatars.isEmpty || !particles.isEmpty || frog != nil {
             start()
         }
     }
@@ -161,8 +161,8 @@ final class PondView: NSView {
 
     private var frameTime: Double { 1 / settings.fps }
 
-    private func moving(_ crab: Crab) -> Bool {
-        crab.stageTime < 0 || crab.stage != .walking || crab.act != nil || crab.grow > 0 || crab.agent.state != .idle
+    private func moving(_ avatar: Avatar) -> Bool {
+        avatar.stageTime < 0 || avatar.stage != .walking || avatar.act != nil || avatar.grow > 0 || avatar.agent.state != .idle
     }
 
     private func tick() {
@@ -173,55 +173,55 @@ final class PondView: NSView {
         let digTime = settings.arrivals ? Motion.dig : Motion.fade
         frog?.clock += dt
         var gone: [String] = []
-        let neighbours = crabs.values.filter { $0.stage != .digging }
-        for (id, crab) in crabs {
-            crab.clock += dt
-            crab.stageTime += dt
-            crab.grow = max(0, crab.grow - dt)
-            let centre = crab.x + crab.width / 2
-            if crab.resize(pixelSize(crab)) {
-                crab.x = min(max(crab.x, 0), max(walkWidth - crab.width, 0))
-                if crab.stage == .walking {
-                    crab.grow = Sizing.squash
-                    puff(at: centre, count: 4, sand: false, size: crab.px)
+        let neighbours = avatars.values.filter { $0.stage != .digging }
+        for (id, avatar) in avatars {
+            avatar.clock += dt
+            avatar.stageTime += dt
+            avatar.grow = max(0, avatar.grow - dt)
+            let centre = avatar.x + avatar.width / 2
+            if avatar.resize(pixelSize(avatar)) {
+                avatar.x = min(max(avatar.x, 0), max(walkWidth - avatar.width, 0))
+                if avatar.stage == .walking {
+                    avatar.grow = Sizing.squash
+                    puff(at: centre, count: 4, sand: false, size: avatar.px)
                 }
             }
-            switch crab.stage {
+            switch avatar.stage {
             case .dropping:
-                if settings.arrivals && crab.stageTime >= Motion.fall && !crab.landed {
-                    crab.landed = true
-                    puff(at: crab.x + crab.width / 2, count: 8, sand: false, size: crab.px)
+                if settings.arrivals && avatar.stageTime >= Motion.fall && !avatar.landed {
+                    avatar.landed = true
+                    puff(at: avatar.x + avatar.width / 2, count: 8, sand: false, size: avatar.px)
                 }
-                if crab.stageTime >= dropTime { crab.stage = .walking }
+                if avatar.stageTime >= dropTime { avatar.stage = .walking }
             case .digging:
-                if settings.arrivals && crab.stageTime > 0 && Double.random(in: 0...1) < dt * 22 {
-                    puff(at: crab.x + crab.width / 2, count: 2, sand: true, size: crab.px)
+                if settings.arrivals && avatar.stageTime > 0 && Double.random(in: 0...1) < dt * 22 {
+                    puff(at: avatar.x + avatar.width / 2, count: 2, sand: true, size: avatar.px)
                 }
-                if crab.stageTime >= digTime { gone.append(id) }
+                if avatar.stageTime >= digTime { gone.append(id) }
             case .walking:
                 break
             }
-            if now > crab.nextQuirk {
-                crab.quirkUntil = now.addingTimeInterval(.random(in: 1.2...3.5))
-                crab.nextQuirk = now.addingTimeInterval(.random(in: 6...16))
+            if now > avatar.nextQuirk {
+                avatar.quirkUntil = now.addingTimeInterval(.random(in: 1.2...3.5))
+                avatar.nextQuirk = now.addingTimeInterval(.random(in: 6...16))
             }
-            crab.pace = Pace.factor(px: crab.px, scale: CGFloat(settings.scale), speed: CGFloat(settings.speed), sizeSpeed: settings.sizeSpeed)
-            let speed = crab.speed
+            avatar.pace = Pace.factor(px: avatar.px, scale: CGFloat(settings.scale), speed: CGFloat(settings.speed), sizeSpeed: settings.sizeSpeed)
+            let speed = avatar.speed
             guard speed > 0 else { continue }
-            let pressure = Crowding.pressure(crab.walker, among: neighbours.filter { $0 !== crab }.map(\.walker))
+            let pressure = Crowding.pressure(avatar.walker, among: neighbours.filter { $0 !== avatar }.map(\.walker))
             let early = Double.random(in: 0..<1) < Crowding.earlyTurnChance(pressure: pressure, elbowRoom: settings.elbowRoom, dt: dt)
-            if now > crab.nextTurn || early {
+            if now > avatar.nextTurn || early {
                 if early || Double.random(in: 0..<1) >= Crowding.skipChance(pressure: pressure, elbowRoom: settings.elbowRoom) {
-                    crab.dir = -crab.dir
+                    avatar.dir = -avatar.dir
                 }
-                crab.nextTurn = now.addingTimeInterval(.random(in: crab.personality.turnRange))
+                avatar.nextTurn = now.addingTimeInterval(.random(in: avatar.personality.turnRange))
             }
-            crab.x += crab.dir * speed * CGFloat(dt)
-            keepInside(crab)
+            avatar.x += avatar.dir * speed * CGFloat(dt)
+            keepInside(avatar)
         }
         tickActs(dt, now: now)
         for id in gone {
-            crabs[id] = nil
+            avatars[id] = nil
             Sprites.forget(id)
             order.removeAll { $0 == id }
         }
@@ -235,8 +235,8 @@ final class PondView: NSView {
             return p
         }
         render()
-        let busy = !particles.isEmpty || !acts.isEmpty || crabs.values.contains(where: moving)
-        let dozing = crabs.values.filter { $0.agent.state == .idle }.map(\.clock)
+        let busy = !particles.isEmpty || !acts.isEmpty || avatars.values.contains(where: moving)
+        let dozing = avatars.values.filter { $0.agent.state == .idle }.map(\.clock)
         if let next = Pacing.delay(moving: busy, dozing: dozing, floating: frog != nil, frame: frameTime) {
             if next != delay || !(timer?.isValid ?? false) { schedule(next) }
         } else {
@@ -245,39 +245,39 @@ final class PondView: NSView {
         }
     }
 
-    private func keepInside(_ crab: Crab) {
-        let room = max(walkWidth - crab.width, 0)
-        if crab.x <= 0 { crab.x = 0; crab.dir = 1 }
-        if crab.x >= room { crab.x = room; crab.dir = -1 }
+    private func keepInside(_ avatar: Avatar) {
+        let room = max(walkWidth - avatar.width, 0)
+        if avatar.x <= 0 { avatar.x = 0; avatar.dir = 1 }
+        if avatar.x >= room { avatar.x = room; avatar.dir = -1 }
     }
 
     private func tickActs(_ dt: Double, now: Date) {
         for act in acts {
             act.t += dt
-            let broken = act.crabs.contains { $0.stage != .walking }
-            for (i, crab) in act.crabs.enumerated() where !broken {
-                crab.x = act.starts[i] + act.beat(i).dx
-                crab.x = min(max(crab.x, 0), max(walkWidth - crab.width, 0))
+            let broken = act.avatars.contains { $0.stage != .walking }
+            for (i, avatar) in act.avatars.enumerated() where !broken {
+                avatar.x = act.starts[i] + act.beat(i).dx
+                avatar.x = min(max(avatar.x, 0), max(walkWidth - avatar.width, 0))
             }
             if act.kind == .scuffle && Choreography.cloud.contains(act.t) && Double.random(in: 0...1) < dt * 14 {
                 burst(act)
             }
             guard act.done || broken else { continue }
             if act.kind == .scuffle && !broken {
-                let (left, right) = act.crabs[0].x < act.crabs[1].x ? (act.crabs[0], act.crabs[1]) : (act.crabs[1], act.crabs[0])
+                let (left, right) = act.avatars[0].x < act.avatars[1].x ? (act.avatars[0], act.avatars[1]) : (act.avatars[1], act.avatars[0])
                 left.dir = -1
                 right.dir = 1
-                for crab in act.crabs {
-                    crab.nextTurn = now.addingTimeInterval(.random(in: crab.personality.turnRange))
+                for avatar in act.avatars {
+                    avatar.nextTurn = now.addingTimeInterval(.random(in: avatar.personality.turnRange))
                 }
             }
-            act.crabs.forEach { $0.act = nil }
+            act.avatars.forEach { $0.act = nil }
         }
-        acts.removeAll { $0.crabs.allSatisfy { $0.act == nil } }
+        acts.removeAll { $0.avatars.allSatisfy { $0.act == nil } }
 
         let time = now.timeIntervalSinceReferenceDate
         guard director.canStart(at: time) else { return }
-        let walking = order.compactMap { crabs[$0] }.filter { $0.speed > 0 }
+        let walking = order.compactMap { avatars[$0] }.filter { $0.speed > 0 }
         let kinds = Interaction.pairs.filter(settings.interactions.contains)
         if let kind = kinds.randomElement() {
             for (i, a) in walking.enumerated() {
@@ -297,7 +297,7 @@ final class PondView: NSView {
         }
     }
 
-    private func begin(_ kind: Interaction, _ party: [Crab]) {
+    private func begin(_ kind: Interaction, _ party: [Avatar]) {
         let act = Act(kind, party)
         party.forEach { $0.act = act }
         acts.append(act)
@@ -321,19 +321,19 @@ final class PondView: NSView {
     private func burst(_ act: Act) {
         let cloud = cloudRect(act)
         let side: CGFloat = Bool.random() ? -1 : 1
-        let crab = act.crabs.randomElement()!
+        let avatar = act.avatars.randomElement()!
         for _ in 0..<3 {
             particles.append(Particle(
                 x: cloud.midX + side * cloud.width / 2 * .random(in: 0.6...0.9),
                 y: cloud.minY + cloud.height * .random(in: 0.3...0.8),
                 vx: side * .random(in: 50...130), vy: .random(in: 40...150),
-                lifetime: .random(in: 0.3...0.6), color: crab.body, size: crab.px
+                lifetime: .random(in: 0.3...0.6), color: avatar.body, size: avatar.px
             ))
         }
     }
 
     func cloudRect(_ act: Act) -> CGRect {
-        let a = act.crabs[0], b = act.crabs[1]
+        let a = act.avatars[0], b = act.avatars[1]
         let centre = (a.x + a.width / 2 + b.x + b.width / 2) / 2
         let width = 1.3 * (a.width + b.width)
         let height = max(a.height, b.height) * 1.15
@@ -347,6 +347,6 @@ final class PondView: NSView {
         effects.contentsScale = backingScale
         parts.values.forEach { $0.reset() }
         frog?.reset()
-        if !crabs.isEmpty || frog != nil { render() }
+        if !avatars.isEmpty || frog != nil { render() }
     }
 }

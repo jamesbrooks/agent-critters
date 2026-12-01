@@ -6,16 +6,6 @@ const CRAB_IDS = CRITTERS.filter(c => c.group === "crab").map(c => c.id);
 const ids = sel => sel === "all" ? CRITTERS.map(c => c.id) : sel === "crabs" ? CRAB_IDS : CRITTERS.filter(c => c.group === sel || c.id === sel).map(c => c.id);
 const agent = (i, extra) => ({ ...AGENTS[i], ...extra });
 
-function addCritter(st, a, xFrac, dir) {
-  const allowed = st.opts.critters.map(id => CRITTERS.find(c => c.id === id)).filter(Boolean);
-  const p = personality((st.opts.seed || "") + a.title, allowed);
-  const sz = spriteSize(p.critter), px = pixelSize(st.opts.scale, st.opts.size, a, p), w = sz.w * px;
-  const c = { a, p, crit: p.critter, sz, px, w, h: sz.h * px, x: xFrac * (st.W - w), dir, clock: 0,
-    mode: st.opts.arrivals ? "drop" : "fadein", t: 0, landed: false, nextTurn: 99, alpha: st.opts.arrivals ? 1 : 0 };
-  st.crabs.push(c);
-  return c;
-}
-function leave(st, c) { c.mode = st.opts.arrivals ? "dig" : "fadeout"; c.t = 0; }
 function hold(st) { st.crabs.forEach(c => { c.nextTurn = 99; }); }
 // Turns a walker around before it walks into its neighbour, so demo strips stay readable.
 function apart(rig, st) {
@@ -35,24 +25,33 @@ function once(rig, st, kind, from = 0) {
   rig.every(() => { if (st.inter) st.opts.interactions = []; });
 }
 
-// What it is
+// The README banner: the name in pixel letters, and two agents fighting over the same file underneath.
+function pixelText(text, px, color) {
+  const c = document.createElement("canvas"), x = c.getContext("2d", { willReadFrequently: true }), font = `800 ${px}px -apple-system, system-ui, sans-serif`;
+  x.font = font;
+  c.width = Math.ceil(x.measureText(text).width) + 2; c.height = Math.ceil(px * 1.25);
+  x.font = font; x.textBaseline = "top"; x.fillStyle = color; x.fillText(text, 1, Math.round(px * 0.1));
+  const d = x.getImageData(0, 0, c.width, c.height);
+  for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 110 ? 255 : 0;
+  x.putImageData(d, 0, 0);
+  return c;
+}
+function wordmark(ctx, W, y) {
+  const word = pixelText("AGENT CRITTERS", 16, "#ffffff"), shadow = pixelText("AGENT CRITTERS", 16, "#f2a65a");
+  const s = Math.max(3, Math.min(6, Math.floor((W - 40) / word.width))), x = Math.round((W - word.width * s) / 2);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(shadow, x + s, y + s, shadow.width * s, shadow.height * s);
+  ctx.drawImage(word, x, y, word.width * s, word.height * s);
+}
+// One loop is a scuffle (SCUFFLE_TOTAL) plus the demo's 2.2 s walk apart, so it restarts as the next scuffle starts.
 SCENES.hero = {
-  fps: 30, seconds: 8, width: FULL, height: 230, outputs: ["gif", "avif", "png"], still: 5.6,
+  fps: 30, seconds: SCUFFLE_TOTAL + 2.2 - 1 / 30, width: FULL, height: 280, outputs: ["gif", "avif", "png"], still: 2.3,
   build(rig) {
-    const agents = [
-      agent(0, { x: 0.06, dir: 1 }),
-      agent(1, { x: 0.22, dir: -1 }),
-      agent(2, { x: 0.55, tokens: 95000 }),
-      agent(3, { x: 0.86 }),
-      agent(5, { x: 0.95, dir: -1 }),
-    ];
-    const st = rig.panel({ x: 0, y: 0, w: FULL, h: 230, opts: { critters: CRAB_IDS, labels: "pill", size: "context", agents, count: 5, interactions: [], seed: "hero" } });
+    const fighter = (title, agent) => ({ title, agent, folder: "api", session: "main", state: "working", tokens: 88000 });
+    const agents = [fighter("Rewrite auth.ts", "Claude"), fighter("Also rewrite auth.ts", "Codex"), agent(2, { title: "Waiting on you", x: 0.05 }), agent(3, { title: "Popcorn break", x: 0.95 })];
+    const st = rig.panel({ x: 0, y: 0, w: FULL, h: 280, opts: { critters: CRAB_IDS, labels: "pill", size: "fixed", agents, count: 4, interactions: [], demo: { kind: "scuffle", wait: 0 }, seed: "conflict" } });
     hold(st);
-    let dropped;
-    rig.at(0.5, () => { dropped = addCritter(st, agent(4), 0.68, -1); });
-    rig.every((r, dt) => { st.crabs[2].a.tokens += dt * 8000; });
-    once(rig, st, "scuffle", 1.6);
-    rig.at(6.3, () => leave(st, dropped));
+    rig.overlay(ctx => wordmark(ctx, FULL, 26));
   },
 };
 
@@ -314,26 +313,35 @@ SCENES.og = {
   },
 };
 
-// A few critters standing about, for the README
-const LINEUP = ["classic", "octopus", "frog", "owl", "ghost", "robot", "toast"];
+// A few critters standing about on a desktop, for the README. The "+N more" count comes from critters.json.
+const LINEUP = [["octopus", "blocked"], ["frog", "working"], ["dragon", "done"], ["robot", "working"], ["toast", "working"]];
 SCENES.lineup = {
-  fps: 30, seconds: 0.1, width: FULL, height: 132, outputs: ["png"],
+  fps: 30, seconds: 0.1, width: FULL, height: 170, outputs: ["png"],
   build(rig) {
-    const n = LINEUP.length, gap = 8, w = (FULL - gap * (n - 1)) / n, h = 86;
-    LINEUP.forEach((id, i) => {
-      const c = CRITTERS.find(x => x.id === id);
-      if (!c) return;
-      const x = i * (w + gap);
-      const st = rig.panel({ x, y: 0, w, h, radius: 10, opts: { critters: [id], labels: "none", count: 1, scale: 4, seed: "lineup" + id,
-        agents: [{ title: c.name, agent: "Claude", folder: id, session: "demo", state: "working", x: 0.5, dir: i % 2 ? -1 : 1 }] } });
-      hold(st);
-      rig.overlay(ctx => {
-        ctx.textAlign = "center";
-        ctx.font = "600 12.5px -apple-system, system-ui, sans-serif"; ctx.fillStyle = "#ece8f4";
-        ctx.fillText(c.name, x + w / 2, h + 20);
-        ctx.font = "400 11px ui-monospace, Menlo, monospace"; ctx.fillStyle = "#f2a65a";
-        ctx.fillText(id, x + w / 2, h + 37);
-      });
+    const more = 150, W = FULL - more - 12;
+    const agents = LINEUP.map(([id, state], i) => ({ title: CRITTERS.find(c => c.id === id).name, agent: "Claude", folder: id, session: "demo", state, x: 0.04 + 0.92 * i / (LINEUP.length - 1), dir: i % 2 ? -1 : 1 }));
+    const st = rig.panel({ x: 0, y: 0, w: W, h: 170, radius: 12, opts: { critters: LINEUP.map(([id]) => id), labels: "tag", size: "fixed", scale: 4, agents, count: agents.length, interactions: [], seed: "lineup" } });
+    st.crabs.forEach((c, i) => {
+      const crit = CRITTERS.find(x => x.id === LINEUP[i][0]);
+      c.crit = crit; c.p = { ...c.p, critter: crit }; c.sz = spriteSize(crit);
+      c.w = c.sz.w * c.px; c.h = c.sz.h * c.px; c.x = agents[i].x * (W - c.w);
+    });
+    hold(st);
+    rig.every(() => st.crabs.forEach(c => { c.x = Math.max(0, Math.min(W - c.w, c.x)); }));
+    rig.overlay(ctx => {
+      const x = FULL - more, y = 0, h = 170;
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(x + 1, y + 1, more - 2, h - 2, 12);
+      ctx.fillStyle = "#1b1825"; ctx.fill();
+      ctx.setLineDash([6, 5]); ctx.lineWidth = 2; ctx.strokeStyle = "#4a3f5e"; ctx.stroke();
+      ctx.restore();
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#f2a65a"; ctx.font = "700 34px -apple-system, system-ui, sans-serif";
+      ctx.fillText(`+${CRITTERS.length - LINEUP.length}`, x + more / 2, y + 78);
+      ctx.fillStyle = "#ece8f4"; ctx.font = "600 15px -apple-system, system-ui, sans-serif";
+      ctx.fillText("more critters", x + more / 2, y + 104);
+      ctx.fillStyle = "#9d97ad"; ctx.font = "400 12.5px -apple-system, system-ui, sans-serif";
+      ctx.fillText("on the site →", x + more / 2, y + 126);
     });
   },
 };

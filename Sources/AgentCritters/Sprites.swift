@@ -93,16 +93,19 @@ enum Sprites {
     }
 
     static func palette(_ p: Personality) -> [Character: NSColor] {
-        let b = p.color
+        palette(color: p.color, hatColor: p.hatColor, critter: p.critter)
+    }
+
+    static func palette(color b: NSColor, hatColor: NSColor, critter: Critter) -> [Character: NSColor] {
         let dark = b.blended(withFraction: 0.45, of: .black) ?? b
         var colors: [Character: NSColor] = [
             "B": b,
             "H": b.blended(withFraction: 0.35, of: .white) ?? b,
             "D": dark,
             "L": dark,
-            "C": p.hatColor,
+            "C": hatColor,
         ]
-        for (letter, hex) in fixed.merging(p.critter.palette, uniquingKeysWith: { $1 }) {
+        for (letter, hex) in fixed.merging(critter.palette, uniquingKeysWith: { $1 }) {
             colors[letter] = NSColor(hex: hex)
         }
         return colors
@@ -113,7 +116,7 @@ enum Sprites {
         "M": 0xFF6FB5, "O": 0xFF8A3D, "G": 0x4CAF50, "U": 0x4FA3FF, "N": 0x8A5A2B, "S": 0x9AA3AD,
     ]
 
-    private static func render(_ rows: [String], palette: [Character: NSColor]) -> CGImage {
+    static func render(_ rows: [String], palette: [Character: NSColor]) -> CGImage {
         let width = rows[0].count, height = rows.count
         let ctx = CGContext(
             data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,

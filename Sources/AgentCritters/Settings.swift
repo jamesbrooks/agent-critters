@@ -25,6 +25,7 @@ struct Settings: Equatable {
     var activityInterval = 300.0
     var activityWords = 5
     var labelFocus = LabelFocus.title
+    var autoUpdate = false
 
     init() {}
 
@@ -75,6 +76,10 @@ struct Settings: Equatable {
         switch text("arrivals") {
         case "false", "no", "0": arrivals = false
         default: arrivals = true
+        }
+        switch text("autoUpdate") {
+        case "true", "yes", "1": autoUpdate = true
+        default: autoUpdate = false
         }
     }
 

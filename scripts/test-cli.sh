@@ -76,7 +76,7 @@ expect "start before install" 3 "isn't installed" -- "$cli" start
 expect "update without access" 1 "couldn't get a release" -- "$cli" update
 
 expect "config lists every setting" 0 "^arrivals" -- "$cli" config
-check "config lists 20 settings" '[ "$("$cli" config | wc -l | tr -d " ")" = 20 ]'
+check "config lists 21 settings" '[ "$("$cli" config | wc -l | tr -d " ")" = 21 ]'
 expect "config unknown key" 2 "unknown setting 'colour'" -- "$cli" config colour
 expect "config bad enum" 2 "pill, minimal, bubble" -- "$cli" config labels round
 expect "config sets enum" 0 "Set labels to bubble" -- "$cli" config labels Bubble
@@ -87,6 +87,8 @@ expect "config sets number" 0 "Set speed to 1.5" -- "$cli" config speed 1.5
 expect "config bad set item" 2 "isn't a valid interactions" -- "$cli" config interactions wave,hug
 expect "config sets list" 0 "Set interactions to wave,dance" -- "$cli" config interactions "wave, dance"
 expect "config bool alias" 0 "Set labelTokens to false" -- "$cli" config labelTokens no
+expect "config autoUpdate defaults off" 0 "^autoUpdate +false" -- "$cli" config autoUpdate
+expect "config turns on autoUpdate" 0 "Set autoUpdate to true" -- "$cli" config autoUpdate on
 check "config writes to defaults" '[ "$(defaults read "$AGENT_CRITTERS_LABEL" speed)" = 1.5 ]'
 expect "config reset one" 0 "Reset labels to its default \(pill\)" -- "$cli" config --reset labels
 check "config reset removed it" '! defaults read "$AGENT_CRITTERS_LABEL" labels >/dev/null 2>&1'

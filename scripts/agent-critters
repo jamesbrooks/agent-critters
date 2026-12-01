@@ -33,7 +33,8 @@ activity|off|enum|off rules model auto
 activityModel|same|enum|same claude codex
 activityInterval|300|number|60 3600
 activityWords|5|number|2 8
-labelFocus|title|enum|title activity'
+labelFocus|title|enum|title activity
+autoUpdate|false|bool|'
 
 usage() {
   cat <<'EOF'

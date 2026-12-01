@@ -155,9 +155,16 @@ final class PondView: NSView {
     private let dozes = CALayer()
     private let effects = Canvas()
     private let labelLayers = CALayer()
+    private let frogLayer = CALayer()
     private var parts: [String: Parts] = [:]
+    private var frog: UpdateFrog?
 
     override var isFlipped: Bool { false }
+
+    /// The strip's width less the update frog's corner, capped at half the strip.
+    private var walkWidth: CGFloat {
+        bounds.width - min(frog?.reserved(px: scale) ?? 0, bounds.width / 2)
+    }
 
     /// Tall enough for a drop from on high and three rows of labels over the tallest critter at double size.
     static func height(scale: CGFloat) -> CGFloat {
@@ -177,8 +184,8 @@ final class PondView: NSView {
         wantsLayer = true
         sprites.frame = CGRect(x: 0, y: ground, width: frame.width, height: frame.height - ground)
         sprites.masksToBounds = true
-        for holder in [dozes, labelLayers] { holder.frame = bounds }
-        for holder in [sprites, dozes, effects, labelLayers] {
+        for holder in [dozes, frogLayer, labelLayers] { holder.frame = bounds }
+        for holder in [sprites, dozes, frogLayer, effects, labelLayers] {
             holder.delegate = Quiet.shared
             root.addSublayer(holder)
         }
@@ -193,7 +200,7 @@ final class PondView: NSView {
             critters = Critter.select(settings.critters)
             for crab in crabs.values {
                 crab.use(critters)
-                crab.x = min(max(crab.x, 0), max(bounds.width - crab.width, 0))
+                crab.x = min(max(crab.x, 0), max(walkWidth - crab.width, 0))
             }
         }
         if settings.labels != self.settings.labels {
@@ -210,7 +217,7 @@ final class PondView: NSView {
             } else {
                 let crab = Crab(agent: agent, critters: critters, px: scale, delay: Double(arrivals) * 0.18)
                 _ = crab.resize(pixelSize(crab))
-                crab.x = .random(in: 0...max(bounds.width - crab.width, 1))
+                crab.x = .random(in: 0...max(walkWidth - crab.width, 1))
                 crabs[agent.id] = crab
                 order.append(agent.id)
                 arrivals += 1
@@ -221,6 +228,26 @@ final class PondView: NSView {
             crab.stageTime = 0
         }
         if !crabs.isEmpty { start() }
+    }
+
+    /// Shows the update frog with this message, or takes it away for nil.
+    func show(_ notice: UpdateNotice?) {
+        guard let notice else {
+            frog?.layer.removeFromSuperlayer()
+            frog = nil
+            return
+        }
+        if let frog {
+            frog.notice = notice
+        } else {
+            let frog = UpdateFrog(notice: notice)
+            frog.layer.frame = bounds
+            frog.layer.opacity = 0
+            frogLayer.addSublayer(frog.layer)
+            self.frog = frog
+            for crab in crabs.values { crab.x = min(crab.x, max(walkWidth - crab.width, 0)) }
+        }
+        start()
     }
 
     private func pixelSize(_ crab: Crab) -> CGFloat {
@@ -235,7 +262,7 @@ final class PondView: NSView {
         if paused {
             timer?.invalidate()
             timer = nil
-        } else if !crabs.isEmpty || !particles.isEmpty {
+        } else if !crabs.isEmpty || !particles.isEmpty || frog != nil {
             start()
         }
     }
@@ -267,6 +294,7 @@ final class PondView: NSView {
         last = now
         let dropTime = settings.arrivals ? Motion.dropTotal : Motion.fade
         let digTime = settings.arrivals ? Motion.dig : Motion.fade
+        frog?.clock += dt
         var gone: [String] = []
         for (id, crab) in crabs {
             crab.clock += dt
@@ -274,7 +302,7 @@ final class PondView: NSView {
             crab.grow = max(0, crab.grow - dt)
             let centre = crab.x + crab.width / 2
             if crab.resize(pixelSize(crab)) {
-                crab.x = min(max(crab.x, 0), max(bounds.width - crab.width, 0))
+                crab.x = min(max(crab.x, 0), max(walkWidth - crab.width, 0))
                 if crab.stage == .walking {
                     crab.grow = Sizing.squash
                     puff(at: centre, count: 4, sand: false, size: crab.px)
@@ -327,7 +355,7 @@ final class PondView: NSView {
         render()
         let busy = !particles.isEmpty || !acts.isEmpty || crabs.values.contains(where: moving)
         let dozing = crabs.values.filter { $0.agent.state == .idle }.map(\.clock)
-        if let next = Pacing.delay(moving: busy, dozing: dozing, frame: frameTime) {
+        if let next = Pacing.delay(moving: busy, dozing: dozing, floating: frog != nil, frame: frameTime) {
             if next != delay || !(timer?.isValid ?? false) { schedule(next) }
         } else {
             timer?.invalidate()
@@ -336,7 +364,7 @@ final class PondView: NSView {
     }
 
     private func keepInside(_ crab: Crab) {
-        let room = max(bounds.width - crab.width, 0)
+        let room = max(walkWidth - crab.width, 0)
         if crab.x <= 0 { crab.x = 0; crab.dir = 1 }
         if crab.x >= room { crab.x = room; crab.dir = -1 }
     }
@@ -347,7 +375,7 @@ final class PondView: NSView {
             let broken = act.crabs.contains { $0.stage != .walking }
             for (i, crab) in act.crabs.enumerated() where !broken {
                 crab.x = act.starts[i] + act.beat(i).dx
-                crab.x = min(max(crab.x, 0), max(bounds.width - crab.width, 0))
+                crab.x = min(max(crab.x, 0), max(walkWidth - crab.width, 0))
             }
             if act.kind == .scuffle && Choreography.cloud.contains(act.t) && Double.random(in: 0...1) < dt * 14 {
                 burst(act)
@@ -438,7 +466,8 @@ final class PondView: NSView {
         super.viewDidChangeBackingProperties()
         effects.contentsScale = backingScale
         parts.values.forEach { $0.reset() }
-        if !crabs.isEmpty { render() }
+        frog?.reset()
+        if !crabs.isEmpty || frog != nil { render() }
     }
 
     private func snap(_ v: CGFloat) -> CGFloat {
@@ -473,6 +502,7 @@ final class PondView: NSView {
         }
         renderLabels(labelled)
         renderEffects()
+        frog?.render(width: bounds.width, ground: ground, px: scale, backing: backingScale)
     }
 
     private func makeParts(_ id: String) -> Parts {
@@ -779,7 +809,7 @@ final class PondView: NSView {
             return (key, text, box)
         }
         let spans = zip(sorted, labels).map { item, label in
-            (x: LabelLayout.boxX(centre: item.crab.x + item.crab.width / 2, width: label.size.width, stripWidth: bounds.width), width: label.size.width)
+            (x: LabelLayout.boxX(centre: item.crab.x + item.crab.width / 2, width: label.size.width, stripWidth: walkWidth), width: label.size.width)
         }
         let tallest = visible.map(\.crab.height).max() ?? 14 * scale
         let base = ground + tallest + (style == .bubble ? 12 : 8)

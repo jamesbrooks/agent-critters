@@ -47,6 +47,14 @@ agent-critters restart | stop | start
 agent-critters uninstall               # add --purge to delete your settings too
 ```
 
+### Updates
+
+When a newer release is out, a frog floating under a balloon turns up in the bottom-right corner of your main display, saying which build it is and to run `agent-critters update`. Other critters keep out of its corner, and it's gone once you've updated. To have the app install new releases itself, turn on `autoUpdate`:
+
+```sh
+agent-critters config autoUpdate true
+```
+
 ### Build from source
 
 Needs Xcode or the Command Line Tools (Swift 6).
@@ -267,7 +275,7 @@ defaults delete net.jamesbrooks.agent-critters labels        # put one back to i
 defaults delete net.jamesbrooks.agent-critters               # put them all back
 ```
 
-**Bad values.** A value of the wrong type, out of range or not in the list is ignored, and the default is used instead. Nothing is clamped: `scale 9` gives scale 3, not 5. For true/false settings, only `false`, `no` and `0` mean false, so anything else means true. Values are trimmed and not case sensitive.
+**Bad values.** A value of the wrong type, out of range or not in the list is ignored, and the default is used instead. Nothing is clamped: `scale 9` gives scale 3, not 5. For true/false settings, `true`, `yes` and `1` mean true and `false`, `no` and `0` mean false. Anything else uses the default. Values are trimmed and not case sensitive.
 
 **Types.** Write true/false settings with `-bool true` or `-bool false`. Numbers and words can be written plainly, as in `defaults write net.jamesbrooks.agent-critters scale 4`.
 
@@ -403,6 +411,13 @@ defaults delete net.jamesbrooks.agent-critters               # put them all back
 - `true`: new critters drop in and leaving ones dig into the ground. `false`: they fade in and out.
 - Example: `defaults write net.jamesbrooks.agent-critters arrivals -bool false`, or `agent-critters config arrivals false`.
 
+### autoUpdate
+
+- Type: true/false. Default: `false`.
+- `false`: when a newer release is out, the update frog shows the command to run. `true`: the app runs `agent-critters update` itself as soon as it sees a newer release, and the frog says it's updating until the new build starts. If an update fails, it doesn't retry that release until the app restarts, and the frog goes back to showing the command. The output goes to `~/Library/Logs/AgentCritters/update.log`.
+- Only installed releases check for updates. Builds from source never show the frog.
+- Example: `defaults write net.jamesbrooks.agent-critters autoUpdate -bool true`, or `agent-critters config autoUpdate true`.
+
 ## How it works
 
 Every `pollInterval` seconds the app looks for agents and merges them into one list:
@@ -411,7 +426,7 @@ Every `pollInterval` seconds the app looks for agents and merges them into one l
 - Codex sessions from running `codex` processes and its state database (`~/.codex/state_<n>.sqlite`, or under `$CODEX_HOME`), with context sizes from their rollouts.
 - Rex, if it's running. One `rex do` script lists each pane's program and process ID, title and status. A pane whose process ID matches a session found above adds its title, state and Rex session to that agent, so each agent shows once and keeps the same critter whether Rex is running or not. Panes running agy, Pi, OpenCode or another known agent CLI get their own critters.
 
-Nothing leaves your Mac unless you set `activity` to `model` or `auto`.
+Installed releases also ask GitHub's API for the latest release when they start and every 6 hours after that, to show the update frog. That request sends nothing about you or your agents. Apart from that check, nothing leaves your Mac unless you set `activity` to `model` or `auto`.
 
 ## Tests
 
@@ -430,7 +445,7 @@ If you built from source and never installed the command: `launchctl bootout gui
 
 ## Releasing
 
-Releases are cut from `main` by pushing a tag named `build-N`, where N is the next whole number after the latest `build-*` tag (build-1, build-2, and so on). GitHub Actions runs the tests, builds a universal app with `CFBundleVersion` N, and publishes a GitHub Release with `AgentCritters.zip` and its SHA-256. Users get it with `agent-critters update`.
+Releases are cut from `main` by pushing a tag named `build-N`, where N is the next whole number after the latest `build-*` tag (build-1, build-2, and so on). GitHub Actions runs the tests, builds a universal app with `CFBundleVersion` N, and publishes a GitHub Release with `AgentCritters.zip` and its SHA-256. Users get it with `agent-critters update`, or automatically with `autoUpdate` on. Running apps notice the new release within 6 hours and show the update frog.
 
 To tag the tip of `main` with the next number and push it:
 

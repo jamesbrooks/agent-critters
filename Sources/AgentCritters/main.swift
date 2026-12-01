@@ -9,9 +9,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var timer: Timer?
     private var asleep = false
     private var polling = false
+    private let watcher = UpdateWatcher()
+    private var waiting: Release?
+    private var tried: Release?
+    private var updatingSince: Date?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildWindows()
+        if let installed = Release.installed() {
+            watcher.found = { [weak self] latest in
+                guard let self else { return }
+                self.waiting = Release.waiting(latest: latest, installed: installed)
+                self.autoUpdate()
+                self.refresh()
+            }
+            watcher.start()
+        }
         NotificationCenter.default.addObserver(
             self, selector: #selector(screensChanged),
             name: NSApplication.didChangeScreenParametersNotification, object: nil
@@ -71,6 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings = fresh
         if fresh.layout != old.layout { buildWindows() }
         if fresh.pollInterval != old.pollInterval { schedule() }
+        if fresh.autoUpdate && !old.autoUpdate { autoUpdate() }
         guard !allPaused, !polling else { return }
         polling = true
         source.poll(settings: fresh) { [weak self] agents in
@@ -84,7 +98,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func refresh() {
         for (i, window) in windows.enumerated() {
             let mine = Strips.agents(agents, strip: i, of: windows.count, spread: settings.spread)
-            (window.contentView as? PondView)?.update(mine, settings: settings)
+            let pond = window.contentView as? PondView
+            pond?.update(mine, settings: settings)
+            pond?.show(i == 0 ? notice : nil)
+        }
+    }
+
+    /// What the update frog says, or nil when there's no newer release.
+    private var notice: UpdateNotice? {
+        guard let waiting else { return nil }
+        let updating = updatingSince.map { Date().timeIntervalSince($0) < 180 } ?? false
+        return UpdateNotice(release: waiting, updating: updating)
+    }
+
+    /// Installs the waiting release when autoUpdate is on, once per release so a failed update doesn't repeat.
+    private func autoUpdate() {
+        guard settings.autoUpdate, let waiting, tried != waiting else { return }
+        tried = waiting
+        updatingSince = Date()
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let started = Updater.start()
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if !started {
+                    NSLog("AgentCritters: couldn't start the update to \(waiting.tag)")
+                    self.updatingSince = nil
+                }
+                self.refresh()
+            }
         }
     }
 

@@ -76,6 +76,7 @@ Ask these in order, one at a time. Apply each answer straight away, then point o
 10. **Interactions?** All four (default: scuffle, wave, leapfrog, dance), a few of them, or `none`. GIFs: `docs/interactions-<kind>.gif`. Key: `interactions`, as a comma list.
 11. **How often?** Only ask if interactions are on. At most one every `20` seconds per display (default), or another number from 5 to 3600. GIF: `docs/interaction-interval.gif`. Key: `interactionInterval`.
 12. **Arrivals?** Drop in and dig out (default) or a plain fade. GIF: `docs/arrivals.gif`. Key: `arrivals`.
+13. **Update automatically?** No (default: a frog with a balloon appears in the corner when a new release is out, showing the command to run) or yes (the app installs new releases itself). Key: `autoUpdate`.
 
 ## 4. Wrap up
 

@@ -29,7 +29,7 @@ class Choreo {
   crab(i) { return this.st.crabs[i]; }
   dress(i, id, state, tokens) {
     const c = this.crab(i), crit = CRITTERS.find(k => k.id === id);
-    if (crit) { c.crit = crit; c.p = { ...c.p, critter: crit }; c.sz = spriteSize(crit); c.w = c.sz.w * c.px; c.h = c.sz.h * c.px; }
+    if (crit) { c.crit = crit; c.p = { ...c.p, critter: crit }; c.sz = spriteSize(crit); c.dot = dotSize(c.px, crit); c.w = c.sz.w * c.dot; c.h = c.sz.h * c.dot; }
     c.a = { ...c.a, ...(state ? { state } : {}), ...(tokens != null ? { tokens } : {}) };
   }
   go(c, to, dur) { c.cue = { from: c.x, to, t0: this.t, dur, pace: Math.abs(to - c.x) / dur, dir: Math.sign(to - c.x) || c.dir }; }

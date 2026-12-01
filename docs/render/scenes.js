@@ -1,4 +1,4 @@
-// Every GIF in the README is one scene here. The output file is docs/<scene name>.gif.
+// Each scene is one image. Scenes with outputs write docs/<scene>.<ext>; the rest render on request into docs/render/out/.
 const SCENES = {};
 const FULL = 880;
 const BAND = 30;
@@ -37,7 +37,7 @@ function once(rig, st, kind, from = 0) {
 
 // What it is
 SCENES.hero = {
-  fps: 15, seconds: 8, width: FULL, height: 230,
+  fps: 30, seconds: 8, width: FULL, height: 230, outputs: ["gif", "avif", "png"], still: 5.6,
   build(rig) {
     const agents = [
       agent(0, { x: 0.06, dir: 1 }),
@@ -293,6 +293,47 @@ SCENES.activity = {
       const st = rig.panel({ x: 0, y: BAND + i * (BAND + 170), w: FULL, h: 170, radius: 8, caption: `labels ${labels}`, note,
         opts: { critters: CRAB_IDS, labels, size: "context", agents, count: 3, seed: "activity" } });
       hold(st); apart(rig, st);
+    });
+  },
+};
+
+// Link preview for the site: 1200 x 630 at 2x
+SCENES.og = {
+  fps: 30, seconds: 2.4, width: 600, height: 315, outputs: ["png"],
+  build(rig) {
+    const agents = [agent(0, { x: 0.06, dir: -1 }), agent(1, { x: 0.36, dir: 1 }), agent(2, { x: 0.66 }), agent(3, { x: 0.95 })];
+    const st = rig.panel({ x: 0, y: 0, w: 600, h: 315, opts: { critters: CRAB_IDS, labels: "pill", size: "fixed", agents, count: 4, interactions: [], seed: "og" } });
+    hold(st); apart(rig, st);
+    rig.overlay(ctx => {
+      ctx.fillStyle = "#ece8f4"; ctx.font = "700 44px -apple-system, system-ui, sans-serif";
+      ctx.fillText("Agent Critters", 32, 72);
+      ctx.fillStyle = "#c9c2d6"; ctx.font = "400 19px -apple-system, system-ui, sans-serif";
+      ctx.fillText("A pixel critter on your Mac's desktop", 34, 106);
+      ctx.fillText("for every coding agent you have running.", 34, 132);
+    });
+  },
+};
+
+// A few critters standing about, for the README
+const LINEUP = ["classic", "octopus", "frog", "owl", "ghost", "robot", "toast"];
+SCENES.lineup = {
+  fps: 30, seconds: 0.1, width: FULL, height: 132, outputs: ["png"],
+  build(rig) {
+    const n = LINEUP.length, gap = 8, w = (FULL - gap * (n - 1)) / n, h = 86;
+    LINEUP.forEach((id, i) => {
+      const c = CRITTERS.find(x => x.id === id);
+      if (!c) return;
+      const x = i * (w + gap);
+      const st = rig.panel({ x, y: 0, w, h, radius: 10, opts: { critters: [id], labels: "none", count: 1, scale: 4, seed: "lineup" + id,
+        agents: [{ title: c.name, agent: "Claude", folder: id, session: "demo", state: "working", x: 0.5, dir: i % 2 ? -1 : 1 }] } });
+      hold(st);
+      rig.overlay(ctx => {
+        ctx.textAlign = "center";
+        ctx.font = "600 12.5px -apple-system, system-ui, sans-serif"; ctx.fillStyle = "#ece8f4";
+        ctx.fillText(c.name, x + w / 2, h + 20);
+        ctx.font = "400 11px ui-monospace, Menlo, monospace"; ctx.fillStyle = "#f2a65a";
+        ctx.fillText(id, x + w / 2, h + 37);
+      });
     });
   },
 };

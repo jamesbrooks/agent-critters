@@ -1,31 +1,39 @@
 # Render rig
 
-This folder draws the GIFs in `docs/`. It runs the same JavaScript engine as the studio page in headless Chrome, with seeded randomness and a fixed time step, so the same code gives the same GIFs every time.
+This folder draws the images in `docs/`: the README banner, the critter lineup and the site's link preview. It runs the same JavaScript engine as the site in headless Chrome, with seeded randomness and a fixed time step, so the same code gives the same images every time.
 
-## Make the GIFs
+## Make the images
 
 From the repo root:
 
 ```sh
-docs/render/render.sh                 # every scene
-docs/render/render.sh hero labels-pill  # just these
+docs/render/render.sh              # every scene that has outputs
+docs/render/render.sh hero og      # just these
 ```
 
-Each scene becomes `docs/<scene>.gif`. The script prints each file's size. Set `VERBOSE=1` to also see when each interaction started, `JOBS=n` to change how many scenes render at once (default 4), and `CHROME=/path/to/chrome` if Chrome isn't in `/Applications`.
+A scene's `outputs` say which files it writes into `docs/`:
 
-You need Google Chrome and `ffmpeg` (`brew install ffmpeg`). Nothing else is installed. Each Chrome run uses its own throwaway profile in a temp folder, which is deleted afterwards.
+- `gif`: `docs/<scene>.gif`, at 1x and at most 15 fps, for browsers without AVIF.
+- `avif`: `docs/<scene>.avif`, at 2x and the scene's full frame rate (30 fps for the hero).
+- `png`: `docs/<scene>.png`, one frame at 2x, picked by the scene's `still` time (the last frame if it has none).
+
+Scenes with no `outputs` are older demos of single settings. They only render when you name them, or all at once with `ALL=1`, and they go to `docs/render/out/<scene>.gif`, which git ignores.
+
+The script prints each file's size. Set `VERBOSE=1` to also see when each interaction started, `JOBS=n` to change how many scenes render at once (default 4), and `CHROME=/path/to/chrome` if Chrome isn't in `/Applications`.
+
+You need Google Chrome, `ffmpeg` (`brew install ffmpeg`) and, for AVIF, `avifenc` (`brew install libavif`). Each Chrome run uses its own throwaway profile in a temp folder, which is deleted afterwards.
 
 ## What's here
 
-- `engine.js` is the critter engine from the studio page: sprites, sizes, walking, drops and digs, interactions and the six label styles. The studio page (`docs/studio.html`) loads this same file, so a change here shows up in both.
-- `scenes.js` describes each GIF: its size, length, frame rate, which critters and agents it uses, and anything scripted, like a drop-in at 0.5 seconds. Add a scene here to add a GIF.
+- `engine.js` is the critter engine the site and the playground draw with: sprites, sizes, walking, drops and digs, interactions and the six label styles. `docs/index.html` and `docs/studio.html` load this same file, so a change here shows up everywhere.
+- `scenes.js` describes each image: its size, length, frame rate, outputs, which critters and agents it uses, and anything scripted, like a drop-in at 0.5 seconds. Add a scene here to add an image.
 - `rig.js` runs one scene: it steps the engine, draws each frame at 2x and writes the frames out as PNG data URLs.
 - `render.html` loads the critters, then the three scripts above.
-- `render.sh` opens `render.html?scene=<name>` in headless Chrome with `--dump-dom`, decodes the frames, and turns them into a looping GIF with `ffmpeg`. Frames are scaled down to 1x with area averaging, and `palettegen` and `paletteuse` keep the file small.
+- `render.sh` opens `render.html?scene=<name>` in headless Chrome with `--dump-dom`, decodes the frames, and writes the scene's outputs with `ffmpeg` and `avifenc`.
 
 ## Critters
 
-`render.html` and `docs/studio.html` both load `Sources/AgentCritters/Resources/critters.json` when they run, so a new critter shows up in the docs as soon as you render them again. The critter grid (`critters.gif`) lays out every critter in the file, five to a row. If the count changes, check its height in `scenes.js`.
+`render.html`, `docs/index.html` and `docs/studio.html` all load `Sources/AgentCritters/Resources/critters.json` when they run (the deployed site gets a copy), so a new critter shows up on the site straight away and in the images as soon as you render them again. The lineup (`lineup.png`) shows a fixed list of critters, set in `scenes.js`.
 
 ## Previewing a scene
 
@@ -35,13 +43,13 @@ Open a scene in a normal browser to watch it play:
 docs/render/render.html?scene=hero&preview=1
 ```
 
-## Opening the studio
+## Opening the site and playground
 
-`docs/studio.html` is a playground for trying settings, with copyable `defaults write` lines. Browsers don't let a `file://` page read other files, so serve the repo folder and open it over HTTP:
+`docs/index.html` is the site and `docs/studio.html` is the playground, with copyable `defaults write` lines. Browsers don't let a `file://` page read other files, so serve the repo folder and open them over HTTP:
 
 ```sh
 python3 -m http.server 8000      # from the repo root
-open http://localhost:8000/docs/studio.html
+open http://localhost:8000/docs/index.html
 ```
 
 The same goes for previewing a scene: use `http://localhost:8000/docs/render/render.html?scene=hero&preview=1`. `render.sh` doesn't need a server, because it starts Chrome with `--allow-file-access-from-files`.
@@ -52,5 +60,6 @@ The engine copies the app's rules by hand, so change it when the app changes. Th
 
 - `pixelSize` and `pace` match `Sizing.swift` and `Pace.swift`.
 - Labels follow drops and digs but not hops, as in `PondView.swift`.
-- Label styles, the badge, token counts and the activity line match `Labels.swift`.
+- Label styles, the badge, token counts and the activity line match `Labels.swift`. `labelFocus` isn't in the engine yet.
+- How each state moves (including the error shake) matches `PondView.swift`.
 - Interaction timings match `Interactions.swift`.

@@ -290,6 +290,7 @@ class Stage {
     if (c.grow) { const k = c.grow / 0.25; r.sy = 1 - 0.18 * k; r.sx = 1 + 0.12 * k; }
     if (c.a.state === "working" && c.mode === "walk") { r.lift = r.walk ? c.px : 0; r.raised = Math.floor(t / 0.5) % 2 === 0; }
     if (c.a.state === "blocked") { r.lift = Math.abs(Math.sin(t * 5)) * 10 * s; r.raised = Math.floor(t / 0.25) % 2 === 0; }
+    if (c.a.state === "error") { r.dx = Math.sin(t * 40) * 1.5; r.raised = true; }
     if (c.mode === "drop") {
       const T = c.t, h0 = c.h * 2.5;
       r.walk = 0; r.raised = true; r.label = 0;

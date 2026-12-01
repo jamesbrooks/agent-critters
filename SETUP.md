@@ -10,10 +10,10 @@ Agent Critters is a macOS app that puts a pixel critter on the bottom of the des
 - Ask one question at a time. Offer the default first and mark it as the default.
 - If you have a tool for asking questions with options, use it (in Claude Code that's `AskUserQuestion`). Otherwise ask in plain text with a short numbered list.
 - Apply each choice as soon as it's made, then tell the user what to look for on their desktop. Changes show within about 2 seconds, with no restart.
-- Link the README GIF for each setting so they can see it, using the README at `https://github.com/jamesbrooks/agent-critters#settings-shown` or the local `docs/<name>.gif` file.
+- Link the live demo for each setting so they can see it before choosing. Each one has its own section on the site, at `https://jamesbrooks.github.io/agent-critters/#<key>` (for example `https://jamesbrooks.github.io/agent-critters/#labels`). The demos are listed with each question below.
 - Never run anything destructive: no `rm -rf`, no `defaults delete` of the whole domain, nothing under `sudo`, and don't touch files outside the clone, `~/Library/LaunchAgents` and the app's settings. Ask before anything that installs software or starts the app at login.
 - If a command fails, stop. Show the user the error in a sentence and ask how they want to go on. Don't try workarounds on your own.
-- Settings live in `net.jamesbrooks.agent-critters`. The README's "Settings reference" section has every key, its values and its default. Read it if you're unsure about anything.
+- Settings live in `net.jamesbrooks.agent-critters`. The settings reference has every key, its values and its default: read `docs/SETTINGS.md` in a clone, or `https://raw.githubusercontent.com/jamesbrooks/agent-critters/main/docs/SETTINGS.md`. Read it if you're unsure about anything.
 
 ### How to apply a setting
 
@@ -54,7 +54,7 @@ Check each one, and say what you found in a single short line.
 
    It needs no sudo and asks no questions. It installs to `~/Applications/AgentCritters.app`, adds a LaunchAgent so it starts at login, starts it, and puts the `agent-critters` command in `~/.local/bin`. It removes the macOS quarantine flag and says so; that's expected, because the app isn't notarized. A non-zero exit means it failed: show the user the message and stop.
 
-   If the user would rather build from source, follow "Build from source" in the README instead. That needs Swift 6 (`swift --version`; if it's missing, ask before running `xcode-select --install`).
+   If the user would rather build from source, follow "Build from source" in `docs/DEVELOPING.md` instead. That needs Swift 6 (`swift --version`; if it's missing, ask before running `xcode-select --install`).
 
 3. **PATH.** If the installer said `~/.local/bin` isn't on PATH, ask the user before adding the line it printed to their shell profile. Until then, use the full path `~/.local/bin/agent-critters`.
 
@@ -64,18 +64,18 @@ Check each one, and say what you found in a single short line.
 
 Ask these in order, one at a time. Apply each answer straight away, then point out what changed. If the user says "defaults are fine" at any point, skip to the summary.
 
-1. **Which displays?** `main` (default), `portrait` (the first portrait display, or the main one if there isn't one), or `all`. If they pick `all` and have more than one display, also ask about `spread`: `mirror` (default, every critter on each screen) or `split` (each critter lives on one screen). GIF: `docs/displays.gif`.
-2. **Which critters?** `crabs` (default), `all`, a group (`sea`, `land`, `sky`, `fantasy`, `bot`, `snack`), or a mix of groups and ids such as `crabs,frog,owl`. GIF: `docs/critters.gif` shows all 25 with their ids, and `docs/critters-setting.gif` shows the setting. Key: `critters`.
-3. **Label style?** `pill` (default), `minimal`, `bubble`, `sign`, `tag` or `none`. GIFs: `docs/labels-<style>.gif`. Key: `labels`.
-4. **Token counts on labels?** Yes (default) or no. This adds the agent's context size, such as `142k`, to the label's detail line. GIF: `docs/label-tokens.gif`. Key: `labelTokens`.
-5. **Activity line?** No (default, `off`) or yes (`rules`). It adds a few words on what each agent is doing now, like "Running swift test". GIF: `docs/activity.gif`. Key: `activity`.
+1. **Which displays?** `main` (default), `portrait` (the first portrait display, or the main one if there isn't one), or `all`. If they pick `all` and have more than one display, also ask about `spread`: `mirror` (default, every critter on each screen) or `split` (each critter lives on one screen). Demo: `https://jamesbrooks.github.io/agent-critters/#displays`.
+2. **Which critters?** `crabs` (default), `all`, a group (`sea`, `land`, `sky`, `fantasy`, `bot`, `snack`), or a mix of groups and ids such as `crabs,frog,owl`. Demo: `https://jamesbrooks.github.io/agent-critters/#critters` shows every critter with its id, and `https://jamesbrooks.github.io/agent-critters/#critters-setting` shows the groups. Key: `critters`.
+3. **Label style?** `pill` (default), `minimal`, `bubble`, `sign`, `tag` or `none`. Demo: `https://jamesbrooks.github.io/agent-critters/#labels`. Key: `labels`.
+4. **Token counts on labels?** Yes (default) or no. This adds the agent's context size, such as `142k`, to the label's detail line. Demo: `https://jamesbrooks.github.io/agent-critters/#labelTokens`. Key: `labelTokens`.
+5. **Activity line?** No (default, `off`) or yes (`rules`). It adds a few words on what each agent is doing now, like "Running swift test". Demo: `https://jamesbrooks.github.io/agent-critters/#activity`. Key: `activity`.
 6. **Allow model summaries?** Only ask if they kept the activity line. No (default, `rules`) or yes (`model`, or `auto`). In one line, explain the trade-off: model summaries can read better, but they send a short excerpt (about 1 KB) of each agent's recent activity to that agent's own provider (Claude or OpenAI), while `rules` keeps everything on the Mac. If they say yes, you can mention `activityModel` (`same` by default, or `claude` or `codex`).
-7. **Size?** `context` (default: grows with the agent's context, double size at 200k tokens), `random` (a fixed size per agent) or `fixed` (all the same). GIFs: `docs/size-context.gif`, `docs/size-random.gif`, `docs/size-fixed.gif`. Key: `size`.
-8. **How big are the pixels?** `3` (default), or anything from `2` to `5`. GIF: `docs/scale.gif`. Key: `scale`.
-9. **Walking pace?** `1` (default), slower like `0.5`, or faster like `2` (from 0.25 to 4). Then ask whether bigger critters should walk slower (default, `sizeSpeed true`) or all at the same pace (`false`). GIFs: `docs/speed.gif`, `docs/size-speed.gif`. Keys: `speed`, `sizeSpeed`.
-10. **Interactions?** All four (default: scuffle, wave, leapfrog, dance), a few of them, or `none`. GIFs: `docs/interactions-<kind>.gif`. Key: `interactions`, as a comma list.
-11. **How often?** Only ask if interactions are on. At most one every `20` seconds per display (default), or another number from 5 to 3600. GIF: `docs/interaction-interval.gif`. Key: `interactionInterval`.
-12. **Arrivals?** Drop in and dig out (default) or a plain fade. GIF: `docs/arrivals.gif`. Key: `arrivals`.
+7. **Size?** `context` (default: grows with the agent's context, double size at 200k tokens), `random` (a fixed size per agent) or `fixed` (all the same). Demo: `https://jamesbrooks.github.io/agent-critters/#size`. Key: `size`.
+8. **How big are the pixels?** `3` (default), or anything from `2` to `5`. Demo: `https://jamesbrooks.github.io/agent-critters/#scale`. Key: `scale`.
+9. **Walking pace?** `1` (default), slower like `0.5`, or faster like `2` (from 0.25 to 4). Then ask whether bigger critters should walk slower (default, `sizeSpeed true`) or all at the same pace (`false`). Demos: `https://jamesbrooks.github.io/agent-critters/#speed`, `https://jamesbrooks.github.io/agent-critters/#sizeSpeed`. Keys: `speed`, `sizeSpeed`.
+10. **Interactions?** All four (default: scuffle, wave, leapfrog, dance), a few of them, or `none`. Demo: `https://jamesbrooks.github.io/agent-critters/#interactions`. Key: `interactions`, as a comma list.
+11. **How often?** Only ask if interactions are on. At most one every `20` seconds per display (default), or another number from 5 to 3600. Demo: `https://jamesbrooks.github.io/agent-critters/#interactionInterval`. Key: `interactionInterval`.
+12. **Arrivals?** Drop in and dig out (default) or a plain fade. Demo: `https://jamesbrooks.github.io/agent-critters/#arrivals`. Key: `arrivals`.
 13. **Update automatically?** No (default: a frog with a balloon appears in the corner when a new release is out, showing the command to run) or yes (the app installs new releases itself). Key: `autoUpdate`.
 
 ## 4. Wrap up
@@ -85,6 +85,6 @@ Show the settings they changed as one short list, with the command for each. Get
 - To change a setting later: `agent-critters config <key> <value>` (or `defaults write net.jamesbrooks.agent-critters <key> <value>`).
 - To reset one: `agent-critters config --reset <key>` (or `defaults delete net.jamesbrooks.agent-critters <key>`). To reset them all: `agent-critters config --reset`.
 - To get the latest version: `agent-critters update`. If the command isn't installed, run `git pull` and `scripts/build-app.sh` in the clone, then `launchctl kickstart -k gui/$(id -u)/net.jamesbrooks.agent-critters`.
-- The full list of settings is in the README's "Settings reference".
+- Every setting, with live demos: `https://jamesbrooks.github.io/agent-critters/`. The full reference: `docs/SETTINGS.md`.
 
 End with a short, cheerful goodbye from you and your critter.

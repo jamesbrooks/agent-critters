@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Critters: a pixel critter for every coding agent on your Mac</title>
+<meta name="description" content="A macOS app that gives each coding agent you're running a little pixel critter on your desktop. It marches while the agent works, hops when it needs you and naps when it's idle.">
+<link rel="canonical" href="https://jamesbrooks.github.io/agent-critters/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jamesbrooks.github.io/agent-critters/">
+<meta property="og:title" content="Agent Critters">
+<meta property="og:description" content="A pixel critter on your Mac's desktop for every coding agent you have running.">
+<meta property="og:image" content="https://jamesbrooks.github.io/agent-critters/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Agent Critters: four pixel crabs with labels walking along a dark desktop">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦀</text></svg>">
+<style>
+  :root {
+    --bg: #faf7f2; --panel: #ffffff; --line: #e7e0d6; --fg: #1d1a22; --muted: #6a6374; --accent: #c2561a; --accent-ink: #fff; --code: #f2ede5; --shadow: 0 1px 2px rgba(40, 20, 10, .06), 0 8px 24px rgba(40, 20, 10, .06);
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; --body: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #12101a; --panel: #1b1825; --line: #2f2a3d; --fg: #ece8f4; --muted: #9d97ad; --accent: #f2a65a; --accent-ink: #1a1206; --code: #231f30; --shadow: none; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 68px; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); text-underline-offset: 2px; }
+  code { font: 0.9em var(--mono); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
+
+  .top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .top .wrap { display: flex; gap: 18px; align-items: center; height: 54px; }
+  .brand { font-weight: 700; color: var(--fg); text-decoration: none; margin-right: auto; white-space: nowrap; }
+  .links { display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; }
+  .links a { color: var(--fg); text-decoration: none; font-size: 0.92rem; white-space: nowrap; }
+  .links a:hover { color: var(--accent); }
+  .motion { flex: none; font: 500 0.8rem var(--body); color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+  @media (max-width: 720px) { .links { display: none; } }
+
+  header.hero { padding: 56px 0 18px; display: grid; gap: 16px; }
+  h1 { font-size: clamp(2.1rem, 5.4vw, 3.6rem); line-height: 1.05; margin: 0; letter-spacing: -0.025em; text-wrap: balance; }
+  h2 { font-size: clamp(1.5rem, 3vw, 1.9rem); line-height: 1.2; margin: 0; letter-spacing: -0.015em; }
+  h3 { font-size: 1.06rem; margin: 0; }
+  p { margin: 0; }
+  .lede { color: var(--muted); font-size: 1.2rem; text-wrap: pretty; }
+  .muted { color: var(--muted); }
+  section { padding: 72px 0 0; display: grid; gap: 18px; }
+  section > .head { display: grid; gap: 8px; max-width: 68ch; }
+  .group-title { margin-top: 18px; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 600; }
+
+  canvas.strip { display: block; width: 100%; height: 190px; background: #2a0f22; }
+  canvas.strip.tall { height: 240px; }
+  canvas.strip.small { height: 120px; }
+  .stage { border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); }
+  .stage canvas { height: 270px; }
+  .stage-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); min-width: 0; }
+  .panel-head { padding: 16px 18px 14px; display: grid; gap: 4px; }
+  .panel-head h3 code { font-size: 1rem; color: var(--accent); }
+  .panel-head p { color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
+  .panel-foot { padding: 12px 18px 16px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); }
+  .panel-foot > * { min-width: 0; }
+  .note { font-size: 0.82rem; color: var(--muted); padding: 0 18px 12px; }
+
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button, .btn { font: 500 0.88rem var(--body); color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 5px 13px; cursor: pointer; }
+  .seg button:hover, .btn:hover { border-color: var(--accent); }
+  .seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .seg button[disabled] { opacity: 0.4; cursor: not-allowed; }
+  .seg .def { font-size: 0.7rem; opacity: 0.75; margin-left: 5px; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+  .cmd { display: flex; align-items: center; gap: 8px; background: var(--code); border-radius: 10px; padding: 7px 7px 7px 13px; min-width: 0; max-width: 100%; }
+  .cmd code { overflow-x: auto; white-space: nowrap; scrollbar-width: none; font-size: 0.85rem; }
+  .cmd code::-webkit-scrollbar { display: none; }
+  .cmd.big { align-items: flex-start; gap: 14px; padding: 14px 14px 14px 18px; border: 1px solid var(--line); border-radius: 12px; }
+  .cmd.big code { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.88rem; line-height: 1.7; flex: 1; }
+  .cmd.big .line { display: block; }
+  .cmd.big button { padding: 5px 14px; font-size: 0.85rem; }
+  .cmd button { flex: none; font: 500 0.78rem var(--body); border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 7px; padding: 3px 10px; cursor: pointer; }
+  pre.block { margin: 0; background: var(--code); border-radius: 12px; padding: 14px 16px; overflow-x: auto; font: 0.85rem/1.7 var(--mono); }
+  pre.block .c { color: var(--muted); }
+
+  .install { display: grid; gap: 12px; margin-top: 36px; }
+  .install .muted { max-width: 75ch; }
+  .install .label { font-weight: 650; font-size: 1.1rem; }
+
+  .states { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+  .state .txt { padding: 12px 14px 14px; display: grid; gap: 2px; }
+  .state .txt p { font-size: 0.9rem; color: var(--muted); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; }
+  .card .meta { padding: 10px 12px 12px; display: grid; gap: 2px; }
+  .card .row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .card code { color: var(--accent); font-size: 0.82rem; }
+  .card .note-line { font-size: 0.82rem; color: var(--muted); }
+  .tag { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); white-space: nowrap; }
+
+  .settings { display: grid; gap: 18px; }
+  .toc { display: flex; flex-wrap: wrap; gap: 6px; }
+  .toc a { font: 0.84rem var(--mono); text-decoration: none; color: var(--fg); background: var(--code); border-radius: 7px; padding: 3px 9px; }
+  .toc a:hover { color: var(--accent); }
+  .screens { display: grid; grid-template-columns: 2.3fr 1fr; gap: 12px; padding: 0 18px 4px; align-items: end; }
+  .screen { display: grid; gap: 6px; }
+  .screen .bezel { border: 6px solid #2b2733; border-radius: 10px; overflow: hidden; background: #2a0f22; }
+  .screen.portrait .bezel canvas { height: 230px; }
+  .screen.landscape .bezel canvas { height: 170px; }
+  .screen span { font-size: 0.8rem; color: var(--muted); text-align: center; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
+  th, td { text-align: left; padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); border-top: 0; }
+  td code { white-space: nowrap; }
+  .table-wrap { overflow-x: auto; }
+
+  .cta { display: grid; gap: 12px; padding: 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+  footer { padding: 72px 0 80px; color: var(--muted); font-size: 0.9rem; display: grid; gap: 6px; }
+  noscript p { padding: 16px; border: 1px dashed var(--line); border-radius: 12px; }
+  @media (max-width: 640px) {
+    canvas.strip { height: 170px; } .stage canvas { height: 230px; }
+    .screens { grid-template-columns: 1.6fr 1fr; padding: 0 12px 4px; }
+  }
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <a class="brand" href="#">🦀 Agent Critters</a>
+  <nav class="links" aria-label="Sections">
+    <a href="#install">Install</a><a href="#states">States</a><a href="#critters">Critters</a><a href="#settings">Settings</a><a href="studio.html">Playground</a><a href="https://github.com/jamesbrooks/agent-critters">GitHub</a>
+  </nav>
+  <button class="motion" id="motion" type="button" aria-pressed="false">Pause critters</button>
+</div></div>
+
+<main class="wrap">
+  <header class="hero">
+    <h1>Little pixel critters for your coding agents</h1>
+    <p class="lede">Agent Critters is a macOS app that gives every coding agent you're running its own critter. They live along the bottom of your desktop, behind your windows, and act out what their agent is up to: marching while it works, hopping when it needs you, snoring when it's been left alone.</p>
+  </header>
+
+  <div class="stage"><canvas class="strip" id="hero" role="img" aria-label="Five crabs with labels walk along a dark desktop. Now and then two meet and scuffle, wave or leapfrog."></canvas></div>
+  <div class="stage-actions">
+    <button class="btn" id="hero-drop" type="button">Drop them in again</button>
+    <button class="btn" id="hero-meet" type="button">Make two of them meet</button>
+  </div>
+  <noscript><p>The critters on this page are drawn live with JavaScript. Turn it on to see them walk, or watch them on the <a href="https://github.com/jamesbrooks/agent-critters">GitHub page</a>.</p></noscript>
+
+  <div class="install" id="install">
+    <p class="label">Set it up with one paste</p>
+    <p class="muted">Paste this into Claude Code or Codex. Your agent installs the app, then helps you pick critters and labels one question at a time while you watch your desktop change. You'll get a critter of your own straight away: the agent doing the setup.</p>
+    <div class="cmd big"><code>Set up Agent Critters for me by following <span class="line">https://raw.githubusercontent.com/jamesbrooks/agent-critters/main/SETUP.md</span></code><button type="button" data-copy>Copy</button></div>
+    <p class="label" style="margin-top:14px">Or run the installer yourself</p>
+    <div class="cmd big"><code>curl -fsSL https://raw.githubusercontent.com/jamesbrooks/agent-critters/main/scripts/install.sh | bash</code><button type="button" data-copy>Copy</button></div>
+    <p class="muted">Needs macOS 14 or later. Works with Claude Code and Codex out of the box. <a href="#more">More install options</a></p>
+  </div>
+
+  <section id="states" aria-labelledby="states-h">
+    <div class="head">
+      <h2 id="states-h">What they're telling you</h2>
+      <p class="muted">You can tell what an agent's doing from across the room. The label says which agent it is, and the way the critter moves says how it's going.</p>
+    </div>
+    <div class="states" id="state-cards"></div>
+  </section>
+
+  <section id="critters" aria-labelledby="critters-h">
+    <div class="head">
+      <h2 id="critters-h">Meet the critters</h2>
+      <p class="muted" id="critter-count">Each agent gets one, picked from its ID, so the same agent keeps the same critter, hat and colour after a restart. Crabs are the default.</p>
+    </div>
+    <div class="seg" id="critter-filter" role="group" aria-label="Show a group of critters"></div>
+    <div class="grid" id="critter-grid"></div>
+  </section>
+
+  <section id="settings" aria-labelledby="settings-h">
+    <div class="head">
+      <h2 id="settings-h">Make them yours</h2>
+      <p class="muted">Every setting is one command, and your desktop picks it up in a couple of seconds with no restart. Click through the options below to try them here first. Each strip runs the same rules as the app.</p>
+    </div>
+    <nav class="toc" id="toc" aria-label="Settings"></nav>
+    <div class="settings" id="setting-panels"></div>
+
+    <h3 class="group-title" id="rest">Everything else</h3>
+    <div class="panel"><div class="table-wrap"><table>
+      <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr id="labelFocus"><td><code>labelFocus</code></td><td><code>title</code></td><td>Set it to <code>activity</code> to put what the agent is doing in bold on top, with the title smaller underneath.</td></tr>
+        <tr id="activityModel"><td><code>activityModel</code></td><td><code>same</code></td><td>Which provider writes model summaries for the activity line: each agent's own (<code>same</code>), <code>claude</code> or <code>codex</code>.</td></tr>
+        <tr id="activityInterval"><td><code>activityInterval</code></td><td><code>300</code></td><td>The most often, in seconds, that one agent gets a fresh model summary. 60 to 3600.</td></tr>
+        <tr id="activityWords"><td><code>activityWords</code></td><td><code>5</code></td><td>The most words in an activity line. 2 to 8.</td></tr>
+        <tr id="sizeTokens"><td><code>sizeTokens</code></td><td><code>200000</code></td><td>The context size where a critter hits double size with <code>size context</code>.</td></tr>
+        <tr id="pollInterval"><td><code>pollInterval</code></td><td><code>2</code></td><td>How often, in seconds, the app looks for agents and re-reads settings. 1 to 30.</td></tr>
+        <tr id="autoUpdate"><td><code>autoUpdate</code></td><td><code>false</code></td><td>When a new release is out, a frog under a balloon floats into the corner to tell you. Set this to <code>true</code> and the app installs the update itself.</td></tr>
+        <tr id="fps"><td><code>fps</code></td><td><code>30</code></td><td>Frames per second while something moves. 60 is a touch smoother. The app stops drawing when nothing moves.</td></tr>
+      </tbody>
+    </table></div></div>
+    <p class="muted">Every key, value and default, written for people and agents alike: <a href="https://github.com/jamesbrooks/agent-critters/blob/main/docs/SETTINGS.md">the settings reference</a>.</p>
+
+    <div class="cta">
+      <h3>Want to mix everything at once?</h3>
+      <p class="muted">The playground puts every setting on one strip. Build the desktop you want and it hands you the commands to get it.</p>
+      <p><a class="btn primary" href="studio.html" style="text-decoration:none;display:inline-block">Open the playground</a></p>
+    </div>
+  </section>
+
+  <section id="more" aria-labelledby="more-h">
+    <div class="head">
+      <h2 id="more-h">Install, update and the rest</h2>
+    </div>
+    <div class="two">
+      <div class="panel" style="padding:18px;display:grid;gap:12px;align-content:start">
+        <h3>The <code>agent-critters</code> command</h3>
+        <p class="muted">The installer puts the app in <code>~/Applications</code>, starts it now and at every login, and adds this command to <code>~/.local/bin</code>.</p>
+<pre class="block">agent-critters update          <span class="c"># latest release</span>
+agent-critters config          <span class="c"># list settings</span>
+agent-critters config labels sign
+agent-critters config --reset  <span class="c"># all defaults</span>
+agent-critters status          <span class="c"># running?</span>
+agent-critters uninstall       <span class="c"># add --purge</span></pre>
+      </div>
+      <div class="panel" style="padding:18px;display:grid;gap:12px;align-content:start">
+        <h3>Good to know</h3>
+        <p class="muted">Your critters see Claude Code and Codex sessions on their own. With Rex installed, labels pick up pane titles, and agents like Pi, OpenCode and agy get critters too.</p>
+        <p class="muted">Apart from a quick check with GitHub for new releases, nothing leaves your Mac. The one exception is opt-in: the activity line's <code>model</code> and <code>auto</code> modes send a short excerpt to the agent's own provider for a summary. <a href="https://github.com/jamesbrooks/agent-critters/blob/main/docs/HOW-IT-WORKS.md">How it works</a></p>
+        <p class="muted">The app isn't notarized yet, so the installer clears macOS's quarantine flag on it and tells you so. Prefer to build it yourself? <a href="https://github.com/jamesbrooks/agent-critters/blob/main/docs/DEVELOPING.md">Build from source</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Agent Critters is open source. <a href="https://github.com/jamesbrooks/agent-critters">Code, issues and releases on GitHub</a>.</p>
+  <p>The critters on this page are drawn by the same rules as the app, from the app's own <code>critters.json</code>.</p>
+</footer>
+
+<script>
+// The deployed site ships critters.json beside this page; a local server from the repo root falls back to the app's copy.
+(async function () {
+  let data;
+  for (const url of ["critters.json", "../Sources/AgentCritters/Resources/critters.json"]) {
+    try { const r = await fetch(url); if (r.ok) { data = await r.json(); break; } } catch (e) {}
+  }
+  if (!data) { document.getElementById("hero").replaceWith(Object.assign(document.createElement("p"), { className: "muted", textContent: "The critters couldn't load. Serve the repo folder over HTTP to see them locally." })); return; }
+  window.CRITTERS_DATA = data;
+  const s = document.createElement("script"); s.src = "render/engine.js"; s.onload = start; document.head.appendChild(s);
+})();
+
+function start() {
+  const $ = id => document.getElementById(id);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  let paused = reduce.matches;
+  const stages = new Set(), visible = new Set();
+  const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? visible.add(e.target.stage) : visible.delete(e.target.stage)), { rootMargin: "120px" });
+  const CRAB_IDS = CRITTERS.filter(c => c.group === "crab").map(c => c.id);
+  const ACT = { "Fix login redirect": "Fixing flaky login tests", "Release notes draft": "Wrote the release notes", "Flaky test hunt": "Needs OK: Run deploy",
+    "Docker cleanup": "Pruning old images", "Schema migration": "Running swift test", "Bump dependencies": "Updating package versions", "Write onboarding guide": "Drafting the setup page", "Profile slow query": "Reading query plans" };
+  const AG = AGENTS.map(a => ({ ...a, activity: ACT[a.title] }));
+  const narrow = () => innerWidth < 600;
+
+  function strip(canvas, opts, extra = {}) {
+    if (opts.agents) opts = { ...opts, agents: opts.agents.map(x => ({ ...x })) };
+    const st = new Stage(canvas, opts);
+    Object.assign(st, { timeScale: 1 }, extra);
+    canvas.stage = st; stages.add(st); io.observe(canvas);
+    st.draw();
+    return st;
+  }
+
+  // Hero
+  const hero = strip($("hero"), { critters: CRAB_IDS, labels: "pill", size: "context", count: narrow() ? 3 : 5, interactions: ["scuffle", "wave", "leapfrog", "dance"], interval: 7, seed: "hero", agents: AG, activity: "off" });
+  $("hero-drop").onclick = () => hero.dropAll();
+  $("hero-meet").onclick = () => hero.poke();
+
+  // States
+  const STATES = [
+    ["working", "Working", "Marches along, waving its claws."],
+    ["done", "Done", "Strolls about with a ✓. Might bust out a little dance."],
+    ["blocked", "Waiting on you", "Hops on the spot with a ? for a question, or ! when it wants permission."],
+    ["idle", "Idle", "Fades a little and dozes off. zzz."],
+    ["error", "Error", "Stands still and shakes, with a ✗ on its label."],
+  ];
+  for (const [state, name, text] of STATES) {
+    const el = document.createElement("article"); el.className = "panel state";
+    el.innerHTML = `<canvas class="strip small" role="img" aria-label="A crab that is ${name.toLowerCase()}: ${text}"></canvas><div class="txt"><h3>${name}</h3><p>${text}</p></div>`;
+    $("state-cards").appendChild(el);
+    strip(el.querySelector("canvas"), { critters: ["classic"], labels: "minimal", count: 1, scale: 3, seed: "state-" + state,
+      agents: [{ title: name, agent: "Claude", folder: "api", session: "main", state, tokens: 40000, x: 0.5 }] });
+  }
+
+  // Critter gallery, cycling each one through its states
+  const groups = [...new Set(CRITTERS.map(c => c.group))];
+  $("critter-count").textContent = `${CRITTERS.length} critters in ${groups.length} groups. Each agent gets one, picked from its ID, so the same agent keeps the same critter, hat and colour after a restart. Crabs are the default.`;
+  const CYCLE = ["working", "done", "blocked", "idle"];
+  const cards = CRITTERS.map((c, i) => {
+    const el = document.createElement("article"); el.className = "panel card"; el.dataset.group = c.group;
+    el.innerHTML = `<canvas class="strip small" role="img" aria-label="${c.name} walking"></canvas><div class="meta"><div class="row"><h3>${c.name}</h3><span class="tag">${GROUP_NAMES[c.group] || c.group}</span></div>${c.note ? `<p class="note-line">${c.note}</p>` : ""}<code>${c.id}</code></div>`;
+    $("critter-grid").appendChild(el);
+    const st = strip(el.querySelector("canvas"), { critters: [c.id], labels: "none", count: 1, scale: 4, seed: c.id + i,
+      agents: [{ title: c.name, agent: "Claude", folder: c.id, session: "demo", state: "working", x: 0.5, dir: i % 2 ? -1 : 1 }] });
+    st.cycle = { i: 0, t: (i * 0.37) % 3 };
+    return el;
+  });
+  const filter = $("critter-filter");
+  for (const g of ["all", ...groups]) {
+    const b = document.createElement("button"); b.type = "button";
+    b.textContent = g === "all" ? `All ${CRITTERS.length}` : GROUP_NAMES[g] || g;
+    b.setAttribute("aria-pressed", String(g === "all"));
+    b.onclick = () => {
+      filter.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      cards.forEach(el => { el.hidden = g !== "all" && el.dataset.group !== g; });
+      cards.forEach(el => { if (!el.hidden) el.querySelector("canvas").stage.draw(); });
+    };
+    filter.appendChild(b);
+  }
+
+  // Settings
+  const groupValue = g => ({ crab: "crabs", bot: "bots", snack: "snacks" })[g] || g;
+  const crittersFor = v => v === "all" ? CRITTERS.map(c => c.id) : v === "crabs" ? CRAB_IDS : CRITTERS.filter(c => groupValue(c.group) === v).map(c => c.id);
+  const SETTINGS = [
+    { group: "Labels" },
+    { key: "labels", text: "How the title, agent and folder sit above each critter. Any style goes with any critter.", values: ["pill", "minimal", "bubble", "sign", "tag", "none"], def: "pill", apply: v => ({ labels: v }) },
+    { key: "labelTokens", text: "Tacks the agent's context size onto the end of the label, like 142k. Only pill and bubble have room for it.", values: ["true", "false"], def: "true", apply: v => ({ labelTokens: v === "true" }) },
+    { key: "activity", text: "Adds a few words on what the agent is doing right now. rules works it out on your Mac. model and auto can ask the agent's own provider for a nicer summary, which sends a short excerpt off your Mac, so they're opt-in.", values: ["off", "rules"], def: "off", apply: v => ({ activity: v }), more: "Also model and auto. Shown here with rules." },
+    { group: "Size" },
+    { key: "size", text: "context grows a critter as its agent's context fills up, to double size at 200k tokens. Watch the token counts climb. random gives each agent its own size for keeps, and fixed keeps everyone the same.", values: ["context", "random", "fixed"], def: "context", apply: v => ({ size: v }), tall: true, grow: true },
+    { key: "scale", text: "How many points each pixel takes, from 2 to 5. Shown with every critter the same size.", values: ["2", "3", "4", "5"], def: "3", apply: v => ({ scale: +v, size: "fixed" }), tall: true },
+    { group: "Movement" },
+    { key: "speed", text: "Multiplies everyone's walking speed, from 0.25 to 4.", values: ["0.25", "0.5", "1", "2", "4"], def: "1", apply: v => ({ speed: +v }) },
+    { key: "sizeSpeed", text: "Big critters walk slower by default, so one at double size goes at half pace. Turn it off and everyone keeps up.", values: ["true", "false"], def: "true", apply: v => ({ sizeSpeed: v === "true", size: "context" }), tall: true },
+    { key: "interactions", text: "What critters get up to when they bump into each other. Pick any mix. dance is a solo victory hop for a critter whose agent is done.", values: ["scuffle", "wave", "leapfrog", "dance"], def: "all four", multi: true, tall: true },
+    { key: "interactionInterval", text: "The shortest gap, in seconds, between interactions on a display. This strip runs four times faster than real life, so you're not here all day.", values: ["5", "20", "60"], def: "20", apply: v => ({ interval: +v }), fast: 4 },
+    { key: "arrivals", text: "New critters drop in from the sky and finished ones dig themselves into the ground. false swaps that for a quiet fade.", values: ["true", "false"], def: "true", apply: v => ({ arrivals: v === "true" }), replay: true },
+    { group: "Which critters" },
+    { key: "critters", text: "A group, all of them, or a comma list of ids and groups such as crabs,frog,owl.", values: ["crabs", ...groups.filter(g => g !== "crab").map(groupValue), "all"], def: "crabs", apply: v => ({ critters: crittersFor(v), labels: "none" }), tall: true },
+    { group: "Screens" },
+    { key: "displays", screens: true },
+  ];
+
+  for (const s of SETTINGS) {
+    if (s.group) {
+      const h = document.createElement("h3"); h.className = "group-title"; h.textContent = s.group; $("setting-panels").appendChild(h);
+      continue;
+    }
+    if (s.screens) { buildScreens(); continue; }
+    const id = s.key === "critters" ? "critters-setting" : s.key;
+    addToc(s.key, id);
+    const el = document.createElement("article"); el.className = "panel"; el.id = id;
+    el.innerHTML = `<div class="panel-head"><h3><code>${s.key}</code></h3><p>${s.text}</p></div>
+      <canvas class="strip${s.tall ? " tall" : ""}" role="img" aria-label="Critters showing the ${s.key} setting"></canvas>
+      <div class="panel-foot"><div class="seg" role="group" aria-label="${s.key} value"></div><div class="cmd"><code></code><button type="button" data-copy>Copy</button></div></div>
+      ${s.more ? `<p class="note">${s.more}</p>` : ""}`;
+    $("setting-panels").appendChild(el);
+    const agents = s.key === "interactions" ? [AG[0], AG[4], { ...AG[1], state: "done" }] : s.key === "sizeSpeed" ? [{ ...AG[0], tokens: 4000 }, { ...AG[4], tokens: 230000 }, { ...AG[5], tokens: 90000 }] : AG;
+    const st = strip(el.querySelector("canvas"), { critters: CRAB_IDS, labels: "pill", size: "fixed", count: s.tall ? 4 : 3, interactions: [], seed: "set-" + s.key, agents, activity: "off" }, { timeScale: s.fast || 1, grow: !!s.grow });
+    const seg = el.querySelector(".seg"), code = el.querySelector(".cmd code");
+    if (s.key === "interactionInterval") st.set({ interactions: ["scuffle", "wave", "leapfrog"] });
+
+    if (s.multi) {
+      const on = new Set(s.values);
+      const sync = () => {
+        seg.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(on.has(b.dataset.v))));
+        st.set({ interactions: [...on], interval: 3 }); st.draw();
+        const list = s.values.filter(v => on.has(v));
+        code.textContent = `agent-critters config interactions ${list.length ? list.join(",") : "none"}`;
+      };
+      for (const v of s.values) {
+        const b = document.createElement("button"); b.type = "button"; b.dataset.v = v; b.textContent = v;
+        b.onclick = () => { on.has(v) ? on.delete(v) : on.add(v); sync(); }; seg.appendChild(b);
+      }
+      const meet = document.createElement("button"); meet.type = "button"; meet.className = "btn"; meet.textContent = "Make them meet";
+      meet.onclick = () => st.poke(); seg.appendChild(meet);
+      sync();
+      continue;
+    }
+    const pick = v => {
+      st.set(s.apply(v));
+      if (paused) { st.reset(); st.draw(); }
+      seg.querySelectorAll("button[data-v]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+      code.textContent = `agent-critters config ${s.key} ${v}`;
+      if (s.replay) replay(st);
+    };
+    for (const v of s.values) {
+      const b = document.createElement("button"); b.type = "button"; b.dataset.v = v;
+      b.innerHTML = v + (v === s.def ? '<span class="def">default</span>' : "");
+      b.onclick = () => pick(v); seg.appendChild(b);
+    }
+    if (s.replay) { const r = document.createElement("button"); r.type = "button"; r.className = "btn"; r.textContent = "Replay"; r.onclick = () => replay(st); seg.appendChild(r); }
+    pick(s.def);
+    st.reset(); st.draw();
+  }
+
+  function addToc(key, id = key) { const a = document.createElement("a"); a.href = "#" + id; a.textContent = key; $("toc").appendChild(a); }
+  function replay(st) { st.digAll(); setTimeout(() => st.dropAll(), 1700); }
+
+  // displays and spread: a main screen and a portrait screen side by side
+  function buildScreens() {
+    addToc("displays"); addToc("spread");
+    const el = document.createElement("article"); el.className = "panel"; el.id = "displays";
+    el.innerHTML = `<div class="panel-head" id="spread"><h3><code>displays</code> and <code>spread</code></h3><p><code>displays</code> picks the screens: just the main one, your first portrait screen, or all of them. With more than one, <code>spread mirror</code> puts every critter on each screen and <code>spread split</code> shares them out, so each critter lives on one screen.</p></div>
+      <div class="screens"><div class="screen landscape"><div class="bezel"><canvas class="strip" role="img" aria-label="Main display"></canvas></div><span>Main display</span></div>
+      <div class="screen portrait"><div class="bezel"><canvas class="strip" role="img" aria-label="Portrait display"></canvas></div><span>Portrait display</span></div></div>
+      <div class="panel-foot"><div style="display:grid;gap:8px"><div class="seg" role="group" aria-label="displays value" data-k="displays"></div><div class="seg" role="group" aria-label="spread value" data-k="spread"></div></div><div class="cmd"><code></code><button type="button" data-copy>Copy</button></div></div>`;
+    $("setting-panels").appendChild(el);
+    const [ca, cb] = el.querySelectorAll("canvas");
+    const four = AG.slice(0, 4);
+    const base = { critters: CRAB_IDS, labels: "minimal", size: "fixed", interactions: [], seed: "screens", scale: 2, activity: "off" };
+    const A = strip(ca, { ...base, agents: four, count: 4 }), B = strip(cb, { ...base, agents: four, count: 4 });
+    const state = { displays: "main", spread: "mirror" };
+    const segD = el.querySelector('[data-k="displays"]'), segS = el.querySelector('[data-k="spread"]'), code = el.querySelector(".cmd code");
+    const apply = () => {
+      const { displays: d, spread: sp } = state;
+      const split = d === "all" && sp === "split";
+      const a = d === "portrait" ? [] : split ? four.filter((_, i) => i % 2 === 0) : four;
+      const b = d === "main" ? [] : split ? four.filter((_, i) => i % 2 === 1) : four;
+      A.set({ agents: a, count: a.length }); B.set({ agents: b, count: b.length });
+      if (paused || !A.started) { A.reset(); B.reset(); A.started = true; }
+      A.draw(); B.draw();
+      segD.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.v === d)));
+      segS.querySelectorAll("button").forEach(x => { x.setAttribute("aria-pressed", String(x.dataset.v === sp)); x.disabled = d !== "all"; });
+      code.textContent = `agent-critters config displays ${d}` + (d === "all" && sp !== "mirror" ? ` && agent-critters config spread ${sp}` : "");
+    };
+    const add = (seg, k, values, def) => values.forEach(v => {
+      const b = document.createElement("button"); b.type = "button"; b.dataset.v = v;
+      b.innerHTML = (k === "spread" ? "spread " : "") + v + (v === def ? '<span class="def">default</span>' : "");
+      b.onclick = () => { state[k] = v; apply(); }; seg.appendChild(b);
+    });
+    add(segD, "displays", ["main", "portrait", "all"], "main");
+    add(segS, "spread", ["mirror", "split"], "mirror");
+    apply();
+  }
+
+  document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", async () => {
+    const text = b.previousElementSibling.textContent;
+    try { await navigator.clipboard.writeText(text); b.textContent = "Copied!"; }
+    catch (e) { const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = "Selected"; }
+    setTimeout(() => { b.textContent = "Copy"; }, 1400);
+  }));
+
+  // Pause button, which starts pressed for anyone who prefers reduced motion
+  const motion = $("motion");
+  const setPaused = p => { paused = p; motion.setAttribute("aria-pressed", String(p)); motion.textContent = p ? "Wake critters" : "Pause critters"; };
+  setPaused(paused);
+  motion.onclick = () => setPaused(!paused);
+  reduce.addEventListener("change", () => setPaused(reduce.matches));
+
+  // One loop for the page. Only strips on screen step and draw, and browsers pause it in background tabs.
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.1); last = now;
+    if (!paused) for (const st of visible) {
+      const d = dt * st.timeScale;
+      if (st.cycle && (st.cycle.t += d) > 3) { st.cycle.t = 0; st.cycle.i = (st.cycle.i + 1) % CYCLE.length; st.crabs[0].a = { ...st.crabs[0].a, state: CYCLE[st.cycle.i] }; }
+      if (st.grow) for (const c of st.crabs) c.a.tokens = ((c.a.tokens || 0) + d * 9000) % 230000;
+      st.step(d); st.draw();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  // The settings panels are built here, after the browser has already tried to follow a #link to one.
+  if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  addEventListener("resize", () => stages.forEach(st => { st.crabs.forEach(c => { c.x = Math.max(0, Math.min(st.W - c.w, c.x)); }); st.draw(); }));
+}
+</script>
+</body>
+</html>

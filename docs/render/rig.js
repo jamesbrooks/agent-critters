@@ -4,7 +4,7 @@
   const out = document.documentElement;
   const emit = (text) => { const pre = document.createElement("pre"); pre.textContent = text; out.appendChild(pre); };
 
-  if (q.has("list")) { emit("SCENES " + Object.keys(SCENES).join(" ")); return; }
+  if (q.has("list")) { emit("SCENES " + Object.keys(SCENES).filter(k => q.get("list") === "all" || SCENES[k].outputs).join(" ")); return; }
   const name = q.get("scene");
   const def = SCENES[name];
   if (!def) { emit("ERROR unknown scene " + name); return; }
@@ -74,7 +74,8 @@
     setInterval(() => { if (f++ >= frames) location.reload(); step(); draw(); }, 1000 / def.fps);
     return;
   }
-  emit(`META fps=${def.fps} frames=${frames} width=${def.width} height=${def.height}`);
+  const still = def.still != null ? Math.min(frames - 1, Math.round(def.still * def.fps)) : frames - 1;
+  emit(`META fps=${def.fps} frames=${frames} width=${def.width} height=${def.height} outputs=${(def.outputs || []).join(",")} still=${still}`);
   for (let f = 0; f < frames; f++) {
     step(); draw();
     emit("FRAME " + main.toDataURL("image/png"));

@@ -9,7 +9,6 @@ final class AgentSource {
     private var rexRetryAt = Date.distantPast
     private var rexPacing = ProbePacing()
     private var rexRows: [RexRow] = []
-    private var lastLocal: [String] = []
 
     init(claude: ClaudeSessions = ClaudeSessions(), codex: CodexThreads = CodexThreads(), rex: RexSource = RexSource()) {
         self.claude = claude
@@ -26,20 +25,17 @@ final class AgentSource {
 
     func current(now: Date = Date(), every interval: Double = 2) -> [Agent] {
         let local = claude.agents(now: now) + codex.agents(now: now)
-        let signature = local.map { "\($0.id) \($0.state)" }
-        let localChanged = signature != lastLocal
-        lastLocal = signature
-        if now >= rexRetryAt && (localChanged || rexPacing.due(at: now, every: interval)) {
+        if now >= rexRetryAt && rexPacing.due(at: now, every: interval, local: local) {
             if let found = rex.rows() {
-                rexPacing.probed(at: now, every: interval, changed: found != rexRows)
                 rexRows = found
+                rexPacing.probed(at: now, local: local)
             } else {
                 // Rex is missing or stopped, so give it a rest rather than spawning a failing probe every poll.
                 rexRetryAt = now.addingTimeInterval(30)
                 rexRows = []
             }
         }
-        return Self.merge(local, rex: rexRows)
+        return Self.merge(local, rex: rexRows, trust: rexPacing.trustsRex)
     }
 
     /// Rex's generic pane titles say nothing a session's own title doesn't.
@@ -48,7 +44,7 @@ final class AgentSource {
     }
 
     /// One list with each agent once: Rex rows matching a found process fill in its title, state and Rex session.
-    static func merge(_ local: [Agent], rex rows: [RexRow]) -> [Agent] {
+    static func merge(_ local: [Agent], rex rows: [RexRow], trust: (Agent) -> Bool = { _ in true }) -> [Agent] {
         var out = local
         var index: [Int32: Int] = [:]
         for (i, agent) in local.enumerated() {
@@ -62,7 +58,7 @@ final class AgentSource {
         for row in rows {
             if let pid = row.pid, let i = index[pid], used.insert(i).inserted {
                 if let title = row.title, !isGenericTitle(title) { out[i].title = title }
-                if let state = row.state { out[i].state = AgentState(state: state, kind: row.blockedKind) }
+                if let state = row.state, trust(local[i]) { out[i].state = AgentState(state: state, kind: row.blockedKind) }
                 out[i].session = row.session
             } else if let agent = Agent(rex: row) {
                 rexOnly.append(agent)
@@ -72,19 +68,29 @@ final class AgentSource {
     }
 }
 
-/// Probes Rex every poll while its panes change, and less often, up to `cap`, while they stay the same.
-struct ProbePacing: Equatable {
-    static let cap = 6.0
-    private(set) var interval = 0.0
+/// Probes Rex every few seconds, and at once when an agent comes, goes or gets blocked, as each probe spawns a process.
+struct ProbePacing {
+    static let interval = 6.0
     private(set) var last = Date.distantPast
+    private(set) var seen: [String: AgentState] = [:]
 
-    func due(at now: Date, every poll: Double) -> Bool {
+    func due(at now: Date, every poll: Double, local: [Agent]) -> Bool {
+        if Set(local.map(\.id)) != Set(seen.keys) { return true }
+        let newlyBlocked = local.contains { agent in
+            if case .blocked = agent.state { return seen[agent.id] != agent.state }
+            return false
+        }
         // Half a poll of slack, so a probe due just after a poll doesn't wait for the next one.
-        now.timeIntervalSince(last) >= max(interval, poll) - poll / 2
+        return newlyBlocked || now.timeIntervalSince(last) >= max(Self.interval, poll) - poll / 2
     }
 
-    mutating func probed(at now: Date, every poll: Double, changed: Bool) {
-        interval = changed ? poll : min(max(interval, poll) * 2, max(Self.cap, poll))
+    mutating func probed(at now: Date, local: [Agent]) {
         last = now
+        seen = Dictionary(local.map { ($0.id, $0.state) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Rex's state for an agent holds only until the agent's own files say it has moved on.
+    func trustsRex(_ agent: Agent) -> Bool {
+        seen[agent.id] == agent.state
     }
 }

@@ -25,47 +25,60 @@ struct PacingTests {
         #expect(Pacing.maxStep(after: 0.8) >= 0.8)
     }
 
-    @Test func rexProbesEveryPollWhileThingsChange() {
-        var pacing = ProbePacing()
-        let t0 = Date(timeIntervalSinceReferenceDate: 0)
-        #expect(pacing.due(at: t0, every: 2))
-        pacing.probed(at: t0, every: 2, changed: true)
-        #expect(pacing.due(at: t0.addingTimeInterval(2), every: 2))
+    private func agent(_ id: String, _ state: AgentState) -> Agent {
+        Agent(id: id, kind: .claude, state: state, title: id, folder: "f")
     }
 
-    @Test func rexProbesBackOffToTheCapWhileNothingChanges() {
-        var pacing = ProbePacing()
-        var now = Date(timeIntervalSinceReferenceDate: 0)
-        var gaps: [Double] = []
-        var last = now
-        pacing.probed(at: now, every: 2, changed: true)
-        for _ in 0..<20 {
-            now = now.addingTimeInterval(2)
-            if pacing.due(at: now, every: 2) {
-                gaps.append(now.timeIntervalSince(last))
-                last = now
-                pacing.probed(at: now, every: 2, changed: false)
-            }
-        }
-        #expect(gaps.prefix(4) == [2, 4, 6, 6])
-        #expect(gaps.allSatisfy { $0 <= ProbePacing.cap })
-    }
-
-    @Test func aChangeResetsTheBackoff() {
+    @Test func rexIsProbedEveryFewSecondsWhileNothingHappens() {
         var pacing = ProbePacing()
         let t0 = Date(timeIntervalSinceReferenceDate: 0)
-        pacing.probed(at: t0, every: 2, changed: false)
-        pacing.probed(at: t0, every: 2, changed: false)
-        pacing.probed(at: t0, every: 2, changed: true)
-        #expect(pacing.interval == 2)
+        let local = [agent("a", .working)]
+        #expect(pacing.due(at: t0, every: 2, local: local))
+        pacing.probed(at: t0, local: local)
+        let due = stride(from: 2.0, through: 12, by: 2).filter { pacing.due(at: t0.addingTimeInterval($0), every: 2, local: local) }
+        #expect(due.first == 6)
+    }
+
+    @Test func aNewOrGoneAgentProbesAtOnce() {
+        var pacing = ProbePacing()
+        let t0 = Date(timeIntervalSinceReferenceDate: 0)
+        pacing.probed(at: t0, local: [agent("a", .working)])
+        let soon = t0.addingTimeInterval(2)
+        #expect(pacing.due(at: soon, every: 2, local: [agent("a", .working), agent("b", .idle)]))
+        #expect(pacing.due(at: soon, every: 2, local: []))
+        #expect(!pacing.due(at: soon, every: 2, local: [agent("a", .done)]))
+    }
+
+    @Test func gettingBlockedProbesAtOnceForTheQuestionOrPermissionBadge() {
+        var pacing = ProbePacing()
+        let t0 = Date(timeIntervalSinceReferenceDate: 0)
+        pacing.probed(at: t0, local: [agent("a", .working)])
+        #expect(pacing.due(at: t0.addingTimeInterval(2), every: 2, local: [agent("a", .blocked(nil))]))
+        pacing.probed(at: t0.addingTimeInterval(2), local: [agent("a", .blocked(nil))])
+        #expect(!pacing.due(at: t0.addingTimeInterval(4), every: 2, local: [agent("a", .blocked(nil))]))
+    }
+
+    @Test func rexStateHoldsOnlyUntilTheLocalStateMovesOn() {
+        var pacing = ProbePacing()
+        pacing.probed(at: Date(), local: [agent("a", .working)])
+        #expect(pacing.trustsRex(agent("a", .working)))
+        #expect(!pacing.trustsRex(agent("a", .done)))
+    }
+
+    @Test func mergeKeepsTheLocalStateWhenRexIsStale() {
+        let local = [Agent(id: "claude:1", kind: .claude, state: .done, title: "t", folder: "f", pid: 42)]
+        let row = RexRow(id: "b", pid: 42, kind: .claude, state: "working", session: "s")
+        let merged = AgentSource.merge(local, rex: [row], trust: { _ in false })
+        #expect(merged.count == 1)
+        #expect(merged[0].state == .done)
+        #expect(merged[0].session == "s")
     }
 
     @Test func slowPollsAreNeverStretchedFurther() {
         var pacing = ProbePacing()
         let t0 = Date(timeIntervalSinceReferenceDate: 0)
-        pacing.probed(at: t0, every: 10, changed: false)
-        #expect(pacing.interval == 10)
-        #expect(pacing.due(at: t0.addingTimeInterval(10), every: 10))
+        pacing.probed(at: t0, local: [])
+        #expect(pacing.due(at: t0.addingTimeInterval(10), every: 10, local: []))
     }
 
     @Test func outlineCoversExactlyTheFilledPixels() {

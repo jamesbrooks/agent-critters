@@ -76,7 +76,7 @@ private func sessionJSON(pid: Int32, id: String, cwd: String, status: String, up
         #expect(ClaudeSessions.projectDir(for: "/private/tmp/claude-501/-Users-me/x") == "-private-tmp-claude-501--Users-me-x")
     }
 
-    @Test func findsLiveSessionsWithTranscriptTitles() throws {
+    @Test func findsLiveSessionsWithTranscriptReader() throws {
         let dir = try tempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
         let start = ClaudeSession.parseProcStart("Tue Dec  1 00:06:06 2026")!.timeIntervalSince1970
@@ -121,14 +121,14 @@ private func sessionJSON(pid: Int32, id: String, cwd: String, status: String, up
         defer { try? FileManager.default.removeItem(at: dir) }
         let file = dir.appendingPathComponent("t.jsonl")
         try write("{\"type\":\"ai-title\",\"aiTitle\":\"One\"}\n{\"type\":\"user\",\"message\":\"partial", to: file)
-        let titles = TranscriptTitles()
-        #expect(titles.title(file.path) == "One")
+        let titles = TranscriptReader()
+        #expect(titles.read(file.path)?.title == "One")
 
         try append("\"}\n{\"type\":\"ai-title\",\"aiTitle\":\"Two\"}\n", to: file)
-        #expect(titles.title(file.path) == "Two")
+        #expect(titles.read(file.path)?.title == "Two")
 
         try append("{\"type\":\"custom-title\",\"customTitle\":\"Mine\"}\n{\"type\":\"ai-title\",\"aiTitle\":\"Three\"}\n", to: file)
-        #expect(titles.title(file.path) == "Mine")
+        #expect(titles.read(file.path)?.title == "Mine")
     }
 
     @Test func startsAgainWhenAFileShrinks() throws {
@@ -136,11 +136,11 @@ private func sessionJSON(pid: Int32, id: String, cwd: String, status: String, up
         defer { try? FileManager.default.removeItem(at: dir) }
         let file = dir.appendingPathComponent("t.jsonl")
         try write("{\"type\":\"ai-title\",\"aiTitle\":\"A long first title\"}\n", to: file)
-        let titles = TranscriptTitles()
-        #expect(titles.title(file.path) == "A long first title")
+        let titles = TranscriptReader()
+        #expect(titles.read(file.path)?.title == "A long first title")
         try write("{\"type\":\"ai-title\",\"aiTitle\":\"B\"}\n", to: file)
-        #expect(titles.title(file.path) == "B")
-        #expect(titles.title(dir.appendingPathComponent("missing.jsonl").path) == nil)
+        #expect(titles.read(file.path)?.title == "B")
+        #expect(titles.read(dir.appendingPathComponent("missing.jsonl").path) == nil)
     }
 }
 

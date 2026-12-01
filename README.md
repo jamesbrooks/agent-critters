@@ -51,6 +51,9 @@ defaults delete net.jamesbrooks.desk-crabs labels      # back to the default
 | `interactions` | `scuffle,wave,leapfrog,dance` | a comma list, or `none` |
 | `interactionInterval` | `20` | seconds between interactions on a display, 5 to 3600 |
 | `scale` | `3` | points per pixel, 2 to 5 |
+| `size` | `context` | `context` grows a critter with its agent's context, up to double size at `sizeTokens`; `random`; `fixed` |
+| `sizeTokens` | `200000` | tokens for double size with `size context`, 10000 to 2000000 |
+| `labelTokens` | `true` | `false` leaves the context size off the label's detail line |
 | `pollInterval` | `2` | seconds between checks for agents, 1 to 30 |
 | `arrivals` | `true` | `false` fades crabs in and out instead of dropping and digging |
 

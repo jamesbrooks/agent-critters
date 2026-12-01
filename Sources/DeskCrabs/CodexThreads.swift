@@ -25,7 +25,14 @@ struct CodexProcess: Equatable {
 final class CodexThreads {
     private let home: String
     private var db: (path: String?, checked: Date) = (nil, .distantPast)
-    private var states: [String: (size: UInt64, event: String?)] = [:]
+    private var rollouts: [String: Rollout] = [:]
+
+    /// What the rollout has said so far, and how far it has been read.
+    struct Rollout: Equatable {
+        var offset: UInt64 = 0
+        var event: String?
+        var tokens: Int?
+    }
 
     init(home: String? = nil) {
         let env = ProcessInfo.processInfo.environment["CODEX_HOME"].flatMap { $0.isEmpty ? nil : $0 }
@@ -63,14 +70,16 @@ final class CodexThreads {
         defer { database.map { _ = sqlite3_close($0) } }
         return found.map { process in
             let thread = database.flatMap { Self.thread(for: process, in: $0) }
+            let rollout = thread.flatMap { read($0) }
             let folder = ((thread?.cwd ?? process.cwd ?? "") as NSString).lastPathComponent
             // A Node wrapper's PID is what a terminal sees as its foreground program.
             let wrapper = process.parentName?.lowercased() == "node" ? process.ppid : nil
             return Agent(
                 id: thread.map { "codex:" + $0.id } ?? "codex:pid:\(process.pid):\(Int(process.started))",
                 kind: .codex,
-                state: thread.map { state(of: $0, now: now) } ?? .idle,
-                title: thread?.name ?? "", folder: folder, pid: process.pid, parentPid: wrapper
+                state: thread.map { state(of: $0, rollout: rollout, now: now) } ?? .idle,
+                title: thread?.name ?? "", folder: folder, pid: process.pid, parentPid: wrapper,
+                contextTokens: rollout?.tokens
             )
         }
     }
@@ -110,18 +119,56 @@ final class CodexThreads {
         }
     }
 
-    private func state(of thread: CodexThread, now: Date) -> AgentState {
-        let path = thread.rolloutPath
-        guard let attrs = try? FileManager.default.attributesOfItem(atPath: path),
-              let size = attrs[.size] as? UInt64
-        else { return .idle }
-        let modified = attrs[.modificationDate] as? Date ?? thread.updatedAt
-        if states[path]?.size != size, let handle = FileHandle(forReadingAtPath: path) {
-            defer { try? handle.close() }
-            try? handle.seek(toOffset: size > 65536 ? size - 65536 : 0)
-            states[path] = (size, (try? handle.readToEnd()).flatMap(Self.lastTurnEvent))
+    /// The input of the last turn's model call, which is what's in its context; the running total counts every call.
+    static func lastContextTokens(_ chunk: Data) -> Int? {
+        let marker = Data(#""payload":{"type":"token_count""#.utf8)
+        var before = chunk.endIndex
+        while let hit = chunk.range(of: marker, options: .backwards, in: chunk.startIndex..<before) {
+            let start = chunk[..<hit.lowerBound].lastIndex(of: UInt8(ascii: "\n")).map { $0 + 1 } ?? chunk.startIndex
+            let end = chunk[hit.upperBound...].firstIndex(of: UInt8(ascii: "\n")) ?? chunk.endIndex
+            if let json = try? JSONSerialization.jsonObject(with: chunk[start..<end]) as? [String: Any],
+               let info = (json["payload"] as? [String: Any])?["info"] as? [String: Any],
+               let last = info["last_token_usage"] as? [String: Any],
+               let tokens = (last["input_tokens"] as? NSNumber)?.intValue {
+                return tokens
+            }
+            before = hit.lowerBound
         }
-        return Self.state(event: states[path]?.event, updatedAt: max(modified, thread.updatedAt), now: now)
+        return nil
+    }
+
+    /// Reads the lines added since the last look, or the last 64KB of a rollout seen for the first time.
+    static func advance(_ rollout: Rollout, path: String, size: UInt64) -> Rollout {
+        var rollout = size < rollout.offset ? Rollout() : rollout
+        guard size > rollout.offset, let handle = FileHandle(forReadingAtPath: path) else { return rollout }
+        defer { try? handle.close() }
+        let from = max(rollout.offset, size > 65536 ? size - 65536 : 0)
+        try? handle.seek(toOffset: from)
+        guard let data = try? handle.read(upToCount: Int(size - from)),
+              let end = data.lastIndex(of: UInt8(ascii: "\n"))
+        else { return rollout }
+        let chunk = data[data.startIndex...end]
+        rollout.event = lastTurnEvent(chunk) ?? rollout.event
+        rollout.tokens = lastContextTokens(chunk) ?? rollout.tokens
+        rollout.offset = from + UInt64(end - data.startIndex + 1)
+        return rollout
+    }
+
+    private func read(_ thread: CodexThread) -> Rollout? {
+        let path = thread.rolloutPath
+        guard let size = (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? UInt64 else {
+            rollouts[path] = nil
+            return nil
+        }
+        let rollout = Self.advance(rollouts[path] ?? Rollout(), path: path, size: size)
+        rollouts[path] = rollout
+        return rollout
+    }
+
+    private func state(of thread: CodexThread, rollout: Rollout?, now: Date) -> AgentState {
+        guard let rollout else { return .idle }
+        let modified = (try? FileManager.default.attributesOfItem(atPath: thread.rolloutPath))?[.modificationDate] as? Date ?? thread.updatedAt
+        return Self.state(event: rollout.event, updatedAt: max(modified, thread.updatedAt), now: now)
     }
 
     private func path(now: Date) -> String? {

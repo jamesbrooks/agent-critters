@@ -11,7 +11,8 @@ private final class Crab {
     private(set) var personality: Personality
     private(set) var width: CGFloat = 0
     private(set) var height: CGFloat = 0
-    let scale: CGFloat
+    private(set) var px: CGFloat
+    var grow = 0.0
     var x: CGFloat = 0
     var dir: CGFloat = Bool.random() ? 1 : -1
     var clock = Double.random(in: 0..<10)
@@ -24,9 +25,9 @@ private final class Crab {
     var act: Act?
     var label: (key: String, text: NSAttributedString, size: CGSize)?
 
-    init(agent: Agent, critters: [Critter], scale: CGFloat, delay: Double) {
+    init(agent: Agent, critters: [Critter], px: CGFloat, delay: Double) {
         self.agent = agent
-        self.scale = scale
+        self.px = px
         stageTime = -delay
         personality = Personality(id: agent.id, critters: critters)
         nextTurn = Date().addingTimeInterval(.random(in: personality.turnRange))
@@ -43,9 +44,22 @@ private final class Crab {
     }
 
     private func measure() {
-        width = CGFloat(personality.critter.width) * scale
-        height = CGFloat(personality.critter.height) * scale
+        width = CGFloat(personality.critter.width) * px
+        height = CGFloat(personality.critter.height) * px
     }
+
+    /// Changes its pixel size around its centre; false when it's already that size.
+    func resize(_ px: CGFloat) -> Bool {
+        guard px != self.px else { return false }
+        let centre = x + width / 2
+        self.px = px
+        measure()
+        x = centre - width / 2
+        return true
+    }
+
+    /// 1 at the default 3pt pixels, for distances that grow with the critter.
+    var size: CGFloat { px / 3 }
 
     var body: NSColor {
         personality.critter.palette["B"].map { NSColor(hex: $0) } ?? personality.color
@@ -63,8 +77,8 @@ private final class Crab {
         }
         switch personality.quirk {
         case .sightseer where quirkActive: return 0
-        case .zoomer where quirkActive: return base * personality.speed * 2.4
-        default: return base * personality.speed
+        case .zoomer where quirkActive: return base * personality.speed * 2.4 * size
+        default: return base * personality.speed * size
         }
     }
 
@@ -103,12 +117,12 @@ private final class Act {
         switch kind {
         case .scuffle:
             let away: CGFloat = crabs[i].x < crabs[1 - i].x ? -1 : 1
-            return Choreography.scuffle(at: t, loser: i == lead, away: away)
+            return Choreography.scuffle(at: t, loser: i == lead, away: away, size: crabs[i].size)
         case .wave: return Choreography.wave(at: t)
         case .leapfrog:
             let other = crabs[1 - lead]
             return i == lead ? Choreography.leap(at: t, distance: distance, peak: other.height * 1.2) : Choreography.duck(at: t)
-        case .dance: return Choreography.dance(at: t)
+        case .dance: return Choreography.dance(at: t, size: crabs[i].size)
         }
     }
 }
@@ -135,9 +149,9 @@ final class PondView: NSView {
 
     override var isFlipped: Bool { false }
 
-    /// Tall enough for a drop from on high and three rows of labels over the tallest critter.
+    /// Tall enough for a drop from on high and three rows of labels over the tallest critter at double size.
     static func height(scale: CGFloat) -> CGFloat {
-        let tallest = CGFloat(Critter.all.map(\.height).max() ?? 16) * scale
+        let tallest = CGFloat(Critter.all.map(\.height).max() ?? 16) * scale * 2
         return max(tallest + 14 + labelRow * CGFloat(labelLevels) + 12, ground + tallest * (Motion.dropHeight + 1)) + 4
     }
 
@@ -171,7 +185,8 @@ final class PondView: NSView {
                 crab.agent = agent
                 if crab.stage == .digging { crab.dropIn() }
             } else {
-                let crab = Crab(agent: agent, critters: critters, scale: scale, delay: Double(arrivals) * 0.18)
+                let crab = Crab(agent: agent, critters: critters, px: scale, delay: Double(arrivals) * 0.18)
+                _ = crab.resize(pixelSize(crab))
                 crab.x = .random(in: 0...max(bounds.width - crab.width, 1))
                 crabs[agent.id] = crab
                 order.append(agent.id)
@@ -183,6 +198,11 @@ final class PondView: NSView {
             crab.stageTime = 0
         }
         if !crabs.isEmpty { start() }
+    }
+
+    private func pixelSize(_ crab: Crab) -> CGFloat {
+        Sizing.pixelSize(scale: scale, settings.size, tokens: crab.agent.contextTokens,
+                         sizeTokens: settings.sizeTokens, random: crab.personality.randomSize)
     }
 
     private func start() {
@@ -203,16 +223,25 @@ final class PondView: NSView {
         for (id, crab) in crabs {
             crab.clock += dt
             crab.stageTime += dt
+            crab.grow = max(0, crab.grow - dt)
+            let centre = crab.x + crab.width / 2
+            if crab.resize(pixelSize(crab)) {
+                crab.x = min(max(crab.x, 0), max(bounds.width - crab.width, 0))
+                if crab.stage == .walking {
+                    crab.grow = Sizing.squash
+                    puff(at: centre, count: 4, sand: false, size: crab.px)
+                }
+            }
             switch crab.stage {
             case .dropping:
                 if settings.arrivals && crab.stageTime >= Motion.fall && !crab.landed {
                     crab.landed = true
-                    puff(at: crab.x + crab.width / 2, count: 8, sand: false)
+                    puff(at: crab.x + crab.width / 2, count: 8, sand: false, size: crab.px)
                 }
                 if crab.stageTime >= dropTime { crab.stage = .walking }
             case .digging:
                 if settings.arrivals && crab.stageTime > 0 && Double.random(in: 0...1) < dt * 22 {
-                    puff(at: crab.x + crab.width / 2, count: 2, sand: true)
+                    puff(at: crab.x + crab.width / 2, count: 2, sand: true, size: crab.px)
                 }
                 if crab.stageTime >= digTime { gone.append(id) }
             case .walking:
@@ -311,7 +340,7 @@ final class PondView: NSView {
         acts.append(act)
     }
 
-    private func puff(at x: CGFloat, count: Int, sand: Bool) {
+    private func puff(at x: CGFloat, count: Int, sand: Bool, size: CGFloat) {
         let sandColors = [NSColor(hex: 0xC9A86A), NSColor(hex: 0xB08D52), NSColor(hex: 0xDCC08A)]
         for i in 0..<count {
             let side: CGFloat = Bool.random() ? -1 : 1
@@ -320,7 +349,7 @@ final class PondView: NSView {
                 vx: side * .random(in: 20...80), vy: .random(in: 30...(sand ? 140 : 80)),
                 lifetime: .random(in: 0.4...0.9),
                 color: sand ? sandColors[i % 3] : NSColor(white: 0.93, alpha: 0.8),
-                size: scale * (Double.random(in: 0...1) < 0.3 ? 2 : 1)
+                size: size * (Double.random(in: 0...1) < 0.3 ? 2 : 1)
             ))
         }
     }
@@ -335,7 +364,7 @@ final class PondView: NSView {
                 x: cloud.midX + side * cloud.width / 2 * .random(in: 0.6...0.9),
                 y: cloud.minY + cloud.height * .random(in: 0.3...0.8),
                 vx: side * .random(in: 50...130), vy: .random(in: 40...150),
-                lifetime: .random(in: 0.3...0.6), color: crab.body, size: scale
+                lifetime: .random(in: 0.3...0.6), color: crab.body, size: crab.px
             ))
         }
     }
@@ -391,7 +420,8 @@ final class PondView: NSView {
         var walk = 0
         var raised = false
         var eyesShut = false
-        let pace = Double(crab.speed / 42)
+        let s = crab.size
+        let pace = Double(crab.speed / (42 * s))
         let frames = crab.personality.critter.walk.count
         switch crab.agent.state {
         case .working, .done:
@@ -399,11 +429,11 @@ final class PondView: NSView {
                 walk = Int(t / (0.12 / max(pace, 0.3))) % frames
             }
             if crab.agent.state == .working {
-                dy = walk % 2 == 0 ? 0 : scale
+                dy = walk % 2 == 0 ? 0 : crab.px
                 raised = Int(t / 0.5) % 2 == 0
             }
             if crab.personality.quirk == .hopper && crab.quirkActive {
-                dy += abs(sin(t * 7)) * 8
+                dy += abs(sin(t * 7)) * 8 * s
             }
             if crab.personality.quirk == .sightseer && crab.quirkActive {
                 raised = Int(t / 0.4) % 2 == 0
@@ -411,7 +441,7 @@ final class PondView: NSView {
         case .idle:
             eyesShut = true
         case .blocked:
-            dy = abs(sin(t * 5)) * 10
+            dy = abs(sin(t * 5)) * 10 * s
             raised = Int(t / 0.25) % 2 == 0
         case .error:
             dx = sin(t * 40) * 1.5
@@ -449,6 +479,11 @@ final class PondView: NSView {
                 hidden = beat.hidden
             }
         }
+        if crab.grow > 0 {
+            let squash = Sizing.squash(remaining: crab.grow)
+            motion.squashX *= squash.x
+            motion.squashY *= squash.y
+        }
         let flipped = crab.personality.critter.facesWalk && crab.dir > 0
         let key = Sprites.Key(id: crab.agent.id, critter: crab.personality.critter.id, walk: walk, raised: raised, eyesShut: eyesShut, flipped: flipped)
         return Pose(dx: dx, dy: dy, lift: lift, squashY: squashY, hidden: hidden, key: key, motion: motion)
@@ -476,7 +511,7 @@ final class PondView: NSView {
                 .font: NSFont.systemFont(ofSize: 10, weight: .bold),
                 .foregroundColor: NSColor.white.withAlphaComponent(0.7 * alpha * m.labelAlpha),
             ]
-            (text as NSString).draw(at: NSPoint(x: crab.x + crab.width - 4, y: ground + crab.height - 2 + CGFloat(z) * 3), withAttributes: attrs)
+            (text as NSString).draw(at: NSPoint(x: crab.x + crab.width - 4, y: ground + crab.height - 2 + CGFloat(z) * 3 * crab.size), withAttributes: attrs)
         }
     }
 
@@ -491,7 +526,7 @@ final class PondView: NSView {
                 for i in 0..<3 {
                     let angle = t * 7 + Double(i) * 2 * .pi / 3
                     let point = CGPoint(x: centre + CGFloat(cos(angle)) * crab.width * 0.35 - 4,
-                                        y: ground + crab.height + 1 + CGFloat(sin(angle)) * 3)
+                                        y: ground + crab.height + 1 + CGFloat(sin(angle)) * 3 * crab.size)
                     symbol("✦", at: point, size: 9, color: NSColor(hex: 0xFFC83D).withAlphaComponent(0.75 + 0.25 * CGFloat(sin(angle))))
                 }
             }
@@ -499,12 +534,12 @@ final class PondView: NSView {
             guard let heart = Choreography.heart(at: t) else { return }
             let a = act.crabs[0], b = act.crabs[1]
             let centre = (a.x + a.width / 2 + b.x + b.width / 2) / 2
-            symbol("♥", at: CGPoint(x: centre - 5, y: ground + max(a.height, b.height) * 0.7 + heart.rise),
+            symbol("♥", at: CGPoint(x: centre - 5, y: ground + max(a.height, b.height) * 0.7 + heart.rise * max(a.size, b.size)),
                    size: 12, color: NSColor(hex: 0xFF6FB5).withAlphaComponent(heart.alpha))
         case .dance:
             let crab = act.crabs[0]
             for note in Choreography.notes(at: t) {
-                symbol("♪", at: CGPoint(x: crab.x + crab.width / 2 - 4 + note.dx * 2, y: ground + crab.height + note.rise),
+                symbol("♪", at: CGPoint(x: crab.x + crab.width / 2 - 4 + note.dx * 2 * crab.size, y: ground + crab.height + note.rise * crab.size),
                        size: 12, color: NSColor.white.withAlphaComponent(0.9 * note.alpha))
             }
         case .leapfrog:
@@ -526,6 +561,7 @@ final class PondView: NSView {
     /// A jittering heap of pixel puffs with stars popping off its edge.
     private func drawCloud(_ act: Act, in ctx: CGContext) {
         let rect = cloudRect(act)
+        let scale = act.crabs.map(\.px).max() ?? self.scale
         var rng = SeededRandom(seed: "cloud\(Int(act.t / 0.07))")
         let count = 7
         let radius = max(3, Int(rect.height * 0.36 / scale))
@@ -575,9 +611,10 @@ final class PondView: NSView {
         let style = settings.labels
         let sorted = visible.sorted { $0.x < $1.x }
         let labels = sorted.map { crab -> (text: NSAttributedString, size: CGSize) in
-            let key = "\(style)|\(crab.agent.shortTitle)|\(crab.agent.state)|\(crab.agent.detail)|\(crab.personality.critter.id)"
+            let detail = crab.agent.detail(tokens: settings.labelTokens)
+            let key = "\(style)|\(crab.agent.shortTitle)|\(crab.agent.state)|\(detail)|\(crab.personality.critter.id)"
             if let cached = crab.label, cached.key == key { return (cached.text, cached.size) }
-            let text = LabelPainter.text(style, agent: crab.agent, body: crab.body)
+            let text = LabelPainter.text(style, agent: crab.agent, detail: detail, body: crab.body)
             let size = text.size()
             let box = CGSize(width: ceil(size.width) + style.padding.width, height: ceil(size.height) + style.padding.height)
             crab.label = (key, text, box)
@@ -587,7 +624,7 @@ final class PondView: NSView {
             (x: LabelLayout.boxX(centre: crab.x + crab.width / 2, width: label.size.width, stripWidth: bounds.width), width: label.size.width)
         }
         let levels = LabelLayout.levels(for: spans, count: labelLevels)
-        let tallest = CGFloat(critters.map(\.height).max() ?? 14) * scale
+        let tallest = visible.map(\.height).max() ?? 14 * scale
         let base = ground + tallest + (style == .bubble ? 12 : 8)
         for i in sorted.indices.sorted(by: { levels[$0] > levels[$1] }) {
             let crab = sorted[i]

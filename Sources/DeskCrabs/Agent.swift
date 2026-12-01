@@ -54,9 +54,10 @@ struct Agent: Equatable {
     var session: String?
     var pid: Int32?
     var parentPid: Int32?
+    var contextTokens: Int?
 
     init(id: String, kind: AgentKind, state: AgentState, title: String, folder: String,
-         session: String? = nil, pid: Int32? = nil, parentPid: Int32? = nil) {
+         session: String? = nil, pid: Int32? = nil, parentPid: Int32? = nil, contextTokens: Int? = nil) {
         self.id = id
         self.kind = kind
         self.state = state
@@ -65,6 +66,7 @@ struct Agent: Equatable {
         self.session = session
         self.pid = pid
         self.parentPid = parentPid
+        self.contextTokens = contextTokens
     }
 
     init?(row: [String: Any]) {
@@ -80,8 +82,11 @@ struct Agent: Equatable {
         )
     }
 
-    var detail: String {
-        [kind.displayName, folder, session ?? ""]
+    var detail: String { detail(tokens: false) }
+
+    /// Agent, folder and Rex session, plus the context size when `tokens` is set and it's known.
+    func detail(tokens: Bool) -> String {
+        [kind.displayName, folder, session ?? "", tokens ? contextTokens.map(Sizing.tokenText) ?? "" : ""]
             .filter { !$0.isEmpty }
             .joined(separator: " · ")
     }

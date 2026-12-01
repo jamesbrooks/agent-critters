@@ -282,7 +282,7 @@ import Testing
     @Test func onlyPillAndBubbleShowTheDetailLine() throws {
         let agent = try #require(Agent(row: ["id": "b", "program": "claude", "cwd": "/x/app", "title": "Fix", "state": "done"]))
         for style in LabelStyle.allCases {
-            let text = LabelPainter.text(style, agent: agent, body: .red).string
+            let text = LabelPainter.text(style, agent: agent, detail: agent.detail, body: .red).string
             #expect(text.hasPrefix("✓ Fix"))
             #expect(text.contains("\n") == style.showsDetail)
         }

@@ -16,6 +16,8 @@ struct Personality {
     let quirk: Quirk
     let speed: CGFloat
     let critter: Critter
+    /// In [0, 1), from its own seed so it doesn't move when the critter list changes.
+    let randomSize: Double
 
     static let colors: [UInt32] = [
         0xE5533D, 0xF28C28, 0xF2C12E, 0x8BC34A, 0x26A69A, 0x42A5F5,
@@ -33,6 +35,8 @@ struct Personality {
         quirk = Quirk.allCases.randomElement(using: &rng)!
         speed = CGFloat.random(in: 0.7...1.4, using: &rng)
         critter = critters.randomElement(using: &rng) ?? Critter.all[0]
+        var sizeRng = SeededRandom(seed: "size:" + id)
+        randomSize = Double.random(in: 0..<1, using: &sizeRng)
     }
 
     var turnRange: ClosedRange<Double> {

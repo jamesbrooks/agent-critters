@@ -12,6 +12,9 @@ struct Settings: Equatable {
     var interactions = Set(Interaction.allCases)
     var interactionInterval = 20.0
     var scale = 3.0
+    var size = SizeMode.context
+    var sizeTokens = 200_000
+    var labelTokens = true
     var pollInterval = 2.0
     var arrivals = true
 
@@ -43,7 +46,13 @@ struct Settings: Equatable {
         }
         if let v = number("interactionInterval", in: 5...3600) { interactionInterval = v }
         if let v = number("scale", in: 2...5) { scale = v.rounded() }
+        if let v = text("size").flatMap(SizeMode.init) { size = v }
+        if let v = number("sizeTokens", in: 10_000...2_000_000) { sizeTokens = Int(v) }
         if let v = number("pollInterval", in: 1...30) { pollInterval = v }
+        switch text("labelTokens") {
+        case "false", "no", "0": labelTokens = false
+        default: labelTokens = true
+        }
         switch text("arrivals") {
         case "false", "no", "0": arrivals = false
         default: arrivals = true

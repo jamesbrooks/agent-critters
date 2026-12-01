@@ -87,12 +87,12 @@ enum Choreography {
     static let knockHeight: CGFloat = 12
 
     /// The loser is pushed away by `away` (+1 or -1) once the cloud clears.
-    static func scuffle(at t: Double, loser: Bool, away: CGFloat) -> Beat {
+    static func scuffle(at t: Double, loser: Bool, away: CGFloat, size: CGFloat = 1) -> Beat {
         var beat = Beat(hidden: cloud.contains(t))
         guard loser, t >= knock.lowerBound else { return beat }
         let k = CGFloat(min((t - knock.lowerBound) / (knock.upperBound - knock.lowerBound), 1))
-        beat.dx = away * knockDistance * k
-        beat.lift = 4 * knockHeight * k * (1 - k)
+        beat.dx = away * knockDistance * size * k
+        beat.lift = 4 * knockHeight * size * k * (1 - k)
         beat.raised = k < 1
         return beat
     }
@@ -121,13 +121,13 @@ enum Choreography {
 
     private static let danceSpots: [CGFloat] = [0, -5, 5, -5, 0]
 
-    /// Four hops side to side, flipping its arms each hop.
-    static func dance(at t: Double) -> Beat {
+    /// Four hops side to side, flipping its arms each hop; `size` scales the hops.
+    static func dance(at t: Double, size: CGFloat = 1) -> Beat {
         let hop = 0.5
         let i = min(Int(max(t, 0) / hop), 3)
         let k = CGFloat(min(max((t - Double(i) * hop) / hop, 0), 1))
         let dx = danceSpots[i] + (danceSpots[i + 1] - danceSpots[i]) * k
-        return Beat(dx: dx, lift: sin(.pi * k) * 8, raised: i % 2 == 0)
+        return Beat(dx: dx * size, lift: sin(.pi * k) * 8 * size, raised: i % 2 == 0)
     }
 
     /// The two floating notes: sideways drift, rise and alpha.

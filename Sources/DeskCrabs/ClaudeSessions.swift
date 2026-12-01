@@ -72,10 +72,10 @@ struct ClaudeSession: Equatable {
     var folder: String { (cwd as NSString).lastPathComponent }
 }
 
-/// Finds Claude Code sessions on disk and the titles in their transcripts.
+/// Finds Claude Code sessions on disk, with the titles and context sizes in their transcripts.
 final class ClaudeSessions {
     private let configDirs: [String]
-    private let titles = TranscriptTitles()
+    private let transcripts = TranscriptReader()
     private var transcriptPaths: [String: (path: String?, checked: Date)] = [:]
 
     init(configDirs: [String]? = nil) {
@@ -102,11 +102,12 @@ final class ClaudeSessions {
                       let process = info(session.pid), session.isOwned(by: process),
                       seen.insert(session.sessionId).inserted
                 else { continue }
-                let title = session.givenName ?? transcript(for: session, in: dir, now: now).flatMap(titles.title) ?? ""
+                let read = transcript(for: session, in: dir, now: now).flatMap(transcripts.read)
                 out.append(Agent(
                     id: "claude:" + session.sessionId, kind: .claude,
                     state: ClaudeSession.state(status: session.status, updatedAt: session.statusUpdatedAt, now: now),
-                    title: title, folder: session.folder, pid: session.pid
+                    title: session.givenName ?? read?.title ?? "", folder: session.folder, pid: session.pid,
+                    contextTokens: read?.contextTokens
                 ))
             }
         }
@@ -135,13 +136,20 @@ final class ClaudeSessions {
     }
 }
 
-/// Reads session titles from Claude Code transcripts, reading only what was appended since the last look.
-final class TranscriptTitles {
+/// What a Claude Code transcript says about its session.
+struct Transcript: Equatable {
+    var title: String?
+    var contextTokens: Int?
+}
+
+/// Reads titles and context sizes from Claude Code transcripts, reading only what was appended since the last look.
+final class TranscriptReader {
     private struct Entry {
         var offset: UInt64 = 0
         var custom: String?
         var agent: String?
         var ai: String?
+        var tokens: Int?
     }
 
     private static let markers: [(marker: Data, key: String, slot: WritableKeyPath<Entry, String?>)] = [
@@ -149,10 +157,11 @@ final class TranscriptTitles {
         (Data(#""type":"agent-name""#.utf8), "agentName", \.agent),
         (Data(#""type":"ai-title""#.utf8), "aiTitle", \.ai),
     ]
+    private static let assistant = Data(#""type":"assistant""#.utf8)
 
     private var entries: [String: Entry] = [:]
 
-    func title(_ path: String) -> String? {
+    func read(_ path: String) -> Transcript? {
         guard let size = (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? UInt64 else {
             entries[path] = nil
             return nil
@@ -169,20 +178,44 @@ final class TranscriptTitles {
             }
         }
         entries[path] = entry
-        return entry.custom ?? entry.agent ?? entry.ai
+        return Transcript(title: entry.custom ?? entry.agent ?? entry.ai, contextTokens: entry.tokens)
     }
 
-    /// Looks only at the last line of each title kind in the chunk, as later ones replace earlier ones.
+    /// Looks only at the last line of each kind in the chunk, as later ones replace earlier ones.
     private static func scan(_ chunk: Data, into entry: inout Entry) {
         for (marker, key, slot) in markers {
-            guard let hit = chunk.range(of: marker, options: .backwards) else { continue }
-            let start = chunk[..<hit.lowerBound].lastIndex(of: UInt8(ascii: "\n")).map { $0 + 1 } ?? chunk.startIndex
-            let end = chunk[hit.upperBound...].firstIndex(of: UInt8(ascii: "\n")) ?? chunk.endIndex
-            guard let json = try? JSONSerialization.jsonObject(with: chunk[start..<end]) as? [String: Any],
+            guard let hit = chunk.range(of: marker, options: .backwards),
+                  let json = line(around: hit, in: chunk),
                   let value = (json[key] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
                   !value.isEmpty
             else { continue }
             entry[keyPath: slot] = value
         }
+        var before = chunk.endIndex
+        while let hit = chunk.range(of: assistant, options: .backwards, in: chunk.startIndex..<before) {
+            before = chunk[..<hit.lowerBound].lastIndex(of: UInt8(ascii: "\n")) ?? chunk.startIndex
+            if let json = line(around: hit, in: chunk), let tokens = contextTokens(json) {
+                entry.tokens = tokens
+                return
+            }
+            if before == chunk.startIndex { return }
+        }
+    }
+
+    private static func line(around hit: Range<Data.Index>, in chunk: Data) -> [String: Any]? {
+        let start = chunk[..<hit.lowerBound].lastIndex(of: UInt8(ascii: "\n")).map { $0 + 1 } ?? chunk.startIndex
+        let end = chunk[hit.upperBound...].firstIndex(of: UInt8(ascii: "\n")) ?? chunk.endIndex
+        return try? JSONSerialization.jsonObject(with: chunk[start..<end]) as? [String: Any]
+    }
+
+    /// Everything the model read on a main-thread assistant message: fresh input plus cache reads and writes.
+    static func contextTokens(_ json: [String: Any]) -> Int? {
+        guard json["type"] as? String == "assistant", json["isSidechain"] as? Bool != true,
+              let message = json["message"] as? [String: Any], message["model"] as? String != "<synthetic>",
+              let usage = message["usage"] as? [String: Any]
+        else { return nil }
+        let keys = ["input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"]
+        let total = keys.compactMap { (usage[$0] as? NSNumber)?.intValue }.reduce(0, +)
+        return total > 0 ? total : nil
     }
 }

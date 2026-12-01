@@ -64,7 +64,7 @@ enum LabelPainter {
         }
     }
 
-    static func text(_ style: LabelStyle, agent: Agent, body: NSColor) -> NSAttributedString {
+    static func text(_ style: LabelStyle, agent: Agent, detail: String, body: NSColor) -> NSAttributedString {
         let titleSize: CGFloat = style == .sign || style == .tag ? 10 : 11
         let titleWeight: NSFont.Weight = style == .sign ? .bold : .semibold
         let titleColor: NSColor
@@ -94,8 +94,8 @@ enum LabelPainter {
             .font: NSFont.systemFont(ofSize: titleSize, weight: titleWeight),
             .foregroundColor: titleColor,
         ]))
-        if style.showsDetail && !agent.detail.isEmpty {
-            out.append(NSAttributedString(string: "\n" + agent.detail, attributes: [
+        if style.showsDetail && !detail.isEmpty {
+            out.append(NSAttributedString(string: "\n" + detail, attributes: [
                 .font: NSFont.systemFont(ofSize: 9),
                 .foregroundColor: detailColor,
             ]))

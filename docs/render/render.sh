@@ -6,7 +6,8 @@ cd "$(dirname "$0")/../.."
 export ROOT=$PWD
 export CHROME=${CHROME:-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"}
 export PAGE="file://${ROOT// /%20}/docs/render/render.html"
-export WORK=$(mktemp -d "${TMPDIR:-/tmp}/critters-render.XXXXXX")
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/critters-render.XXXXXX")
+export WORK
 trap 'rm -rf "$WORK"' EXIT
 
 [ -x "$CHROME" ] || { echo "Chrome not found at $CHROME (set CHROME)"; exit 1; }

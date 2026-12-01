@@ -74,56 +74,53 @@ import Testing
 }
 
 @Suite struct SpriteTests {
-    @Test(arguments: CrabStyle.allCases)
-    func everyPoseOfEveryStyleIsAFullGrid(style: CrabStyle) {
-        let size = Sprites.size(of: style)
+    static let ids = Critter.all.map(\.id)
+
+    static func critter(_ id: String) -> Critter { Critter.all.first { $0.id == id }! }
+
+    @Test(arguments: ids)
+    func everyPoseOfEveryCritterIsAFullGrid(id: String) {
+        let critter = Self.critter(id)
         for hat in Hat.allCases {
-            for legs in 0...1 {
+            for walk in critter.walk.indices {
                 for flags in 0..<8 {
-                    let key = Sprites.Key(id: "x", legs: legs, clawsUp: flags & 1 != 0, eyesShut: flags & 2 != 0, flipped: flags & 4 != 0)
-                    let rows = Sprites.rows(for: key, style: style, hat: hat)
-                    #expect(rows.count == size.height)
-                    #expect(rows.allSatisfy { $0.count == size.width })
+                    let key = Sprites.Key(id: "x", walk: walk, raised: flags & 1 != 0, eyesShut: flags & 2 != 0, flipped: flags & 4 != 0)
+                    let rows = Sprites.rows(for: key, critter: critter, hat: hat)
+                    #expect(rows.count == critter.height)
+                    #expect(rows.allSatisfy { $0.count == critter.width })
                 }
             }
         }
     }
 
-    @Test(arguments: CrabStyle.allCases)
-    func shutEyesHaveNoWhites(style: CrabStyle) {
-        let key = Sprites.Key(id: "x", legs: 0, clawsUp: false, eyesShut: true)
-        let rows = Sprites.rows(for: key, style: style, hat: .none).joined()
+    @Test(arguments: ids)
+    func shutEyesHaveNoWhites(id: String) {
+        let key = Sprites.Key(id: "x", walk: 0, raised: false, eyesShut: true)
+        let rows = Sprites.rows(for: key, critter: Self.critter(id), hat: .none).joined()
         #expect(!rows.contains("E"))
         #expect(!rows.contains("P"))
     }
 
     @Test func hatsSitOnTheHead() {
-        let key = Sprites.Key(id: "x", legs: 0, clawsUp: false, eyesShut: false)
-        let rows = Sprites.rows(for: key, style: .compact, hat: .crown)
+        let key = Sprites.Key(id: "x", walk: 0, raised: false, eyesShut: false)
+        let rows = Sprites.rows(for: key, critter: Self.critter("compact"), hat: .crown)
         #expect(rows.prefix(4).joined().contains("Y"))
     }
 
     @Test func flippingMirrorsTheCrab() {
-        let key = Sprites.Key(id: "x", legs: 0, clawsUp: false, eyesShut: false)
+        let key = Sprites.Key(id: "x", walk: 0, raised: false, eyesShut: false)
         var flipped = key
         flipped.flipped = true
-        let a = Sprites.rows(for: key, style: .fiddler, hat: .none)
-        let b = Sprites.rows(for: flipped, style: .fiddler, hat: .none)
+        let fiddler = Self.critter("fiddler")
+        let a = Sprites.rows(for: key, critter: fiddler, hat: .none)
+        let b = Sprites.rows(for: flipped, critter: fiddler, hat: .none)
         #expect(b == a.map { String($0.reversed()) })
     }
 
-    @Test func readsTheStylesSetting() {
-        #expect(CrabStyle.parse(nil) == CrabStyle.allCases)
-        #expect(CrabStyle.parse("") == CrabStyle.allCases)
-        #expect(CrabStyle.parse("compact") == [.compact])
-        #expect(CrabStyle.parse(" Pebble, handsup ,nonsense") == [.handsUp, .pebble])
-        #expect(CrabStyle.parse("nonsense") == CrabStyle.allCases)
-    }
-
-    @Test func crabsOnlyUseTheChosenStyles() {
-        let styles: [CrabStyle] = [.pebble, .fiddler]
-        let picked = Set((0..<40).map { Personality(id: "block:\($0)", styles: styles).style })
-        #expect(picked == Set(styles))
+    @Test func crabsOnlyUseTheChosenCritters() {
+        let chosen = Critter.select(["pebble", "fiddler"])
+        let picked = Set((0..<40).map { Personality(id: "block:\($0)", critters: chosen).critter.id })
+        #expect(picked == ["pebble", "fiddler"])
     }
 }
 

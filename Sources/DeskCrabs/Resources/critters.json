@@ -1,0 +1,716 @@
+[
+  {
+    "id": "classic",
+    "name": "Classic crab",
+    "group": "crab",
+    "note": "A wide crab with big claws on stalks and three legs a side.",
+    "eyeRow": 2,
+    "rows": [
+      ".DD............DD.",
+      "D..D..........D..D",
+      "DBBD..EP..PE..DBBD",
+      ".BB...DD..DD...BB.",
+      "..B...BBBBBB...B..",
+      "..BBBHHHHHHHHBBB..",
+      "..BBBBBBBBBBBBBB..",
+      ".BBBBBBBBBBBBBBBB.",
+      ".DBBBBBBBBBBBBBBD.",
+      "..DDDDDDDDDDDDDD.."
+    ],
+    "raised": {
+      "0": "DD..............DD",
+      "1": "D.D............D.D"
+    },
+    "walk": [
+      [".L.L.L......L.L.L.", "L.L.L........L.L.L"],
+      ["..L.L.L....L.L.L..", ".L.L.L......L.L.L."]
+    ],
+    "facesWalk": false,
+    "hats": true
+  },
+  {
+    "id": "compact",
+    "name": "Compact crab",
+    "group": "crab",
+    "note": "The classic crab squeezed narrower, with two legs a side.",
+    "eyeRow": 2,
+    "rows": [
+      ".DD........DD.",
+      "D..D......D..D",
+      "DBD.EP..PE.DBD",
+      ".BB.DD..DD.BB.",
+      "..B.BBBBBB.B..",
+      "..BHHHHHHHHB..",
+      "..BBBBBBBBBB..",
+      ".BBBBBBBBBBBB.",
+      ".DBBBBBBBBBBD.",
+      "..DDDDDDDDDD.."
+    ],
+    "raised": {
+      "0": "DD..........DD",
+      "1": "D.D........D.D"
+    },
+    "walk": [
+      [".L.L......L.L.", "L.L........L.L"],
+      ["..L.L....L.L..", ".L.L......L.L."]
+    ],
+    "facesWalk": false,
+    "hats": true
+  },
+  {
+    "id": "handsUp",
+    "name": "Hands-up crab",
+    "group": "crab",
+    "note": "A crab that always holds its claws up high beside its head.",
+    "eyeRow": 3,
+    "rows": [
+      "D..D....D..D",
+      "DBBD....DBBD",
+      ".BB......BB.",
+      ".B.EP..PE.B.",
+      ".B.DD..DD.B.",
+      ".BBBBBBBBBB.",
+      ".BHHHHHHHHB.",
+      "BBBBBBBBBBBB",
+      "DBBBBBBBBBBD",
+      ".DDDDDDDDDD."
+    ],
+    "raised": {
+      "0": "DD.D....D.DD",
+      "1": ".DBD....DBD."
+    },
+    "walk": [
+      ["L.L......L.L", ".L.L....L.L."],
+      [".L.L....L.L.", "L.L......L.L"]
+    ],
+    "facesWalk": false,
+    "hats": true
+  },
+  {
+    "id": "pebble",
+    "name": "Pebble crab",
+    "group": "crab",
+    "note": "A round little crab with eyes on stalks and small side claws.",
+    "eyeRow": 0,
+    "rows": [
+      "...EP....PE...",
+      "....D....D....",
+      "...BBBBBBBB...",
+      "DD.BHHHHHHB.DD",
+      "DBDBBBBBBBBDBD",
+      ".DBBBBBBBBBBD.",
+      "..BBBBBBBBBB..",
+      "...DDDDDDDDD.."
+    ],
+    "raised": {
+      "2": "D..BBBBBBBB..D",
+      "3": "DD.BHHHHHHB.DD",
+      "4": ".DDBBBBBBBBDD."
+    },
+    "walk": [
+      ["..L.L....L.L..", ".L.L......L.L."],
+      [".L.L......L.L.", "..L.L....L.L.."]
+    ],
+    "facesWalk": false,
+    "hats": true
+  },
+  {
+    "id": "fiddler",
+    "name": "Fiddler crab",
+    "group": "crab",
+    "note": "A side-on crab with one huge claw that it waves as it walks.",
+    "eyeRow": 2,
+    "rows": [
+      "DDD...........",
+      "D.DD..........",
+      "DBBD.EP..PE...",
+      ".BBB.DD..DD.D.",
+      "..BBBBBBBBBBDB",
+      "...BHHHHHHHB..",
+      "..BBBBBBBBBBB.",
+      "..DBBBBBBBBBD.",
+      "...DDDDDDDDD.."
+    ],
+    "raised": {
+      "0": "DD.D..........",
+      "1": "DBBD..........",
+      "2": "DBBD.EP..PE.DD"
+    },
+    "walk": [
+      ["..L.L....L.L..", ".L.L......L.L."],
+      ["...L.L..L.L...", "..L.L....L.L.."]
+    ],
+    "facesWalk": true,
+    "hats": true
+  },
+  {
+    "id": "octopus",
+    "name": "Octopus",
+    "group": "sea",
+    "note": "A round octopus that wiggles along on its tentacles and throws two of them up when excited.",
+    "eyeRow": 3,
+    "rows": [
+      "....BBBB....",
+      "..BHHHBBBB..",
+      ".BHBBBBBBBB.",
+      ".BBEPBBPEBB.",
+      ".BBBBBBBBBB.",
+      "..BBBDDBBB..",
+      "..BBBBBBBB.."
+    ],
+    "raised": {
+      "0": "B...BBBB...B",
+      "1": "B.BHHHBBBB.B",
+      "2": "BBHBBBBBBBBB"
+    },
+    "walk": [
+      ["..B.B..B.B..", ".B..B..B..B.", "B..B....B..B"],
+      ["..B.B..B.B..", "..B.B..B.B..", ".B.B....B.B."]
+    ],
+    "facesWalk": false,
+    "hats": true
+  },
+  {
+    "id": "pufferfish",
+    "name": "Pufferfish",
+    "group": "sea",
+    "note": "A side-on pufferfish with a pale belly that puffs its spines out when it gets excited.",
+    "eyeRow": 3,
+    "rows": [
+      "............",
+      "...DBBBBD...",
+      "..BHHBBBBB.D",
+      ".BPEBBBBBBDD",
+      "MBBBBBBBBB.D",
+      ".BWWWWWWB...",
+      "..DDDDDD...."
+    ],
+    "raised": {
+      "0": "..D.D.D.D...",
+      "1": ".DDBBBBBDD..",
+      "6": ".DDDDDDDDD.."
+    },
+    "walk": [
+      ["..D....D....", "............"],
+      ["...D..D.....", "...D..D....."]
+    ],
+    "facesWalk": true,
+    "hats": true
+  },
+  {
+    "id": "jellyfish",
+    "name": "Jellyfish",
+    "group": "sea",
+    "note": "A drifting jellyfish with a glossy bell and trailing tentacles that sway as it floats.",
+    "eyeRow": 3,
+    "rows": [
+      "....BBBB....",
+      "..BHHBBBBB..",
+      ".BHBBBBBBBB.",
+      ".BEPBBBBPEB.",
+      ".BBBBBBBBBB.",
+      ".DDDDDDDDDD."
+    ],
+    "raised": {
+      "2": "BBHBBBBBBBBB",
+      "3": "BBEPBBBBPEBB",
+      "1": "B.BHHBBBBB.B",
+      "0": "B...BBBB...B"
+    },
+    "walk": [
+      ["..H.H..H.H..", "..H.H..H.H..", ".H.H..H.H..."],
+      ["..H.H..H.H..", "...H.H..H.H.", "..H.H..H.H.."]
+    ],
+    "facesWalk": false,
+    "hats": true
+  },
+  {
+    "id": "hermit",
+    "name": "Hermit crab",
+    "group": "sea",
+    "note": "A small orange crab carrying a spiral shell on its back.",
+    "eyeRow": 2,
+    "rows": [
+      ".....DDDDD...",
+      "....DBBBBBD..",
+      "PE.DBHHHHHBD.",
+      ".O.DBHDDDHBBD",
+      "OOODBHDBDHBBD",
+      "O.OODBHHDBBD.",
+      "OOOOODBBBBD..",
+      ".OO...DDDD..."
+    ],
+    "raised": {
+      "0": "OO...DDDDD...",
+      "1": "O.O.DBBBBBD..",
+      "4": ".OODBHDBDHBBD",
+      "5": "..OODBHHDBBD.",
+      "6": ".OOOODBBBBD.."
+    },
+    "walk": [
+      ["..O.O.O......"],
+      [".O.O.O......."]
+    ],
+    "facesWalk": true,
+    "hats": false
+  },
+  {
+    "id": "frog",
+    "name": "Frog",
+    "group": "land",
+    "note": "A frog with bulging eyes and a pale belly that hops along in little bounds.",
+    "eyeRow": 1,
+    "rows": [
+      "...HH....HH...",
+      "..HEPH..HPEH..",
+      "..BBBBBBBBBB..",
+      ".BBBBBBBBBBBB.",
+      ".BBBDDDDDDBBB.",
+      "..BBHHHHHHBB..",
+      "..BBHHHHHHBB.."
+    ],
+    "raised": {
+      "1": "D.HEPH..HPEH.D",
+      "2": "D.BBBBBBBBBB.D",
+      "3": "DDBBBBBBBBBBDD"
+    },
+    "walk": [
+      ["..LL.L..L.LL..", ".LL........LL."],
+      ["...LL....LL...", "..LL......LL.."]
+    ],
+    "facesWalk": false,
+    "hats": true
+  },
+  {
+    "id": "snail",
+    "name": "Snail",
+    "group": "land",
+    "note": "A slow snail with a spiral shell and eye stalks that rears up when it gets excited.",
+    "eyeRow": 1,
+    "rows": [
+      ".......DDDD..",
+      "PE.PE.DBBBBD.",
+      ".H..H.DBDDBBD",
+      ".H..HDBDBBDBD",
+      ".HHHHDBDBDDBD",
+      "HHHHHDBBDDBBD",
+      "HHHHHHDBBBBD.",
+      ".HHHHHHHHHHHH"
+    ],
+    "raised": {
+      "4": ".HHHHDBDBDDBD",
+      "5": ".HHHHDBBDDBBD",
+      "6": "..HHHHDBBBBD.",
+      "7": "...HHHHHHHHHH"
+    },
+    "walk": [
+      [".DD.DD.DD.DD."],
+      ["DD.DD.DD.DD.."]
+    ],
+    "facesWalk": true,
+    "hats": false
+  },
+  {
+    "id": "beetle",
+    "name": "Beetle",
+    "group": "land",
+    "note": "A round beetle with a split shell, dark spots and twitchy antennae.",
+    "eyeRow": 2,
+    "rows": [
+      "..L......L..",
+      "...L....L...",
+      "..DEPDDPED..",
+      ".BBBBDDBBBB.",
+      "BHHBBDDBBHHB",
+      "BBKBBDDBBKBB",
+      "BBBBBDDBBBBB",
+      ".BBKBDDBKBB.",
+      "..BBBDDBBB.."
+    ],
+    "raised": {
+      "0": "L.L......L.L",
+      "1": ".L.L....L.L.",
+      "3": "LBBBBDDBBBBL"
+    },
+    "walk": [
+      [".L.L....L.L."],
+      ["L.L......L.L"]
+    ],
+    "facesWalk": false,
+    "hats": true
+  },
+  {
+    "id": "hedgehog",
+    "name": "Hedgehog",
+    "group": "land",
+    "note": "A side-on hedgehog with a pale face and spines that bristle when it is excited.",
+    "eyeRow": 4,
+    "rows": [
+      ".............",
+      "....D.D.D.D..",
+      "...DDDDDDDDD.",
+      "..HDBDBDBDDDD",
+      ".HPEHDBDBDDDD",
+      "KHHHHHDDDDDD.",
+      ".HHHHHHHHHHH."
+    ],
+    "raised": {
+      "0": "....D.D.D.D..",
+      "1": "...DDDDDDDDD.",
+      "2": "..DDBDBDBDDDD",
+      "3": "..HDBDBDBDDDD"
+    },
+    "walk": [
+      ["..L.L...L.L.."],
+      [".L.L...L.L..."]
+    ],
+    "facesWalk": true,
+    "hats": true
+  },
+  {
+    "id": "cat",
+    "name": "Cat",
+    "group": "land",
+    "note": "A sitting cat with pointed ears, a pink nose and a curled tail.",
+    "eyeRow": 3,
+    "rows": [
+      "..B......B...",
+      "..HB....BH...",
+      "..BBBBBBBB...",
+      ".BEPBBBBPEB..",
+      ".BBBBMMBBBB..",
+      "..BBBBBBBB..D",
+      "...BHHHHB..D.",
+      "..BBHHHHBB.D.",
+      "..BBBBBBBBD.."
+    ],
+    "raised": {
+      "4": "LBBBBMMBBBBL.",
+      "3": "LBEPBBBBPEBL.",
+      "5": "..BBBBBBBB..D"
+    },
+    "walk": [
+      ["..L.L..L.L..."],
+      ["...L.L.L.L..."]
+    ],
+    "facesWalk": false,
+    "hats": true
+  },
+  {
+    "id": "owl",
+    "name": "Owl",
+    "group": "sky",
+    "note": "A round owl with ear tufts, big white eye rings and a little yellow beak.",
+    "eyeRow": 3,
+    "rows": [
+      "..D......D..",
+      "..DBBBBBBD..",
+      "..BWWBBWWB..",
+      "..WEPWWPEW..",
+      "..BWWYYWWB..",
+      ".DBBBYYBBBD.",
+      ".DBHHHHHHBD.",
+      ".DBHDHHDHBD.",
+      ".DBHHHHHHBD.",
+      "..DBBBBBBD.."
+    ],
+    "raised": {
+      "4": "D.BWWYYWWB.D",
+      "5": "DDBBBYYBBBDD",
+      "6": ".DBHHHHHHBD."
+    },
+    "walk": [
+      ["...YY..YY..."],
+      ["..YY....YY.."]
+    ],
+    "facesWalk": false,
+    "hats": true
+  },
+  {
+    "id": "bee",
+    "name": "Bee",
+    "group": "sky",
+    "note": "A striped bee with see-through wings that buzzes along with its legs dangling.",
+    "eyeRow": 3,
+    "rows": [
+      ".L...WW.WW..",
+      "..L.WWWWWW..",
+      ".BBBBKBKBB..",
+      "BPEBBKBKBBB.",
+      "BBBBBKBKBBBK",
+      ".BBBBKBKBB..",
+      "..DDDKDKD..."
+    ],
+    "raised": {
+      "0": "L...WW..WW..",
+      "1": ".L.WWW..WWW.",
+      "2": ".BBBWKWKBB.."
+    },
+    "walk": [
+      ["..L.L.L.....", ".L.L.L......"],
+      ["..L.L.L.....", "...L.L.L...."]
+    ],
+    "facesWalk": true,
+    "hats": true
+  },
+  {
+    "id": "bat",
+    "name": "Bat",
+    "group": "sky",
+    "note": "A little bat with big ears, tiny fangs and scalloped wings.",
+    "eyeRow": 3,
+    "rows": [
+      "....B....B....",
+      "....BB..BB....",
+      "D...BBBBBB...D",
+      "DD.BEPBBPEB.DD",
+      "DDDBBBBBBBBDDD",
+      "DBDDBWBBWBDDBD",
+      "D.D.DBBBBD.D.D",
+      ".....DBBD....."
+    ],
+    "raised": {
+      "0": "D...B....B...D",
+      "1": "DD..BB..BB..DD",
+      "2": "DDD.BBBBBB.DDD",
+      "5": ".BDDBWBBWBDDB.",
+      "6": "..D.DBBBBD.D.."
+    },
+    "walk": [
+      [".....L..L.....", "D............D"],
+      [".....L..L.....", ".............."]
+    ],
+    "facesWalk": false,
+    "hats": true
+  },
+  {
+    "id": "ghost",
+    "name": "Ghost",
+    "group": "fantasy",
+    "note": "A friendly ghost with a wavy hem and stubby arms.",
+    "eyeRow": 3,
+    "rows": [
+      "....BBBB....",
+      "...BHHBBB...",
+      "..BHBBBBBB..",
+      "..BEPBBPEB..",
+      ".BBBBKKBBBB.",
+      "BBBBBBBBBBBB",
+      "B.BBBBBBBB.B",
+      "..BBBBBBBB.."
+    ],
+    "raised": {
+      "3": "B.BEPBBPEB.B",
+      "4": "BBBBBKKBBBBB",
+      "5": ".BBBBBBBBBB.",
+      "6": "..BBBBBBBB.."
+    },
+    "walk": [
+      ["..BB.BB.BB..", "..B..B..B..."],
+      ["..B.BB.BB.B.", "...B..B..B.."]
+    ],
+    "facesWalk": false,
+    "hats": true
+  },
+  {
+    "id": "slime",
+    "name": "Slime",
+    "group": "fantasy",
+    "note": "A wobbly slime blob that squashes flat and stretches tall as it moves.",
+    "eyeRow": 4,
+    "rows": [
+      ".....BB.....",
+      "....BHHB....",
+      "...BHBBBB...",
+      "..BHBBBBBB..",
+      ".BBEPBBPEBB.",
+      ".BBBBDDBBBB."
+    ],
+    "raised": {
+      "2": "B..BHBBBB..B",
+      "3": "BBBHBBBBBBBB"
+    },
+    "walk": [
+      ["BBBBBBBBBBBB", "DDDDDDDDDDDD"],
+      [".BBBBBBBBBB.", "..DDDDDDDD.."]
+    ],
+    "facesWalk": false,
+    "hats": true
+  },
+  {
+    "id": "dragon",
+    "name": "Dragon",
+    "group": "fantasy",
+    "note": "A tiny side-on dragon with stubby horns, a folded wing and a pointed tail.",
+    "eyeRow": 2,
+    "rows": [
+      "..D.D.........",
+      ".BBBB...DD....",
+      "BPEBB..DDDD...",
+      "BBBBB.DDDDD...",
+      ".KBBBBBBBBB...",
+      "...BHHHHBBBB..",
+      "...BHHHHBBBBB.",
+      "....BBBBB..BBD",
+      "...........DD."
+    ],
+    "raised": {
+      "0": "..D.D...D.....",
+      "1": ".BBBB..DDD....",
+      "2": "BPEBB.DDDD....",
+      "3": "BBBBB.DDDD...."
+    },
+    "walk": [
+      ["....L...L.....", "...LL..LL....."],
+      ["...L.....L....", "..LL....LL...."]
+    ],
+    "facesWalk": true,
+    "hats": true
+  },
+  {
+    "id": "mushroom",
+    "name": "Mushroom",
+    "group": "fantasy",
+    "note": "A spotted mushroom person with a wide cap and a pale stalk.",
+    "eyeRow": 5,
+    "rows": [
+      "....BBBB....",
+      "..BBWBBBBB..",
+      ".BBWWBBWBBB.",
+      "BBBBBBBWWBBB",
+      "DDDDDDDDDDDD",
+      "..WEPWWPEW..",
+      "..WWWKKWWW..",
+      "...WWWWWW..."
+    ],
+    "raised": {
+      "5": "L.WEPWWPEW.L",
+      "6": ".LWWWKKWWWL."
+    },
+    "walk": [
+      ["..LL....LL.."],
+      ["...LL..LL..."]
+    ],
+    "facesWalk": false,
+    "hats": false
+  },
+  {
+    "id": "robot",
+    "name": "Robot",
+    "group": "bot",
+    "note": "A boxy little robot with a screen face, an antenna and steel arms.",
+    "eyeRow": 4,
+    "rows": [
+      ".....R......",
+      ".....S......",
+      "..BBBBBBBB..",
+      "..BKKKKKKB..",
+      "..BKEPEPKB..",
+      "..BBBBBBBB..",
+      "....SSSS....",
+      ".SBBBBBBBBS.",
+      ".SBHRYHHBBS.",
+      ".SBBBBBBBBS.",
+      "...BBBBBB..."
+    ],
+    "raised": {
+      "5": "S.BBBBBBBB.S",
+      "6": "S...SSSS...S",
+      "7": "SSBBBBBBBBSS",
+      "8": "..BHRYHHBB..",
+      "9": "..BBBBBBBB.."
+    },
+    "walk": [
+      ["...S....S..."],
+      ["...SS..SS..."]
+    ],
+    "facesWalk": false,
+    "hats": true
+  },
+  {
+    "id": "rover",
+    "name": "Rover",
+    "group": "bot",
+    "note": "A side-on rover on two wheels with a camera head on a mast.",
+    "eyeRow": 1,
+    "rows": [
+      "..BBBB........",
+      ".BPEPEB.......",
+      "..BBBB........",
+      "...SS.........",
+      "...SS.....S...",
+      ".BBBBBBBBBBB..",
+      ".BHHHHHHHHHB..",
+      ".BBUBBBBBBBB..",
+      ".DDDDDDDDDDD.."
+    ],
+    "raised": {
+      "2": "..BBBB...S....",
+      "3": "...SS....S....",
+      "4": "...SS....S...."
+    },
+    "walk": [
+      [".SKS.SKS.SKS..", ".SSS.SSS.SSS.."],
+      [".SSS.SSS.SSS..", ".SKS.SKS.SKS.."]
+    ],
+    "facesWalk": true,
+    "hats": true
+  },
+  {
+    "id": "toast",
+    "name": "Toast",
+    "group": "snack",
+    "note": "A slice of toast with a coloured spread, a brown crust and stick legs.",
+    "eyeRow": 3,
+    "rows": [
+      "..NNNN..NNNN..",
+      ".NHHBBNNBBBBN.",
+      ".NHBBBBBBBBBN.",
+      "..NBEPBBPEBN..",
+      "..NBBBDDBBBN..",
+      ".LNBBBBBBBBNL.",
+      "L.NBBBBBBBBN.L",
+      "..NNNNNNNNNN.."
+    ],
+    "raised": {
+      "2": "LNHBBBBBBBBBNL",
+      "3": "L.NBEPBBPEBN.L",
+      "5": "..NBBBBBBBBN..",
+      "6": "..NBBBBBBBBN.."
+    },
+    "walk": [
+      ["....L....L....", "...LL...LL...."],
+      ["....L....L....", "....LL...LL..."]
+    ],
+    "facesWalk": false,
+    "hats": true
+  },
+  {
+    "id": "sushi",
+    "name": "Sushi",
+    "group": "snack",
+    "note": "A piece of nigiri with a striped slice of fish draped over its rice.",
+    "eyeRow": 4,
+    "rows": [
+      "..BBBBBBBB..",
+      ".BHBBHBBHBB.",
+      "BBBBBBBBBBBB",
+      "DWWWWWWWWWWD",
+      ".WWEPWWPEWW.",
+      ".WMWWLLWWMW.",
+      "..WWWWWWWW.."
+    ],
+    "raised": {
+      "3": "DWWWWWWWWWWD",
+      "4": "LWWEPWWPEWWL",
+      "2": "BBBBBBBBBBBB",
+      "1": "LBHBBHBBHBBL"
+    },
+    "walk": [
+      ["...L....L...", "..LL...LL..."],
+      ["...L....L...", "...LL...LL.."]
+    ],
+    "facesWalk": false,
+    "hats": true
+  }
+]

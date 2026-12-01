@@ -54,6 +54,8 @@ defaults delete net.jamesbrooks.agent-critters labels      # back to the default
 | `size` | `context` | `context` grows a critter with its agent's context, up to double size at `sizeTokens`; `random`; `fixed` |
 | `sizeTokens` | `200000` | tokens for double size with `size context`, 10000 to 2000000 |
 | `labelTokens` | `true` | `false` leaves the context size off the label's detail line |
+| `speed` | `1` | Walking speed multiplier, `0.25` to `4` |
+| `sizeSpeed` | `true` | Smaller critters walk faster (a double-size one at half speed). `false` gives every size the same pace |
 | `pollInterval` | `2` | seconds between checks for agents, 1 to 30 |
 | `arrivals` | `true` | `false` fades crabs in and out instead of dropping and digging |
 

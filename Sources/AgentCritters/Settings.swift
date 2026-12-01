@@ -15,6 +15,8 @@ struct Settings: Equatable {
     var size = SizeMode.context
     var sizeTokens = 200_000
     var labelTokens = true
+    var speed = 1.0
+    var sizeSpeed = true
     var pollInterval = 2.0
     var arrivals = true
 
@@ -49,6 +51,11 @@ struct Settings: Equatable {
         if let v = text("size").flatMap(SizeMode.init) { size = v }
         if let v = number("sizeTokens", in: 10_000...2_000_000) { sizeTokens = Int(v) }
         if let v = number("pollInterval", in: 1...30) { pollInterval = v }
+        if let v = number("speed", in: 0.25...4) { speed = v }
+        switch text("sizeSpeed") {
+        case "false", "no", "0": sizeSpeed = false
+        default: sizeSpeed = true
+        }
         switch text("labelTokens") {
         case "false", "no", "0": labelTokens = false
         default: labelTokens = true

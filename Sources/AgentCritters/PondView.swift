@@ -67,6 +67,9 @@ private final class Crab {
 
     var quirkActive: Bool { Date() < quirkUntil }
 
+    /// Set by the view from the speed settings and this critter's size.
+    var pace: CGFloat = 1
+
     var speed: CGFloat {
         guard stage == .walking, act == nil else { return 0 }
         let base: CGFloat
@@ -77,8 +80,8 @@ private final class Crab {
         }
         switch personality.quirk {
         case .sightseer where quirkActive: return 0
-        case .zoomer where quirkActive: return base * personality.speed * 2.4 * size
-        default: return base * personality.speed * size
+        case .zoomer where quirkActive: return base * personality.speed * 2.4 * pace
+        default: return base * personality.speed * pace
         }
     }
 
@@ -251,6 +254,7 @@ final class PondView: NSView {
                 crab.quirkUntil = now.addingTimeInterval(.random(in: 1.2...3.5))
                 crab.nextQuirk = now.addingTimeInterval(.random(in: 6...16))
             }
+            crab.pace = Pace.factor(px: crab.px, scale: CGFloat(settings.scale), speed: CGFloat(settings.speed), sizeSpeed: settings.sizeSpeed)
             let speed = crab.speed
             guard speed > 0 else { continue }
             if now > crab.nextTurn {

@@ -149,6 +149,13 @@ final class PondView: NSView {
     private var particles: [Particle] = []
     private var last = Date()
     private var timer: Timer?
+    private var delay = Pacing.frame
+    private(set) var paused = false
+    private let sprites = CALayer()
+    private let dozes = CALayer()
+    private let effects = Canvas()
+    private let labelLayers = CALayer()
+    private var parts: [String: Parts] = [:]
 
     override var isFlipped: Bool { false }
 
@@ -164,6 +171,19 @@ final class PondView: NSView {
         critters = Critter.select(settings.critters)
         director = Director(launch: launch.timeIntervalSinceReferenceDate, interval: settings.interactionInterval)
         super.init(frame: frame)
+        let root = CALayer()
+        root.delegate = Quiet.shared
+        layer = root
+        wantsLayer = true
+        sprites.frame = CGRect(x: 0, y: ground, width: frame.width, height: frame.height - ground)
+        sprites.masksToBounds = true
+        for holder in [dozes, labelLayers] { holder.frame = bounds }
+        for holder in [sprites, dozes, effects, labelLayers] {
+            holder.delegate = Quiet.shared
+            root.addSublayer(holder)
+        }
+        effects.isHidden = true
+        effects.paint = { [weak self] ctx in self?.paintEffects(ctx) }
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -208,17 +228,40 @@ final class PondView: NSView {
                          sizeTokens: settings.sizeTokens, random: crab.personality.randomSize)
     }
 
+    /// Stops all animation while the strip can't be seen, and picks up where it left off after.
+    func setPaused(_ paused: Bool) {
+        guard paused != self.paused else { return }
+        self.paused = paused
+        if paused {
+            timer?.invalidate()
+            timer = nil
+        } else if !crabs.isEmpty || !particles.isEmpty {
+            start()
+        }
+    }
+
     private func start() {
-        guard timer == nil else { return }
-        last = Date()
-        let t = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in self?.tick() }
+        guard !paused, timer == nil || delay != Pacing.frame else { return }
+        if timer == nil { last = Date() }
+        schedule(Pacing.frame)
+    }
+
+    private func schedule(_ delay: Double) {
+        timer?.invalidate()
+        self.delay = delay
+        let t = Timer(timeInterval: delay, repeats: delay == Pacing.frame) { [weak self] _ in self?.tick() }
+        if delay > Pacing.frame { t.tolerance = 0.02 }
         RunLoop.main.add(t, forMode: .common)
         timer = t
     }
 
+    private func moving(_ crab: Crab) -> Bool {
+        crab.stageTime < 0 || crab.stage != .walking || crab.act != nil || crab.grow > 0 || crab.agent.state != .idle
+    }
+
     private func tick() {
         let now = Date()
-        let dt = min(now.timeIntervalSince(last), 0.1)
+        let dt = min(now.timeIntervalSince(last), Pacing.maxStep(after: delay))
         last = now
         let dropTime = settings.arrivals ? Motion.dropTotal : Motion.fade
         let digTime = settings.arrivals ? Motion.dig : Motion.fade
@@ -279,11 +322,15 @@ final class PondView: NSView {
             p.y += p.vy * CGFloat(dt)
             return p
         }
-        if crabs.isEmpty && particles.isEmpty {
+        render()
+        let busy = !particles.isEmpty || !acts.isEmpty || crabs.values.contains(where: moving)
+        let dozing = crabs.values.filter { $0.agent.state == .idle }.map(\.clock)
+        if let next = Pacing.delay(moving: busy, dozing: dozing) {
+            if next != delay || !(timer?.isValid ?? false) { schedule(next) }
+        } else {
             timer?.invalidate()
             timer = nil
         }
-        needsDisplay = true
     }
 
     private func keepInside(_ crab: Crab) {
@@ -383,24 +430,154 @@ final class PondView: NSView {
 
     // MARK: Drawing
 
-    override func draw(_ dirtyRect: NSRect) {
-        guard let ctx = NSGraphicsContext.current?.cgContext else { return }
-        ctx.interpolationQuality = .none
-        let visible = order.compactMap { crabs[$0] }.filter { $0.stageTime >= 0 }
-        var poses: [ObjectIdentifier: Pose] = [:]
-        for crab in visible {
-            let pose = self.pose(crab)
-            poses[ObjectIdentifier(crab)] = pose
-            drawCrab(crab, pose: pose, in: ctx)
+    private var backingScale: CGFloat { window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2 }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        effects.contentsScale = backingScale
+        parts.values.forEach { $0.reset() }
+        if !crabs.isEmpty { render() }
+    }
+
+    private func snap(_ v: CGFloat) -> CGFloat {
+        (v * backingScale).rounded() / backingScale
+    }
+
+    /// Moves each critter's layers to this moment; the window server composites them, so nothing is redrawn but effects.
+    private func render() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        for (id, part) in parts where crabs[id] == nil {
+            part.remove()
+            parts[id] = nil
         }
+        var labelled: [(crab: Crab, pose: Pose)] = []
+        for id in order {
+            guard let crab = crabs[id] else { continue }
+            let part = parts[id] ?? makeParts(id)
+            guard crab.stageTime >= 0 else {
+                part.hideAll()
+                continue
+            }
+            let pose = self.pose(crab)
+            renderCrab(crab, pose: pose, part)
+            if settings.labels != .none && pose.motion.labelAlpha > 0 {
+                labelled.append((crab, pose))
+            } else {
+                part.set(part.label, hidden: true)
+                part.set(part.line, hidden: true)
+            }
+        }
+        renderLabels(labelled)
+        renderEffects()
+    }
+
+    private func makeParts(_ id: String) -> Parts {
+        let part = Parts()
+        sprites.addSublayer(part.body)
+        dozes.addSublayer(part.zzz)
+        labelLayers.addSublayer(part.line)
+        labelLayers.addSublayer(part.label)
+        parts[id] = part
+        return part
+    }
+
+    private func renderCrab(_ crab: Crab, pose: Pose, _ part: Parts) {
+        let m = pose.motion
+        let w = crab.width * m.squashX
+        let h = crab.height * m.squashY * pose.squashY
+        let alpha = (crab.agent.state == .idle ? 0.6 : 1) * m.alpha
+        let body = part.body
+        part.set(body, hidden: pose.hidden)
+        part.set(body, frame: CGRect(x: crab.x + pose.dx + (crab.width - w) / 2, y: pose.rise, width: w, height: h), slot: 0)
+        part.set(body, opacity: alpha, slot: 0)
+        if part.key != pose.key || part.size != CGSize(width: w, height: h) {
+            if part.key != pose.key { body.contents = Sprites.image(pose.key, personality: crab.personality) }
+            var fit = CGAffineTransform(scaleX: w / CGFloat(crab.personality.critter.width),
+                                        y: h / CGFloat(crab.personality.critter.height))
+            body.shadowPath = Sprites.outline(pose.key, personality: crab.personality).copy(using: &fit)
+            part.key = pose.key
+            part.size = CGSize(width: w, height: h)
+        }
+        guard crab.agent.state == .idle && m.labelAlpha > 0 else {
+            part.set(part.zzz, hidden: true)
+            return
+        }
+        let z = Int(crab.clock / 0.8) % 3
+        let zzz = Self.zzzImage(z + 1, scale: backingScale)
+        if part.zzzCount != z + 1 {
+            part.zzz.contents = zzz.image
+            part.zzzCount = z + 1
+        }
+        let origin = CGPoint(x: snap(crab.x + crab.width - 4), y: snap(ground + crab.height - 2 + CGFloat(z) * 3 * crab.size))
+        part.set(part.zzz, hidden: false)
+        part.set(part.zzz, frame: CGRect(origin: origin, size: zzz.size), slot: 1)
+        part.set(part.zzz, opacity: 0.7 * alpha * m.labelAlpha, slot: 1)
+    }
+
+    private static var zzzImages: [String: (image: CGImage, size: CGSize)] = [:]
+
+    private static func zzzImage(_ count: Int, scale: CGFloat) -> (image: CGImage, size: CGSize) {
+        let key = "\(count)@\(scale)"
+        if let hit = zzzImages[key] { return hit }
+        let text = NSAttributedString(string: String(repeating: "z", count: count), attributes: [
+            .font: NSFont.systemFont(ofSize: 10, weight: .bold),
+            .foregroundColor: NSColor.white,
+        ])
+        let hit = (textImage(text, scale: scale), text.size())
+        zzzImages[key] = hit
+        return hit
+    }
+
+    private static func textImage(_ text: NSAttributedString, scale: CGFloat) -> CGImage {
+        let size = text.size()
+        let ctx = CGContext(data: nil, width: max(1, Int((size.width * scale).rounded(.up))),
+                            height: max(1, Int((size.height * scale).rounded(.up))), bitsPerComponent: 8, bytesPerRow: 0,
+                            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        ctx.scaleBy(x: scale, y: scale)
+        let saved = NSGraphicsContext.current
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+        text.draw(at: .zero)
+        NSGraphicsContext.current = saved
+        return ctx.makeImage()!
+    }
+
+    private func renderEffects() {
+        var rect = CGRect.null
+        for act in acts {
+            let left = act.crabs.map(\.x).min() ?? 0
+            let span = (act.crabs.map { $0.x + $0.width }.max() ?? 0) - left
+            let tall = act.crabs.map(\.height).max() ?? 0
+            rect = rect.union(CGRect(x: left - span - 24, y: 0, width: 3 * span + 48, height: ground + tall * 2 + 60))
+        }
+        for p in particles {
+            rect = rect.union(CGRect(x: p.x - 2, y: p.y - 2, width: p.size + 4, height: p.size + 4))
+        }
+        rect = rect.isNull ? rect : rect.intersection(bounds).integral
+        guard !rect.isNull, !rect.isEmpty else {
+            if !effects.isHidden {
+                effects.isHidden = true
+                effects.contents = nil
+            }
+            return
+        }
+        effects.isHidden = false
+        if effects.frame != rect { effects.frame = rect }
+        effects.setNeedsDisplay()
+    }
+
+    private func paintEffects(_ ctx: CGContext) {
+        let saved = NSGraphicsContext.current
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+        defer { NSGraphicsContext.current = saved }
+        ctx.interpolationQuality = .none
+        ctx.translateBy(x: -effects.frame.minX, y: -effects.frame.minY)
         for act in acts { drawEffects(act, in: ctx) }
         for p in particles {
             p.color.withAlphaComponent(CGFloat(1 - p.life / p.lifetime)).setFill()
             NSRect(x: p.x.rounded(), y: p.y.rounded(), width: p.size, height: p.size).fill()
         }
-        guard settings.labels != .none else { return }
-        let labelled = visible.filter { (poses[ObjectIdentifier($0)]?.motion.labelAlpha ?? 0) > 0 }
-        drawLabels(labelled, poses: poses, in: ctx)
     }
 
     private struct Pose {
@@ -491,32 +668,6 @@ final class PondView: NSView {
         let flipped = crab.personality.critter.facesWalk && crab.dir > 0
         let key = Sprites.Key(id: crab.agent.id, critter: crab.personality.critter.id, walk: walk, raised: raised, eyesShut: eyesShut, flipped: flipped)
         return Pose(dx: dx, dy: dy, lift: lift, squashY: squashY, hidden: hidden, key: key, motion: motion)
-    }
-
-    private func drawCrab(_ crab: Crab, pose: Pose, in ctx: CGContext) {
-        let m = pose.motion
-        let w = crab.width * m.squashX
-        let h = crab.height * m.squashY * pose.squashY
-        let x = crab.x + pose.dx + (crab.width - w) / 2
-        let y = ground + pose.rise
-        let alpha = (crab.agent.state == .idle ? 0.6 : 1) * m.alpha
-        if !pose.hidden {
-            ctx.saveGState()
-            ctx.clip(to: CGRect(x: 0, y: ground, width: bounds.width, height: bounds.height))
-            ctx.setAlpha(alpha)
-            ctx.setShadow(offset: CGSize(width: 0, height: -2), blur: 4, color: NSColor.black.withAlphaComponent(0.35).cgColor)
-            ctx.draw(Sprites.image(pose.key, personality: crab.personality), in: CGRect(x: x, y: y, width: w, height: h))
-            ctx.restoreGState()
-        }
-        if crab.agent.state == .idle && m.labelAlpha > 0 {
-            let z = Int(crab.clock / 0.8) % 3
-            let text = String(repeating: "z", count: z + 1)
-            let attrs: [NSAttributedString.Key: Any] = [
-                .font: NSFont.systemFont(ofSize: 10, weight: .bold),
-                .foregroundColor: NSColor.white.withAlphaComponent(0.7 * alpha * m.labelAlpha),
-            ]
-            (text as NSString).draw(at: NSPoint(x: crab.x + crab.width - 4, y: ground + crab.height - 2 + CGFloat(z) * 3 * crab.size), withAttributes: attrs)
-        }
     }
 
     private func drawEffects(_ act: Act, in ctx: CGContext) {
@@ -611,35 +762,136 @@ final class PondView: NSView {
         return image
     }
 
-    private func drawLabels(_ visible: [Crab], poses: [ObjectIdentifier: Pose], in ctx: CGContext) {
+    private func renderLabels(_ visible: [(crab: Crab, pose: Pose)]) {
+        guard !visible.isEmpty else { return }
         let style = settings.labels
-        let sorted = visible.sorted { $0.x < $1.x }
-        let labels = sorted.map { crab -> (text: NSAttributedString, size: CGSize) in
+        let sorted = visible.sorted { $0.crab.x < $1.crab.x }
+        let labels = sorted.map { crab, _ -> (key: String, text: NSAttributedString, size: CGSize) in
             let detail = crab.agent.detail(tokens: settings.labelTokens)
             let key = "\(style)|\(crab.agent.shortTitle)|\(crab.agent.state)|\(detail)|\(crab.personality.critter.id)"
-            if let cached = crab.label, cached.key == key { return (cached.text, cached.size) }
+            if let cached = crab.label, cached.key == key { return cached }
             let text = LabelPainter.text(style, agent: crab.agent, detail: detail, body: crab.body)
             let size = text.size()
             let box = CGSize(width: ceil(size.width) + style.padding.width, height: ceil(size.height) + style.padding.height)
             crab.label = (key, text, box)
-            return (text, box)
+            return (key, text, box)
         }
-        let spans = zip(sorted, labels).map { crab, label in
-            (x: LabelLayout.boxX(centre: crab.x + crab.width / 2, width: label.size.width, stripWidth: bounds.width), width: label.size.width)
+        let spans = zip(sorted, labels).map { item, label in
+            (x: LabelLayout.boxX(centre: item.crab.x + item.crab.width / 2, width: label.size.width, stripWidth: bounds.width), width: label.size.width)
         }
-        let tallest = visible.map(\.height).max() ?? 14 * scale
+        let tallest = visible.map(\.crab.height).max() ?? 14 * scale
         let base = ground + tallest + (style == .bubble ? 12 : 8)
         let tallestLabel = labels.map(\.size.height).max() ?? 0
         let rows = max(labelLevels, Int((bounds.height - base - tallestLabel) / labelRow) + 1)
         let levels = LabelLayout.levels(for: spans, count: rows)
-        for i in sorted.indices.sorted(by: { levels[$0] > levels[$1] }) {
-            let crab = sorted[i]
-            guard let pose = poses[ObjectIdentifier(crab)] else { continue }
-            let box = CGRect(x: spans[i].x, y: base + CGFloat(levels[i]) * labelRow + pose.labelRise,
+        let pad = LabelPainter.imagePad
+        for (k, i) in sorted.indices.sorted(by: { levels[$0] > levels[$1] }).enumerated() {
+            let (crab, pose) = sorted[i]
+            guard let part = parts[crab.agent.id] else { continue }
+            let box = CGRect(x: snap(spans[i].x), y: snap(base + CGFloat(levels[i]) * labelRow + pose.labelRise),
                              width: labels[i].size.width, height: labels[i].size.height)
             let anchor = CGPoint(x: crab.x + crab.width / 2, y: ground + pose.rise + crab.height * pose.squashY)
-            LabelPainter.draw(style, text: labels[i].text, box: box, level: levels[i], anchor: anchor,
-                              body: crab.body, alpha: pose.motion.labelAlpha, in: ctx)
+            let tail = style == .bubble ? (LabelLayout.tailX(centre: anchor.x, box: box) - box.minX) : 0
+            let imageKey = "\(labels[i].key)|\((tail * 2).rounded())|\(backingScale)"
+            if part.labelKey != imageKey {
+                part.label.contents = LabelPainter.image(style, text: labels[i].text, size: box.size, tailX: tail,
+                                                         body: crab.body, scale: backingScale)
+                part.labelKey = imageKey
+            }
+            let alpha = pose.motion.labelAlpha
+            part.set(part.label, hidden: false)
+            part.set(part.label, frame: box.insetBy(dx: -pad, dy: -pad), slot: 2)
+            part.set(part.label, opacity: alpha, slot: 2)
+            part.label.zPosition = CGFloat(2 * k + 1)
+            if let line = LabelPainter.line(style, box: box, level: levels[i], anchor: anchor) {
+                if part.line.isHidden || part.lineSpec != line {
+                    let path = CGMutablePath()
+                    path.move(to: line.from)
+                    path.addLine(to: line.to)
+                    part.line.path = path
+                    part.line.lineWidth = line.width
+                    part.line.strokeColor = NSColor(hex: line.color).withAlphaComponent(line.alpha).cgColor
+                    part.lineSpec = line
+                }
+                part.set(part.line, hidden: false)
+                part.set(part.line, opacity: alpha, slot: 3)
+                part.line.zPosition = CGFloat(2 * k)
+            } else {
+                part.set(part.line, hidden: true)
+            }
         }
+    }
+}
+
+/// Returns no animation for any change, so layers jump straight to each frame's values.
+private final class Quiet: NSObject, CALayerDelegate {
+    static let shared = Quiet()
+
+    func action(for layer: CALayer, forKey event: String) -> CAAction? { NSNull() }
+}
+
+/// A layer drawn with Core Graphics, for the short-lived effects.
+private final class Canvas: CALayer {
+    var paint: ((CGContext) -> Void)?
+
+    override func draw(in ctx: CGContext) { paint?(ctx) }
+}
+
+/// One critter's layers, remembering what they show so unchanged values aren't sent to the window server again.
+private final class Parts {
+    let body = CALayer()
+    let zzz = CALayer()
+    let label = CALayer()
+    let line = CAShapeLayer()
+    var key: Sprites.Key?
+    var size = CGSize.zero
+    var zzzCount = 0
+    var labelKey = ""
+    var lineSpec: LabelPainter.Line?
+    private var frames = [CGRect](repeating: .null, count: 4)
+    private var opacities = [CGFloat](repeating: -1, count: 4)
+
+    init() {
+        for layer in [body, zzz, label, line] {
+            layer.delegate = Quiet.shared
+            layer.isHidden = true
+        }
+        body.magnificationFilter = .nearest
+        body.shadowColor = NSColor.black.cgColor
+        body.shadowOpacity = 0.35
+        body.shadowOffset = CGSize(width: 0, height: -2)
+        body.shadowRadius = 2
+        line.fillColor = nil
+        line.lineCap = .butt
+    }
+
+    func set(_ layer: CALayer, hidden: Bool) {
+        if layer.isHidden != hidden { layer.isHidden = hidden }
+    }
+
+    func set(_ layer: CALayer, frame: CGRect, slot: Int) {
+        guard frames[slot] != frame else { return }
+        frames[slot] = frame
+        layer.frame = frame
+    }
+
+    func set(_ layer: CALayer, opacity: CGFloat, slot: Int) {
+        guard opacities[slot] != opacity else { return }
+        opacities[slot] = opacity
+        layer.opacity = Float(opacity)
+    }
+
+    func hideAll() {
+        for layer in [body, zzz, label, line] { set(layer, hidden: true) }
+    }
+
+    /// Forgets the cached images, after the screen's scale changes.
+    func reset() {
+        zzzCount = 0
+        labelKey = ""
+    }
+
+    func remove() {
+        for layer in [body, zzz, label, line] { layer.removeFromSuperlayer() }
     }
 }

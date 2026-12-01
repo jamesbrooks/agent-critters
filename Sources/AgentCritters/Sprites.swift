@@ -27,14 +27,39 @@ enum Sprites {
         var flipped = false
     }
 
-    private static var cache: [Key: CGImage] = [:]
+    private static var cache: [Key: (image: CGImage, outline: CGPath)] = [:]
 
     static func image(_ key: Key, personality: Personality) -> CGImage {
+        entry(key, personality).image
+    }
+
+    /// The filled pixels in pixel units with y up, for a layer shadow that needs no offscreen pass.
+    static func outline(_ key: Key, personality: Personality) -> CGPath {
+        entry(key, personality).outline
+    }
+
+    private static func entry(_ key: Key, _ personality: Personality) -> (image: CGImage, outline: CGPath) {
         if let hit = cache[key] { return hit }
-        let critter = personality.critter
-        let image = render(rows(for: key, critter: critter, hat: personality.hat), palette: palette(personality))
-        cache[key] = image
-        return image
+        let rows = rows(for: key, critter: personality.critter, hat: personality.hat)
+        let colors = palette(personality)
+        let hit = (render(rows, palette: colors), outline(rows, filled: Set(colors.keys)))
+        cache[key] = hit
+        return hit
+    }
+
+    static func outline(_ rows: [String], filled: Set<Character>) -> CGPath {
+        let path = CGMutablePath()
+        for (y, row) in rows.enumerated() {
+            let chars = Array(row)
+            var x = 0
+            while x < chars.count {
+                guard filled.contains(chars[x]) else { x += 1; continue }
+                let start = x
+                while x < chars.count, filled.contains(chars[x]) { x += 1 }
+                path.addRect(CGRect(x: start, y: rows.count - 1 - y, width: x - start, height: 1))
+            }
+        }
+        return path
     }
 
     /// The body in its pose over one walk frame, padded to 4 rows above the eyes, with the hat over the eyes.

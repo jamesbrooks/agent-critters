@@ -103,27 +103,43 @@ enum LabelPainter {
         return out
     }
 
-    /// Draws one label in `box`; `anchor` is the top centre of its critter.
-    static func draw(_ style: LabelStyle, text: NSAttributedString, box: CGRect, level: Int,
-                     anchor: CGPoint, body: NSColor, alpha: CGFloat, in ctx: CGContext) {
+    /// Room around a label's box in its image, for the bubble's tail and the minimal style's shadow.
+    static let imagePad: CGFloat = 6
+
+    /// One label's box and text as an image, `imagePad` bigger than the box on every side.
+    static func image(_ style: LabelStyle, text: NSAttributedString, size: CGSize, tailX: CGFloat,
+                      body: NSColor, scale: CGFloat) -> CGImage? {
+        let pad = imagePad
+        guard let ctx = CGContext(
+            data: nil, width: Int(((size.width + 2 * pad) * scale).rounded(.up)),
+            height: Int(((size.height + 2 * pad) * scale).rounded(.up)), bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        ctx.scaleBy(x: scale, y: scale)
+        let saved = NSGraphicsContext.current
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+        drawBox(style, text: text, box: CGRect(origin: CGPoint(x: pad, y: pad), size: size), tailX: pad + tailX, body: body, in: ctx)
+        NSGraphicsContext.current = saved
+        return ctx.makeImage()
+    }
+
+    /// Draws one label's box and text in `box`; `tailX` is where a bubble's tail meets its bottom edge.
+    static func drawBox(_ style: LabelStyle, text: NSAttributedString, box: CGRect, tailX tx: CGFloat,
+                        body: NSColor, in ctx: CGContext) {
         ctx.saveGState()
         defer { ctx.restoreGState() }
-        ctx.setAlpha(alpha)
         let pad = style.padding
         let origin = NSPoint(x: box.minX + pad.width / 2, y: box.minY + pad.height / 2)
         switch style {
         case .none:
             return
         case .pill:
-            leader(from: anchor, to: CGPoint(x: min(max(anchor.x, box.minX + 6), box.maxX - 6), y: box.minY), level: level, in: ctx)
             NSColor.black.withAlphaComponent(0.55).setFill()
             NSBezierPath(roundedRect: box, xRadius: 6, yRadius: 6).fill()
         case .minimal:
             ctx.setShadow(offset: CGSize(width: 0, height: -1), blur: 3, color: NSColor.black.withAlphaComponent(0.9).cgColor)
         case .bubble:
-            let tx = LabelLayout.tailX(centre: anchor.x, box: box)
             let tip = CGPoint(x: tx, y: box.minY - 5)
-            leader(from: anchor, to: tip, level: level, in: ctx)
             let path = NSBezierPath(roundedRect: box, xRadius: 8, yRadius: 8)
             path.move(to: NSPoint(x: tx - 3, y: box.minY + 0.5))
             path.line(to: tip)
@@ -132,11 +148,6 @@ enum LabelPainter {
             NSColor.white.withAlphaComponent(0.92).setFill()
             path.fill()
         case .sign:
-            ctx.setStrokeColor(NSColor(hex: 0x6B4A2B).cgColor)
-            ctx.setLineWidth(2)
-            ctx.move(to: anchor)
-            ctx.addLine(to: CGPoint(x: box.midX, y: box.minY))
-            ctx.strokePath()
             let board = NSBezierPath(roundedRect: box.insetBy(dx: 0.5, dy: 0.5), xRadius: 2, yRadius: 2)
             NSColor(hex: 0xF3E3C3).setFill()
             board.fill()
@@ -144,19 +155,32 @@ enum LabelPainter {
             board.lineWidth = 1
             board.stroke()
         case .tag:
-            leader(from: anchor, to: CGPoint(x: min(max(anchor.x, box.minX + 6), box.maxX - 6), y: box.minY), level: level, in: ctx)
             body.setFill()
             NSBezierPath(roundedRect: box, xRadius: box.height / 2, yRadius: box.height / 2).fill()
         }
         text.draw(at: origin)
     }
 
-    private static func leader(from anchor: CGPoint, to end: CGPoint, level: Int, in ctx: CGContext) {
-        guard level > 0 else { return }
-        ctx.setStrokeColor(NSColor.white.withAlphaComponent(0.25).cgColor)
-        ctx.setLineWidth(1)
-        ctx.move(to: CGPoint(x: anchor.x, y: anchor.y + 4))
-        ctx.addLine(to: end)
-        ctx.strokePath()
+    struct Line: Equatable {
+        var from: CGPoint
+        var to: CGPoint
+        var width: CGFloat
+        var color: UInt32
+        var alpha: CGFloat
+    }
+
+    /// The sign's stick, or the leader from a critter to a label stacked above the bottom row; `anchor` is the critter's top centre.
+    static func line(_ style: LabelStyle, box: CGRect, level: Int, anchor: CGPoint) -> Line? {
+        let start = CGPoint(x: anchor.x, y: anchor.y + 4)
+        let under = CGPoint(x: min(max(anchor.x, box.minX + 6), box.maxX - 6), y: box.minY)
+        switch style {
+        case .none, .minimal: return nil
+        case .sign: return Line(from: anchor, to: CGPoint(x: box.midX, y: box.minY), width: 2, color: 0x6B4A2B, alpha: 1)
+        case .pill, .tag:
+            return level > 0 ? Line(from: start, to: under, width: 1, color: 0xFFFFFF, alpha: 0.25) : nil
+        case .bubble:
+            let tip = CGPoint(x: LabelLayout.tailX(centre: anchor.x, box: box), y: box.minY - 5)
+            return level > 0 ? Line(from: start, to: tip, width: 1, color: 0xFFFFFF, alpha: 0.25) : nil
+        }
     }
 }

@@ -93,31 +93,36 @@ enum LabelPainter {
             titleColor = .white
         }
         let out = NSMutableAttributedString()
-        if let (mark, color) = badge(agent.state, onLight: style == .bubble || style == .sign) {
-            out.append(NSAttributedString(string: mark + " ", attributes: [
-                .font: NSFont.systemFont(ofSize: titleSize, weight: .heavy),
-                .foregroundColor: badgeColor ?? color,
+        let mark = badge(agent.state, onLight: style == .bubble || style == .sign)
+        func lead(_ text: String, size: CGFloat, weight: NSFont.Weight, color: NSColor) {
+            if let (symbol, tint) = mark {
+                out.append(NSAttributedString(string: symbol + " ", attributes: [
+                    .font: NSFont.systemFont(ofSize: size, weight: .heavy), .foregroundColor: badgeColor ?? tint,
+                ]))
+            }
+            out.append(NSAttributedString(string: text, attributes: [
+                .font: NSFont.systemFont(ofSize: size, weight: weight), .foregroundColor: color,
             ]))
         }
         let activity = agent.activity.flatMap { $0.isEmpty ? nil : $0 }
-        let leadWithActivity = focus == .activity && activity != nil && (style.showsActivity || style == .tag)
-        out.append(NSAttributedString(string: leadWithActivity ? activity! : agent.shortTitle, attributes: [
-            .font: NSFont.systemFont(ofSize: titleSize, weight: titleWeight),
-            .foregroundColor: titleColor,
-        ]))
-        if leadWithActivity && style.showsActivity {
-            let color = style == .sign ? NSColor(hex: 0x6B4A2B) : style == .bubble ? detailColor : NSColor.white.withAlphaComponent(0.8)
-            out.append(NSAttributedString(string: "\n" + agent.shortTitle, attributes: [
-                .font: NSFont.systemFont(ofSize: 9, weight: .medium), .foregroundColor: color,
-            ]))
-        } else if style.showsActivity, let activity {
-            let color: NSColor
-            switch style {
-            case .minimal: color = NSColor.white.withAlphaComponent(0.8)
-            case .sign: color = NSColor(hex: 0x6B4A2B)
-            default: color = detailColor
+        let secondary = style == .sign ? NSColor(hex: 0x6B4A2B) : style == .bubble ? detailColor : NSColor.white.withAlphaComponent(0.8)
+        let small = NSFont.systemFont(ofSize: 9, weight: .medium)
+        if focus == .activity && style.showsActivity {
+            // Same layout for every critter: a bold activity line when there is one, and the title always small.
+            if let activity {
+                lead(activity, size: titleSize, weight: titleWeight, color: titleColor)
+                out.append(NSAttributedString(string: "\n" + agent.shortTitle, attributes: [.font: small, .foregroundColor: secondary]))
+            } else {
+                lead(agent.shortTitle, size: 9, weight: .medium, color: secondary)
             }
-            out.append(NSAttributedString(string: "\n" + activity, attributes: [.font: italic(9), .foregroundColor: color]))
+        } else if focus == .activity && style == .tag, let activity {
+            lead(activity, size: titleSize, weight: titleWeight, color: titleColor)
+        } else {
+            lead(agent.shortTitle, size: titleSize, weight: titleWeight, color: titleColor)
+            if style.showsActivity, let activity {
+                let color = style == .minimal ? NSColor.white.withAlphaComponent(0.8) : style == .sign ? NSColor(hex: 0x6B4A2B) : detailColor
+                out.append(NSAttributedString(string: "\n" + activity, attributes: [.font: italic(9), .foregroundColor: color]))
+            }
         }
         if style.showsDetail && !detail.isEmpty {
             out.append(NSAttributedString(string: "\n" + detail, attributes: [

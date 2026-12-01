@@ -23,8 +23,13 @@ import Testing
         #expect(lines(.sign, .activity, activity: "Running swift test") == ["Running swift test", "Fix login redirect"])
     }
 
-    @Test func activityFocusFallsBackToTheTitleWithNoActivity() {
+    @Test func activityFocusKeepsTheTitleSmallWithNoActivity() {
         #expect(lines(.pill, .activity, activity: nil) == ["Fix login redirect", "Claude · web-app"])
+        let text = LabelPainter.text(.pill, agent: agent(activity: nil), detail: "d", body: .red, focus: .activity)
+        let font = text.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
+        #expect(font?.pointSize == 9)
+        let titled = LabelPainter.text(.pill, agent: agent(activity: nil), detail: "d", body: .red, focus: .title)
+        #expect((titled.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)?.pointSize == 11)
     }
 
     @Test func tagShowsTheActivityAloneWhenFocused() {

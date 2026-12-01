@@ -335,7 +335,7 @@ defaults delete net.jamesbrooks.agent-critters               # put them all back
 ### labelFocus
 
 - Type: one of `title`, `activity`. Default: `title`.
-- Which line leads the label. `title` shows the session title in bold with the activity as a small line under it. `activity` puts what the agent is doing now in bold on top, with the title smaller under it. A critter with no activity line shows its title as usual, and the one-line `tag` style shows the activity instead of the title.
+- Which line leads the label. `title` shows the session title in bold with the activity as a small line under it. `activity` puts what the agent is doing now in bold on top, with the title smaller under it. Every label keeps the same layout, so a critter with no activity shows just its title in the same small style, with no bold line. The one-line `tag` style shows the activity instead of the title when there is one.
 - Example: `defaults write net.jamesbrooks.agent-critters labelFocus activity`, or `agent-critters config labelFocus activity`.
 
 ### size

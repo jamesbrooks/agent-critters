@@ -177,6 +177,12 @@ enum Strips {
     }
 }
 
+if let id = Bundle.main.bundleIdentifier,
+   NSRunningApplication.runningApplications(withBundleIdentifier: id).contains(where: { $0 != .current }) {
+    FileHandle.standardError.write(Data("Agent Critters is already running, so this copy is quitting.\n".utf8))
+    exit(0)
+}
+
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate

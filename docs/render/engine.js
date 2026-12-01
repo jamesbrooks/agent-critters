@@ -107,6 +107,17 @@ function pixelSize(base, mode, agent, p) {
 function fmtTokens(n) { return n >= 1000 ? Math.round(n / 1000) + "k" : String(n); }
 
 // Same as Pace.swift: scale keeps the default pace at any pixel size, and with sizeSpeed bigger critters walk slower.
+// Mirrors Crowding.pressure in Sources/AgentCritters/Crowding.swift.
+function crowdPressure(me, others) {
+  const r = me.w * 5, mc = me.x + me.w / 2;
+  let a = 0, b = 0;
+  for (const o of others) {
+    const off = (o.x + o.w / 2 - mc) * me.dir, wt = 1 - Math.abs(off) / r;
+    if (off === 0 || wt <= 0) continue;
+    if (off > 0) a += wt; else b += wt;
+  }
+  return (a - b) / (a + b + 1);
+}
 function pace(px, scale, speed, sizeSpeed) { return (scale / 3) * (sizeSpeed && px > 0 ? scale / px : 1) * speed; }
 
 // ---------- Timings (mirror the spec) ----------
@@ -232,7 +243,13 @@ class Stage {
       const sp = this.speed(c);
       if (sp > 0) {
         c.nextTurn -= dt;
-        if (c.nextTurn < 0) { c.dir *= -1; c.nextTurn = 4 + Math.random() * 8; }
+        const room = this.opts.elbowRoom ?? 0.3;
+        const pr = room ? crowdPressure(c, this.crabs.filter(o => o !== c && o.mode !== "gone" && o.mode !== "dig" && o.mode !== "fadeout")) : 0;
+        const early = Math.random() < Math.max(0, pr) * room * 2 * dt;
+        if (c.nextTurn < 0 || early) {
+          if (early || Math.random() >= Math.max(0, -pr) * room) c.dir *= -1;
+          c.nextTurn = 4 + Math.random() * 8;
+        }
         c.x += c.dir * sp * dt;
         if (c.x < 0) { c.x = 0; c.dir = 1; }
         if (c.x > W - c.w) { c.x = W - c.w; c.dir = -1; }

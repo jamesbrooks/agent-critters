@@ -217,7 +217,10 @@ final class PondView: NSView {
             } else {
                 let crab = Crab(agent: agent, critters: critters, px: scale, delay: Double(arrivals) * 0.18)
                 _ = crab.resize(pixelSize(crab))
-                crab.x = .random(in: 0...max(walkWidth - crab.width, 1))
+                let room = max(walkWidth - crab.width, 1)
+                let spots = (0..<Crowding.landingTries(elbowRoom: settings.elbowRoom)).map { _ in CGFloat.random(in: 0...room) }
+                let others = crabs.values.filter { $0.stage != .digging }.map { $0.x + $0.width / 2 }
+                crab.x = Crowding.roomiest(spots, width: crab.width, others: others) ?? spots[0]
                 crabs[agent.id] = crab
                 order.append(agent.id)
                 arrivals += 1
@@ -296,6 +299,7 @@ final class PondView: NSView {
         let digTime = settings.arrivals ? Motion.dig : Motion.fade
         frog?.clock += dt
         var gone: [String] = []
+        let neighbours = crabs.values.filter { $0.stage != .digging }
         for (id, crab) in crabs {
             crab.clock += dt
             crab.stageTime += dt
@@ -330,8 +334,12 @@ final class PondView: NSView {
             crab.pace = Pace.factor(px: crab.px, scale: CGFloat(settings.scale), speed: CGFloat(settings.speed), sizeSpeed: settings.sizeSpeed)
             let speed = crab.speed
             guard speed > 0 else { continue }
-            if now > crab.nextTurn {
-                crab.dir = -crab.dir
+            let pressure = Crowding.pressure(crab.walker, among: neighbours.filter { $0 !== crab }.map(\.walker))
+            let early = Double.random(in: 0..<1) < Crowding.earlyTurnChance(pressure: pressure, elbowRoom: settings.elbowRoom, dt: dt)
+            if now > crab.nextTurn || early {
+                if early || Double.random(in: 0..<1) >= Crowding.skipChance(pressure: pressure, elbowRoom: settings.elbowRoom) {
+                    crab.dir = -crab.dir
+                }
                 crab.nextTurn = now.addingTimeInterval(.random(in: crab.personality.turnRange))
             }
             crab.x += crab.dir * speed * CGFloat(dt)

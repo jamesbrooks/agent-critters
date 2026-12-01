@@ -339,6 +339,7 @@ function start() {
     { group: "Movement" },
     { key: "speed", text: "Multiplies everyone's walking speed, from 0.25 to 4.", values: ["0.25", "0.5", "1", "2", "4"], def: "1", apply: v => ({ speed: +v }) },
     { key: "sizeSpeed", text: "Big critters walk slower by default, so one at double size goes at half pace. Turn it off and everyone keeps up.", values: ["true", "false"], def: "true", apply: v => ({ sizeSpeed: v === "true", size: "context" }), tall: true },
+    { key: "elbowRoom", text: "How much critters like a bit of space, from 0 to 1. They're a little more likely to turn away from a crowd than walk into one, and new arrivals land in a quieter spot, but they still wander and sometimes bunch up. 0 leaves it to chance. This strip runs three times faster.", values: ["0", "0.3", "0.6", "1"], def: "0.3", apply: v => ({ elbowRoom: +v }), fast: 3 },
     { key: "interactions", text: "What critters get up to when they bump into each other. Pick any mix. dance is a solo victory hop for a critter whose agent is done.", values: ["scuffle", "wave", "leapfrog", "dance"], def: "all four", multi: true, tall: true },
     { key: "interactionInterval", text: "The shortest gap, in seconds, between interactions on a display. This strip runs four times faster than real life, so you're not here all day.", values: ["5", "20", "60"], def: "20", apply: v => ({ interval: +v }), fast: 4 },
     { key: "arrivals", text: "New critters drop in from the sky and finished ones dig themselves into the ground. false swaps that for a quiet fade.", values: ["true", "false"], def: "true", apply: v => ({ arrivals: v === "true" }), replay: true },
@@ -363,7 +364,8 @@ function start() {
       ${s.more ? `<p class="note">${s.more}</p>` : ""}`;
     $("setting-panels").appendChild(el);
     const agents = s.key === "labelMarks" ? [{ ...AG[1], state: "done" }, { ...AG[2], state: "blocked" }, { ...AG[4], state: "error" }] : s.key === "interactions" ? [AG[0], AG[4], { ...AG[1], state: "done" }] : s.key === "sizeSpeed" ? [{ ...AG[0], tokens: 4000 }, { ...AG[4], tokens: 230000 }, { ...AG[5], tokens: 90000 }] : AG;
-    const st = strip(el.querySelector("canvas"), { critters: CRAB_IDS, labels: "hush", size: "fixed", count: s.tall ? 4 : 3, interactions: [], seed: "set-" + s.key, agents, activity: "off" }, { timeScale: s.fast || 1, grow: !!s.grow });
+    const crowd = s.key === "elbowRoom" ? { agents: AG.map((a, i) => ({ ...a, state: "working", x: 0.3 + 0.05 * i })), count: AG.length, labels: "none", scale: 2 } : {};
+    const st = strip(el.querySelector("canvas"), { critters: CRAB_IDS, labels: "hush", size: "fixed", count: s.tall ? 4 : 3, interactions: [], seed: "set-" + s.key, agents, activity: "off", ...crowd }, { timeScale: s.fast || 1, grow: !!s.grow });
     const seg = el.querySelector(".seg"), code = el.querySelector(".cmd code");
     if (s.key === "interactionInterval") st.set({ interactions: ["scuffle", "wave", "leapfrog"] });
 

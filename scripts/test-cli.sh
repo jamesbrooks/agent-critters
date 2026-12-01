@@ -76,7 +76,7 @@ expect "start before install" 3 "isn't installed" -- "$cli" start
 expect "update without access" 1 "couldn't get a release" -- "$cli" update
 
 expect "config lists every setting" 0 "^arrivals" -- "$cli" config
-check "config lists 22 settings" '[ "$("$cli" config | wc -l | tr -d " ")" = 22 ]'
+check "config lists 23 settings" '[ "$("$cli" config | wc -l | tr -d " ")" = 23 ]'
 expect "config unknown key" 2 "unknown setting 'colour'" -- "$cli" config colour
 expect "config bad enum" 2 "hush, pill, minimal" -- "$cli" config labels round
 expect "config sets enum" 0 "Set labels to bubble" -- "$cli" config labels Bubble

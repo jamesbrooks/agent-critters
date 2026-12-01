@@ -27,6 +27,7 @@ sizeTokens|200000|number|10000 2000000
 labelTokens|true|bool|
 speed|1|number|0.25 4
 sizeSpeed|true|bool|
+elbowRoom|0.3|number|0 1
 pollInterval|2|number|1 30
 fps|30|number|10 120
 arrivals|true|bool|

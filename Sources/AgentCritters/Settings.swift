@@ -18,6 +18,7 @@ struct Settings: Equatable {
     var labelTokens = true
     var speed = 1.0
     var sizeSpeed = true
+    var elbowRoom = 0.3
     var pollInterval = 2.0
     var fps = 30.0
     var arrivals = true
@@ -65,6 +66,7 @@ struct Settings: Equatable {
         case "false", "no", "0": sizeSpeed = false
         default: sizeSpeed = true
         }
+        if let v = number("elbowRoom", in: 0...1) { elbowRoom = v }
         if let v = number("fps", in: 10...120) { fps = v.rounded() }
         switch text("labelTokens") {
         case "false", "no", "0": labelTokens = false

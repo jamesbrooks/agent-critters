@@ -144,6 +144,13 @@ defaults delete net.jamesbrooks.agent-critters               # put them all back
 - Walking speed is 42 pt/s when working and 12 pt/s when done, times the critter's own pace, times `(scale / 3) × (sizeSpeed ? scale / pixelSize : 1) × speed`. See `Sources/AgentCritters/Pace.swift`.
 - Example: `defaults write net.jamesbrooks.agent-critters sizeSpeed -bool false`, or `agent-critters config sizeSpeed false`.
 
+## elbowRoom
+
+- Type: number. Default: `0.3`. Range: 0 to 1.
+- How much critters prefer a bit of space. A critter walking towards others now and then turns early, one with a crowd behind it sometimes skips a turn, and a new arrival tries a few landing spots and keeps the quietest. It's a nudge, not a rule, so they still wander and bunch up at times. `0` leaves spacing to chance.
+- Critters still meet often enough for interactions, which are limited by `interactionInterval` anyway. See `Sources/AgentCritters/Crowding.swift`.
+- Example: `defaults write net.jamesbrooks.agent-critters elbowRoom 0.6`, or `agent-critters config elbowRoom 0.6`.
+
 ## pollInterval
 
 - Type: number, in seconds. Default: `2`. Range: 1 to 30.

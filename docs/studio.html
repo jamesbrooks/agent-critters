@@ -68,6 +68,8 @@
   .tag { font: 500 0.68rem var(--body); text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); }
   .size { font: 0.75rem var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
   .card p { font-size: 0.84rem; color: var(--muted); }
+  .card.picked { border-color: var(--accent); }
+  .card .chip { padding: 2px 10px; font-size: 0.78rem; }
   .card code, .strip-head code { font: 0.78rem var(--mono); color: var(--fg); }
   .strip-head { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; justify-content: space-between; padding: 14px 18px; }
   .strip-head .text { display: grid; gap: 2px; min-width: 0; flex: 1 1 320px; }
@@ -117,6 +119,8 @@
             <label class="muted" for="pg-speed">Speed</label>
             <select id="pg-speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
             <button class="chip" id="pg-sizespeed" aria-pressed="true" type="button">Bigger walks slower</button>
+            <label class="muted" for="pg-elbow">Elbow room</label>
+            <select id="pg-elbow"><option value="0">0</option><option value="0.3" selected>0.3</option><option value="0.6">0.6</option><option value="1">1</option></select>
           </div>
         </div>
         <div class="field">
@@ -213,7 +217,7 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function groupsPresent() { return [...new Set(CRITTERS.map(c => c.group))]; }
 
 // Playground
-const pgState = { critters: new Set(["crab"]), labels: "hush", interactions: new Set(["scuffle", "wave", "leapfrog", "dance"]) };
+const pgState = { critters: new Set(CRITTERS.filter(c => c.group === "crab").map(c => c.id)), labels: "hush", interactions: new Set(["scuffle", "wave", "leapfrog", "dance"]) };
 const pg = new Stage(document.getElementById("pg"), { critters: [], labels: "hush", interactions: [...pgState.interactions], interval: 20, scale: 3, size: "context", count: 5, seed: "pg", speed: 1, sizeSpeed: true, labelTokens: true, activity: "off" });
 stages.push(pg);
 
@@ -222,19 +226,15 @@ function chip(label, pressed, onClick) {
   b.type = "button"; b.className = "chip"; b.textContent = label; b.setAttribute("aria-pressed", String(pressed));
   b.addEventListener("click", () => onClick(b)); return b;
 }
-function resolveCritters(sel) {
-  if (sel.has("all")) return CRITTERS.map(c => c.id);
-  return CRITTERS.filter(c => sel.has(c.group) || sel.has(c.id)).map(c => c.id);
+function toggleCritters(ids) {
+  const on = ids.every(id => pgState.critters.has(id));
+  ids.forEach(id => on ? pgState.critters.delete(id) : pgState.critters.add(id));
+  buildCritterChips(); syncCards(); applyPg();
 }
 function buildCritterChips() {
   const host = document.getElementById("pg-critters"); host.innerHTML = "";
-  const opts = [["all", "All"], ...groupsPresent().map(g => [g, GROUP_NAMES[g] || g])];
-  for (const [key, label] of opts) {
-    host.appendChild(chip(label, pgState.critters.has(key), b => {
-      pgState.critters = new Set([key]);
-      buildCritterChips(); applyPg();
-    }));
-  }
+  const opts = [["All", CRITTERS.map(c => c.id)], ...groupsPresent().map(g => [GROUP_NAMES[g] || g, CRITTERS.filter(c => c.group === g).map(c => c.id)])];
+  for (const [label, ids] of opts) host.appendChild(chip(label, ids.every(id => pgState.critters.has(id)), () => toggleCritters(ids)));
 }
 function buildLabelChips() {
   const host = document.getElementById("pg-labels"); host.innerHTML = "";
@@ -246,12 +246,12 @@ function buildInterChips() {
 }
 const $ = id => document.getElementById(id);
 function applyPg() {
-  const ids = resolveCritters(pgState.critters);
+  const ids = pgState.critters.size ? [...pgState.critters] : CRITTERS.filter(c => c.group === "crab").map(c => c.id);
   const on = id => $(id).getAttribute("aria-pressed") === "true";
   pg.set({ critters: ids, labels: pgState.labels, interactions: [...pgState.interactions], interval: Math.min(+$("pg-interval").value, 8), scale: +$("pg-scale").value, size: $("pg-size").value, count: +$("pg-count").value, arrivals: on("pg-arrivals"),
-    speed: +$("pg-speed").value, sizeSpeed: on("pg-sizespeed"), labelTokens: on("pg-tokens"), labelMarks: on("pg-dots") ? "dot" : "glyph", activity: on("pg-activity") ? "rules" : "off" });
+    speed: +$("pg-speed").value, elbowRoom: +$("pg-elbow").value, sizeSpeed: on("pg-sizespeed"), labelTokens: on("pg-tokens"), labelMarks: on("pg-dots") ? "dot" : "glyph", activity: on("pg-activity") ? "rules" : "off" });
   const lines = [];
-  const crit = pgState.critters.has("all") ? "all" : [...pgState.critters].map(k => k === "crab" ? "crabs" : k).join(",");
+  const crit = pgState.critters.size ? critterValue(pgState.critters) : "crabs";
   const put = (k, v, def) => { if (String(v) !== String(def)) lines.push(`defaults write net.jamesbrooks.agent-critters ${k} ${/[ ,]/.test(String(v)) ? `"${v}"` : v}`); };
   put("displays", $("pg-displays").value, "main");
   put("spread", $("pg-spread").value, "mirror");
@@ -264,6 +264,7 @@ function applyPg() {
   put("size", $("pg-size").value, "context");
   put("scale", $("pg-scale").value, 3);
   put("speed", $("pg-speed").value, 1);
+  put("elbowRoom", $("pg-elbow").value, 0.3);
   if (!on("pg-sizespeed")) lines.push("defaults write net.jamesbrooks.agent-critters sizeSpeed -bool false");
   if (!on("pg-tokens")) lines.push("defaults write net.jamesbrooks.agent-critters labelTokens -bool false");
   if (on("pg-activity")) lines.push("defaults write net.jamesbrooks.agent-critters activity rules");
@@ -271,7 +272,7 @@ function applyPg() {
   $("pg-config").textContent = lines.length ? lines.join("\n") : "# These are the defaults, so there's nothing to set.";
   $("pg-config-note").textContent = lines.length ? "Run these to use this setup. The app picks them up within a couple of seconds." : "Settings for this setup";
 }
-["pg-interval", "pg-scale", "pg-size", "pg-count", "pg-displays", "pg-spread", "pg-speed"].forEach(id => $(id).addEventListener("change", applyPg));
+["pg-interval", "pg-scale", "pg-size", "pg-count", "pg-displays", "pg-spread", "pg-speed", "pg-elbow"].forEach(id => $(id).addEventListener("change", applyPg));
 ["pg-arrivals", "pg-sizespeed", "pg-tokens", "pg-activity", "pg-dots"].forEach(id => $(id).addEventListener("click", e => { const b = e.currentTarget; b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); applyPg(); }));
 $("pg-drop").addEventListener("click", () => pg.dropAll());
 $("pg-dig").addEventListener("click", () => pg.digAll());
@@ -287,19 +288,28 @@ $("pg-copy").addEventListener("click", async () => {
 function buildGallery() {
   const host = $("critters"); host.innerHTML = "";
   const groups = groupsPresent();
-  $("cr-count").textContent = `${CRITTERS.length} critters in ${groups.length} group${groups.length === 1 ? "" : "s"}. Each one walks in its own little strip, cycling through working, done, waiting and idle. Pick them by id or by group with the critters setting.`;
+  $("cr-count").textContent = `${CRITTERS.length} critters in ${groups.length} group${groups.length === 1 ? "" : "s"}. Each one walks in its own little strip, cycling through working, done, waiting and idle. Add any of them to the playground's mix, alone or alongside whole groups.`;
   CRITTERS.forEach((c, i) => {
-    const card = document.createElement("article"); card.className = "card";
+    const card = document.createElement("article"); card.className = "card"; card.dataset.id = c.id;
     const sz = spriteSize(c);
     card.innerHTML = `<canvas role="img" aria-label="${c.name} walking"></canvas>
       <div class="meta"><div class="top"><h3>${c.name}</h3><span class="tag">${GROUP_NAMES[c.group] || c.group}</span></div>
-      <p>${c.note}</p><div class="top"><code>${c.id}</code><span class="size">${sz.w} × ${sz.h} px</span></div></div>`;
+      <p>${c.note}</p><div class="top"><code>${c.id}</code><span class="size">${sz.w} × ${sz.h} px</span></div>
+      <div class="top"><button type="button" class="chip pick" aria-label="${c.name} in the playground"></button></div></div>`;
     host.appendChild(card);
+    card.querySelector(".pick").addEventListener("click", () => toggleCritters([c.id]));
     const states = ["working", "done", "blocked", "idle"];
     const st = new Stage(card.querySelector("canvas"), { critters: [c.id], labels: "none", count: 1, seed: c.id + i, scale: 4,
       agents: [{ title: c.name, agent: "Claude", folder: c.id, session: "demo", state: "working", x: 0.5 }], quickStart: false });
     st.cycle = { states, i: 0, t: 0 };
     stages.push(st);
+  });
+  syncCards();
+}
+function syncCards() {
+  document.querySelectorAll(".card[data-id]").forEach(card => {
+    const on = pgState.critters.has(card.dataset.id), b = card.querySelector(".pick");
+    card.classList.toggle("picked", on); b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "✓ In playground" : "+ Add to playground";
   });
 }
 

@@ -37,7 +37,7 @@ In a few short lines, tell the user:
 
 - To look at the bottom of their main display: there's a crab for each running agent, and one of them is you. If they say they can't see one, stop and help.
 - It starts at login. If the installer said `~/.local/bin` isn't on PATH, give them the line it printed to add to their shell profile, and offer to add it for them.
-- **Want something other than crabs?** There are dozens of critters (frogs, owls, dragons, dogs, snacks and more), plus label styles, sizes and interactions. They can see them all moving on the site: `https://jamesbrooks.github.io/agent-critters/`. The critter gallery is at `https://jamesbrooks.github.io/agent-critters/#critters`, and the playground at `https://jamesbrooks.github.io/agent-critters/studio.html` lets them try a setup and copy its settings.
+- **Want something other than crabs?** There are dozens of critters (frogs, owls, dragons, dogs, snacks and more), plus label styles, sizes and interactions. They can see them all moving on the site: `https://jamesbrooks.github.io/agent-critters/`. The critter gallery is at `https://jamesbrooks.github.io/agent-critters/#critters`, where they can mix whole groups with single critters and copy the command, and the playground at `https://jamesbrooks.github.io/agent-critters/studio.html` lets them try a setup and copy its settings.
 - They can just tell you what they'd like, such as "all the critters", "only dogs", "pill labels" or "show it on every display", and you'll set it. Changes show up within about 2 seconds.
 
 Then stop and let them reply. Don't walk them through the settings one by one. If they're happy as it is, say a short cheerful goodbye from you and your critter.

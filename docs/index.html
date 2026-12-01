@@ -100,6 +100,13 @@
   .card .row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
   .card code { color: var(--accent); font-size: 0.82rem; }
   .card .note-line { font-size: 0.82rem; color: var(--muted); }
+  .card.picked { border-color: var(--accent); }
+  .pick { flex: none; font: 500 0.78rem var(--body); color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+  .pick:hover { border-color: var(--accent); }
+  .pick[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .mix { padding: 14px 16px; display: grid; gap: 10px; }
+  .mix-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+  @media (min-width: 720px) { .mix { position: sticky; top: 64px; z-index: 5; } }
   .tag { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); white-space: nowrap; }
 
   .settings { display: grid; gap: 18px; }
@@ -174,6 +181,13 @@
       <p class="muted" id="critter-count">Each agent gets one, picked from its ID, so the same agent keeps the same critter, hat and colour after a restart. Crabs are the default.</p>
     </div>
     <div class="seg" id="critter-filter" role="group" aria-label="Show a group of critters"></div>
+    <div class="panel mix" id="critter-mix">
+      <div class="mix-head">
+        <p><strong id="mix-count"></strong> <span class="muted">Add critters one at a time, or a whole group at once. Your agents get critters from this mix.</span></p>
+        <div class="seg"><button class="btn" id="mix-add" type="button"></button><button class="btn" id="mix-clear" type="button">Clear</button></div>
+      </div>
+      <div class="cmd"><code id="mix-cmd"></code><button type="button" data-copy>Copy</button></div>
+    </div>
     <div class="grid" id="critter-grid"></div>
   </section>
 
@@ -203,7 +217,7 @@
 
     <div class="cta">
       <h3>Want to mix everything at once?</h3>
-      <p class="muted">The playground puts every setting on one strip. Build the desktop you want and it hands you the commands to get it.</p>
+      <p class="muted">The playground puts the settings you can see together on one strip. Build the desktop you want and it hands you the commands to get it.</p>
       <p><a class="btn primary" href="studio.html" style="text-decoration:none;display:inline-block">Open the playground</a></p>
     </div>
   </section>
@@ -302,31 +316,49 @@ function start() {
   const groups = [...new Set(CRITTERS.map(c => c.group))];
   $("critter-count").textContent = `${CRITTERS.length} critters in ${groups.length} groups. Each agent gets one, picked from its ID, so the same agent keeps the same critter, hat and colour after a restart. Crabs are the default.`;
   const CYCLE = ["working", "done", "blocked", "idle"];
+  // The critters mix, shared by the gallery and the critters setting panel
+  const mix = new Set(CRAB_IDS), onMix = [];
+  const mixChanged = () => onMix.forEach(f => f());
+  const mixCommand = () => mix.size ? `agent-critters config critters ${critterValue(mix)}` : "agent-critters config --reset critters";
+  const toggleAll = ids => { const on = ids.every(id => mix.has(id)); ids.forEach(id => on ? mix.delete(id) : mix.add(id)); mixChanged(); };
   const cards = CRITTERS.map((c, i) => {
     const el = document.createElement("article"); el.className = "panel card"; el.dataset.group = c.group;
-    el.innerHTML = `<canvas class="strip small" role="img" aria-label="${c.name} walking"></canvas><div class="meta"><div class="row"><h3>${c.name}</h3><span class="tag">${GROUP_NAMES[c.group] || c.group}</span></div>${c.note ? `<p class="note-line">${c.note}</p>` : ""}<code>${c.id}</code></div>`;
+    el.innerHTML = `<canvas class="strip small" role="img" aria-label="${c.name} walking"></canvas><div class="meta"><div class="row"><h3>${c.name}</h3><span class="tag">${GROUP_NAMES[c.group] || c.group}</span></div>${c.note ? `<p class="note-line">${c.note}</p>` : ""}<div class="row"><code>${c.id}</code><button type="button" class="pick" aria-label="${c.name} in your mix"></button></div></div>`;
     $("critter-grid").appendChild(el);
     const st = strip(el.querySelector("canvas"), { critters: [c.id], labels: "none", count: 1, scale: 4, seed: c.id + i,
       agents: [{ title: c.name, agent: "Claude", folder: c.id, session: "demo", state: "working", x: 0.5, dir: i % 2 ? -1 : 1 }] });
     st.cycle = { i: 0, t: (i * 0.37) % 3 };
+    const pick = el.querySelector(".pick");
+    pick.onclick = () => toggleAll([c.id]);
+    onMix.push(() => { const on = mix.has(c.id); el.classList.toggle("picked", on); pick.setAttribute("aria-pressed", String(on)); pick.textContent = on ? "✓ In mix" : "+ Add"; });
     return el;
   });
+  let shown = "all";
+  const shownIds = () => CRITTERS.filter(c => shown === "all" || c.group === shown).map(c => c.id);
   const filter = $("critter-filter");
   for (const g of ["all", ...groups]) {
     const b = document.createElement("button"); b.type = "button";
     b.textContent = g === "all" ? `All ${CRITTERS.length}` : GROUP_NAMES[g] || g;
     b.setAttribute("aria-pressed", String(g === "all"));
     b.onclick = () => {
+      shown = g;
       filter.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
       cards.forEach(el => { el.hidden = g !== "all" && el.dataset.group !== g; });
       cards.forEach(el => { if (!el.hidden) el.querySelector("canvas").stage.draw(); });
+      mixChanged();
     };
     filter.appendChild(b);
   }
+  $("mix-add").onclick = () => toggleAll(shownIds());
+  $("mix-clear").onclick = () => { mix.clear(); mixChanged(); };
+  onMix.push(() => {
+    const ids = shownIds(), name = shown === "all" ? `all ${ids.length}` : `the ${GROUP_NAMES[shown] || shown} group`;
+    $("mix-add").textContent = ids.every(id => mix.has(id)) ? `Remove ${name}` : `Add ${name}`;
+    $("mix-count").textContent = mix.size ? `${mix.size} critter${mix.size === 1 ? "" : "s"} in your mix.` : "Nothing picked, so you'd get the crabs.";
+    $("mix-cmd").textContent = mixCommand();
+  });
 
   // Settings
-  const groupValue = g => ({ crab: "crabs", bot: "bots", snack: "snacks", dog: "dogs" })[g] || g;
-  const crittersFor = v => v === "all" ? CRITTERS.map(c => c.id) : v === "crabs" ? CRAB_IDS : CRITTERS.filter(c => groupValue(c.group) === v).map(c => c.id);
   const SETTINGS = [
     { group: "Labels" },
     { key: "labels", text: "How the title, agent and folder sit above each critter. Any style goes with any critter.", values: ["hush", "pill", "minimal", "bubble", "sign", "tag", "attention", "pixel", "none"], def: "hush", apply: v => ({ labels: v }) },
@@ -344,7 +376,7 @@ function start() {
     { key: "interactionInterval", text: "The shortest gap, in seconds, between interactions on a display. This strip runs four times faster than real life, so you're not here all day.", values: ["5", "20", "60"], def: "20", apply: v => ({ interval: +v }), fast: 4 },
     { key: "arrivals", text: "New critters drop in from the sky and finished ones dig themselves into the ground. false swaps that for a quiet fade.", values: ["true", "false"], def: "true", apply: v => ({ arrivals: v === "true" }), replay: true },
     { group: "Which critters" },
-    { key: "critters", text: "A group, all of them, or a comma list of ids and groups such as crabs,frog,owl.", values: ["crabs", ...groups.filter(g => g !== "crab").map(groupValue), "all"], def: "crabs", apply: v => ({ critters: crittersFor(v), labels: "none" }), tall: true },
+    { key: "critters", text: "Any mix of whole groups and single critters, such as <code>crabs,frog,owl</code>, or <code>all</code>. Toggle groups here, or add single critters in <a href=\"#critters\">the gallery</a>. Both build the same mix.", mixer: true, tall: true },
     { group: "Screens" },
     { key: "displays", screens: true },
   ];
@@ -369,6 +401,23 @@ function start() {
     const seg = el.querySelector(".seg"), code = el.querySelector(".cmd code");
     if (s.key === "interactionInterval") st.set({ interactions: ["scuffle", "wave", "leapfrog"] });
 
+    if (s.mixer) {
+      const opts = [...groups.map(g => [groupValue(g), CRITTERS.filter(c => c.group === g).map(c => c.id)]), ["all", CRITTERS.map(c => c.id)]];
+      const buttons = opts.map(([v, ids]) => {
+        const b = document.createElement("button"); b.type = "button";
+        b.innerHTML = v + (v === "crabs" ? '<span class="def">default</span>' : "");
+        b.onclick = () => toggleAll(ids); seg.appendChild(b);
+        return b;
+      });
+      onMix.push(() => {
+        opts.forEach(([, ids], i) => buttons[i].setAttribute("aria-pressed", String(ids.every(id => mix.has(id)))));
+        st.set({ critters: mix.size ? [...mix] : CRAB_IDS, labels: "none" });
+        if (paused) st.reset();
+        st.draw();
+        code.textContent = mixCommand();
+      });
+      continue;
+    }
     if (s.multi) {
       const on = new Set(s.values);
       const sync = () => {
@@ -402,6 +451,8 @@ function start() {
     pick(s.def);
     st.reset(); st.draw();
   }
+
+  mixChanged();
 
   function addToc(key, id = key) { const a = document.createElement("a"); a.href = "#" + id; a.textContent = key; $("toc").appendChild(a); }
   function replay(st) { st.digAll(); setTimeout(() => st.dropAll(), 1700); }

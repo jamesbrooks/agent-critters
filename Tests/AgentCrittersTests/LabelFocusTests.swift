@@ -37,3 +37,10 @@ import Testing
         #expect(Settings { ["labelFocus": "nonsense"][$0] }.labelFocus == .title)
     }
 }
+
+@Suite struct ActivityTrimTests {
+    @Test func dropsDanglingDeterminersAtTheCut() {
+        #expect(ActivityRules.trim("Encode three scenes into every format", words: 5) == "Encode three scenes")
+        #expect(ActivityRules.trim("Check each of their configs", words: 4) == "Check each")
+    }
+}

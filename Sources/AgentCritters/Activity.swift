@@ -58,6 +58,8 @@ struct ActivityLog: Equatable {
 enum ActivityRules {
     static let stopwords: Set<String> = [
         "and", "to", "the", "for", "of", "on", "a", "an", "with", "in", "from", "into", "at", "is", "or", "by", "then", "so",
+        "every", "some", "any", "its", "their", "this", "that", "these", "those", "my", "your", "our",
+        "as", "about", "over", "via", "per", "than", "but", "are", "was", "be",
     ]
     private static let verbs = ["Read": "Reading", "Edit": "Editing", "Write": "Writing", "MultiEdit": "Editing", "NotebookEdit": "Editing"]
     private static let subcommands: Set<String> = [

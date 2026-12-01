@@ -41,7 +41,7 @@ final class PondView: NSView {
     }
 
     /// Tall enough for a drop from on high and three rows of labels over the tallest critter at double size.
-    static func height(scale: CGFloat) -> CGFloat {
+    nonisolated static func height(scale: CGFloat) -> CGFloat {
         let tallest = CGFloat(Critter.all.map(\.height).max() ?? 16) * scale * 2
         return max(tallest + 14 + labelRow * CGFloat(labelLevels) + 12, ground + tallest * (Motion.dropHeight + 1)) + 4
     }

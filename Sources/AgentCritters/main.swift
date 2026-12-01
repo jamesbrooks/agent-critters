@@ -73,7 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if fresh.pollInterval != old.pollInterval { schedule() }
         guard !allPaused, !polling else { return }
         polling = true
-        source.poll(every: settings.pollInterval) { [weak self] agents in
+        source.poll(settings: fresh) { [weak self] agents in
             guard let self else { return }
             self.polling = false
             self.agents = agents

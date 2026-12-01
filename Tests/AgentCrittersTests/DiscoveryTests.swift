@@ -300,7 +300,7 @@ private func sessionJSON(pid: Int32, id: String, cwd: String, status: String, up
         let first = clock.measure { agents = source.current() }
         let second = clock.measure { agents = source.current() }
         for agent in agents {
-            print("LIVE \(agent.id) | \(agent.state) | \(agent.shortTitle) | \(agent.detail) | pid \(agent.pid.map(String.init) ?? "-")")
+            print("LIVE \(agent.id) | \(agent.state) | \(agent.shortTitle) | \(agent.activity ?? "-") | \(agent.detail) | pid \(agent.pid.map(String.init) ?? "-")")
         }
         print("LIVE count \(agents.count), unique \(Set(agents.map(\.id)).count), first poll \(first), second poll \(second)")
         #expect(agents.count == Set(agents.map(\.id)).count)

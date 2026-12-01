@@ -5,27 +5,30 @@ final class AgentSource {
     private let claude: ClaudeSessions
     private let codex: CodexThreads
     private let rex: RexSource
+    private let activity: ActivityTracker
     private let queue = DispatchQueue(label: "agent-critters.agents")
     private var rexRetryAt = Date.distantPast
     private var rexPacing = ProbePacing()
     private var rexRows: [RexRow] = []
 
-    init(claude: ClaudeSessions = ClaudeSessions(), codex: CodexThreads = CodexThreads(), rex: RexSource = RexSource()) {
+    init(claude: ClaudeSessions = ClaudeSessions(), codex: CodexThreads = CodexThreads(), rex: RexSource = RexSource(),
+         activity: ActivityTracker = ActivityTracker()) {
         self.claude = claude
         self.codex = codex
         self.rex = rex
+        self.activity = activity
     }
 
-    func poll(every interval: Double = 2, _ done: @escaping ([Agent]) -> Void) {
+    func poll(settings: Settings, _ done: @escaping ([Agent]) -> Void) {
         queue.async { [self] in
-            let agents = current(every: interval)
+            let agents = current(settings: settings)
             DispatchQueue.main.async { done(agents) }
         }
     }
 
-    func current(now: Date = Date(), every interval: Double = 2) -> [Agent] {
+    func current(now: Date = Date(), settings: Settings = Settings()) -> [Agent] {
         let local = claude.agents(now: now) + codex.agents(now: now)
-        if now >= rexRetryAt && rexPacing.due(at: now, every: interval, local: local) {
+        if now >= rexRetryAt && rexPacing.due(at: now, every: settings.pollInterval, local: local) {
             if let found = rex.rows() {
                 rexRows = found
                 rexPacing.probed(at: now, local: local)
@@ -35,7 +38,9 @@ final class AgentSource {
                 rexRows = []
             }
         }
-        return Self.merge(local, rex: rexRows, trust: rexPacing.trustsRex)
+        let logs = claude.logs.merging(codex.logs) { a, _ in a }
+        let merged = Self.merge(local, rex: rexRows, trust: rexPacing.trustsRex)
+        return activity.apply(merged, logs: logs, settings: settings, now: now)
     }
 
     /// Rex's generic pane titles say nothing a session's own title doesn't.

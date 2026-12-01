@@ -770,7 +770,7 @@ final class PondView: NSView {
         let sorted = visible.sorted { $0.crab.x < $1.crab.x }
         let labels = sorted.map { crab, _ -> (key: String, text: NSAttributedString, size: CGSize) in
             let detail = crab.agent.detail(tokens: settings.labelTokens)
-            let key = "\(style)|\(crab.agent.shortTitle)|\(crab.agent.state)|\(detail)|\(crab.personality.critter.id)"
+            let key = "\(style)|\(crab.agent.shortTitle)|\(crab.agent.state)|\(detail)|\(crab.agent.activity ?? "")|\(crab.personality.critter.id)"
             if let cached = crab.label, cached.key == key { return cached }
             let text = LabelPainter.text(style, agent: crab.agent, detail: detail, body: crab.body)
             let size = text.size()
@@ -784,13 +784,14 @@ final class PondView: NSView {
         let tallest = visible.map(\.crab.height).max() ?? 14 * scale
         let base = ground + tallest + (style == .bubble ? 12 : 8)
         let tallestLabel = labels.map(\.size.height).max() ?? 0
-        let rows = max(labelLevels, Int((bounds.height - base - tallestLabel) / labelRow) + 1)
+        let pitch = LabelLayout.pitch(tallest: tallestLabel, row: labelRow)
+        let rows = max(labelLevels, Int((bounds.height - base - tallestLabel) / pitch) + 1)
         let levels = LabelLayout.levels(for: spans, count: rows)
         let pad = LabelPainter.imagePad
         for (k, i) in sorted.indices.sorted(by: { levels[$0] > levels[$1] }).enumerated() {
             let (crab, pose) = sorted[i]
             guard let part = parts[crab.agent.id] else { continue }
-            let box = CGRect(x: snap(spans[i].x), y: snap(base + CGFloat(levels[i]) * labelRow + pose.labelRise),
+            let box = CGRect(x: snap(spans[i].x), y: snap(base + CGFloat(levels[i]) * pitch + pose.labelRise),
                              width: labels[i].size.width, height: labels[i].size.height)
             let anchor = CGPoint(x: crab.x + crab.width / 2, y: ground + pose.rise + crab.height * pose.squashY)
             let tail = style == .bubble ? (LabelLayout.tailX(centre: anchor.x, box: box) - box.minX) : 0

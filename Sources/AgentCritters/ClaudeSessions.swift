@@ -81,6 +81,8 @@ final class ClaudeSessions {
     private let configDirs: [String]
     private let transcripts = TranscriptReader()
     private var transcriptPaths: [String: (path: String?, checked: Date)] = [:]
+    /// What each agent from the last `agents` call is doing, by agent ID.
+    private(set) var logs: [String: ActivityLog] = [:]
 
     init(configDirs: [String]? = nil) {
         if let configDirs {
@@ -94,10 +96,11 @@ final class ClaudeSessions {
         }
     }
 
-    func agents(now: Date = Date(), info: (Int32) -> Proc.Info? = Proc.info) -> [Agent] {
+    func agents(now: Date = Date(), info: (Int32) -> Proc.Info? = Proc.info, selfPid: Int32 = getpid()) -> [Agent] {
         var seen = Set<String>()
         var read: Set<String> = []
         var out: [Agent] = []
+        logs = [:]
         for dir in configDirs {
             let sessions = dir + "/sessions"
             guard let names = try? FileManager.default.contentsOfDirectory(atPath: sessions) else { continue }
@@ -105,11 +108,13 @@ final class ClaudeSessions {
                 guard let data = FileManager.default.contents(atPath: sessions + "/" + name),
                       let session = ClaudeSession.parse(data),
                       let process = info(session.pid), session.isOwned(by: process),
+                      process.ppid != selfPid,
                       seen.insert(session.sessionId).inserted
                 else { continue }
                 let path = transcript(for: session, in: dir, now: now)
                 path.map { read.insert($0) }
                 let transcript = path.flatMap(transcripts.read)
+                logs["claude:" + session.sessionId] = transcript?.log
                 out.append(Agent(
                     id: "claude:" + session.sessionId, kind: .claude,
                     state: ClaudeSession.state(status: session.status, updatedAt: session.statusUpdatedAt, now: now),
@@ -149,6 +154,7 @@ final class ClaudeSessions {
 struct Transcript: Equatable {
     var title: String?
     var contextTokens: Int?
+    var log = ActivityLog()
 }
 
 /// Reads titles and context sizes from Claude Code transcripts, reading only what was appended since the last look.
@@ -159,6 +165,7 @@ final class TranscriptReader {
         var agent: String?
         var ai: String?
         var tokens: Int?
+        var log = ActivityLog()
     }
 
     private static let markers: [(marker: Data, key: String, slot: WritableKeyPath<Entry, String?>)] = [
@@ -188,11 +195,12 @@ final class TranscriptReader {
             if let data = try? handle.read(upToCount: Int(size - entry.offset)),
                let end = data.lastIndex(of: UInt8(ascii: "\n")) {
                 Self.scan(data[data.startIndex...end], into: &entry)
+                ActivityParser.claude(data[data.startIndex...end], into: &entry.log)
                 entry.offset += UInt64(end - data.startIndex + 1)
             }
         }
         entries[path] = entry
-        return Transcript(title: entry.custom ?? entry.agent ?? entry.ai, contextTokens: entry.tokens)
+        return Transcript(title: entry.custom ?? entry.agent ?? entry.ai, contextTokens: entry.tokens, log: entry.log)
     }
 
     /// Looks only at the last line of each kind in the chunk, as later ones replace earlier ones.

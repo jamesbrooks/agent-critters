@@ -16,6 +16,7 @@ enum LabelStyle: String, CaseIterable {
     }
 
     var showsDetail: Bool { self == .pill || self == .bubble }
+    var showsActivity: Bool { self != .tag && self != .none }
 }
 
 enum LabelLayout {
@@ -27,6 +28,11 @@ enum LabelLayout {
             rowsEnd[level] = span.x + span.width
             return level
         }
+    }
+
+    /// Space between label rows: the usual row, or more when a label with an activity line wouldn't fit in it.
+    static func pitch(tallest: CGFloat, row: CGFloat, gap: CGFloat = 2) -> CGFloat {
+        max(row, ceil(tallest) + gap)
     }
 
     /// Centres a label over `centre`, kept 2pt inside the strip.
@@ -94,6 +100,15 @@ enum LabelPainter {
             .font: NSFont.systemFont(ofSize: titleSize, weight: titleWeight),
             .foregroundColor: titleColor,
         ]))
+        if style.showsActivity, let activity = agent.activity, !activity.isEmpty {
+            let color: NSColor
+            switch style {
+            case .minimal: color = NSColor.white.withAlphaComponent(0.8)
+            case .sign: color = NSColor(hex: 0x6B4A2B)
+            default: color = detailColor
+            }
+            out.append(NSAttributedString(string: "\n" + activity, attributes: [.font: italic(9), .foregroundColor: color]))
+        }
         if style.showsDetail && !detail.isEmpty {
             out.append(NSAttributedString(string: "\n" + detail, attributes: [
                 .font: NSFont.systemFont(ofSize: 9),
@@ -101,6 +116,11 @@ enum LabelPainter {
             ]))
         }
         return out
+    }
+
+    private static func italic(_ size: CGFloat) -> NSFont {
+        let plain = NSFont.systemFont(ofSize: size)
+        return NSFont(descriptor: plain.fontDescriptor.withSymbolicTraits(.italic), size: size) ?? plain
     }
 
     /// Room around a label's box in its image, for the bubble's tail and the minimal style's shadow.

@@ -26,12 +26,15 @@ final class CodexThreads {
     private let home: String
     private var db: (path: String?, checked: Date) = (nil, .distantPast)
     private var rollouts: [String: Rollout] = [:]
+    /// What each agent from the last `agents` call is doing, by agent ID.
+    private(set) var logs: [String: ActivityLog] = [:]
 
     /// What the rollout has said so far, and how far it has been read.
     struct Rollout: Equatable {
         var offset: UInt64 = 0
         var event: String?
         var tokens: Int?
+        var log = ActivityLog()
     }
 
     init(home: String? = nil) {
@@ -65,6 +68,7 @@ final class CodexThreads {
 
     func agents(now: Date = Date(), processes: [CodexProcess]? = nil) -> [Agent] {
         let found = processes ?? Self.processes()
+        logs = [:]
         guard !found.isEmpty else {
             rollouts = [:]
             return []
@@ -80,8 +84,10 @@ final class CodexThreads {
             let folder = ((thread?.cwd ?? process.cwd ?? "") as NSString).lastPathComponent
             // A Node wrapper's PID is what a terminal sees as its foreground program.
             let wrapper = process.parentName?.lowercased() == "node" ? process.ppid : nil
+            let id = thread.map { "codex:" + $0.id } ?? "codex:pid:\(process.pid):\(Int(process.started))"
+            logs[id] = rollout?.log
             return Agent(
-                id: thread.map { "codex:" + $0.id } ?? "codex:pid:\(process.pid):\(Int(process.started))",
+                id: id,
                 kind: .codex,
                 state: thread.map { state(of: $0, rollout: rollout, now: now) } ?? .idle,
                 title: thread?.name ?? "", folder: folder, pid: process.pid, parentPid: wrapper,
@@ -156,6 +162,7 @@ final class CodexThreads {
         let chunk = data[data.startIndex...end]
         rollout.event = lastTurnEvent(chunk) ?? rollout.event
         rollout.tokens = lastContextTokens(chunk) ?? rollout.tokens
+        ActivityParser.codex(chunk, into: &rollout.log)
         rollout.offset = from + UInt64(end - data.startIndex + 1)
         return rollout
     }

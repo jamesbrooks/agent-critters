@@ -111,7 +111,9 @@ private func tokenCount(last: Int, total: Int) -> String {
         #expect(reader.read(file.path)?.contextTokens == 2105)
 
         try append(#"{"type":"ai-title","aiTitle":"Later"}"# + "\n", to: file)
-        #expect(reader.read(file.path) == Transcript(title: "Later", contextTokens: 2105))
+        let read = reader.read(file.path)
+        #expect(read?.title == "Later")
+        #expect(read?.contextTokens == 2105)
 
         try append(assistant(input: 3, read: 150_000, created: 500) + "\n" + #"{"type":"assistant","message":{"usage":{"input_tok"#, to: file)
         #expect(reader.read(file.path)?.contextTokens == 150_503)

@@ -20,6 +20,10 @@ struct Settings: Equatable {
     var pollInterval = 2.0
     var fps = 30.0
     var arrivals = true
+    var activity = ActivityMode.rules
+    var activityModel = ActivityModel.same
+    var activityInterval = 300.0
+    var activityWords = 5
 
     init() {}
 
@@ -62,6 +66,10 @@ struct Settings: Equatable {
         case "false", "no", "0": labelTokens = false
         default: labelTokens = true
         }
+        if let v = text("activity").flatMap(ActivityMode.init) { activity = v }
+        if let v = text("activityModel").flatMap(ActivityModel.init) { activityModel = v }
+        if let v = number("activityInterval", in: 60...3600) { activityInterval = v }
+        if let v = number("activityWords", in: 2...8) { activityWords = Int(v.rounded()) }
         switch text("arrivals") {
         case "false", "no", "0": arrivals = false
         default: arrivals = true

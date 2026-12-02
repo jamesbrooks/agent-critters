@@ -118,3 +118,17 @@ import Testing
         #expect(f.position() == CGPoint(x: 120, y: 4) && f.landed)
     }
 }
+
+@Suite struct StretchTests {
+    @Test func stretchingWidensGapsNotBuildings() {
+        let v = VillageSim.fold(day: SampleDays.make(.high, seed: 4, day: "2026-12-02"), lifetime: Lifetime())
+        let w = v.stretched(to: 756)
+        #expect(w.width == 756 && w.districts.count == v.districts.count)
+        #expect(w.buildings.map(\.civic) == v.buildings.map(\.civic))
+        #expect(zip(v.buildings, w.buildings).allSatisfy { $1.x >= $0.x && $1.x <= $0.x * 3 / 2 + 1 })
+        #expect(zip(v.districts, w.districts).allSatisfy { $1.x - $1.fireX == $0.x - $0.fireX })
+        let gaps = zip(w.farms, w.farms.dropFirst()).map { $1.x - $0.x }
+        #expect(gaps == zip(v.farms, v.farms.dropFirst()).map { $1.x - $0.x })
+        #expect(v.stretched(to: 300) == v)
+    }
+}

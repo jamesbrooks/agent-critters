@@ -161,7 +161,7 @@ extension PondView {
 
     /// A puff where a catch-up reveal just showed something.
     func revealPuff(atArt x: Int, in village: Village) {
-        puff(at: stripX(x, in: village), count: 8, sand: false, size: villageDot * 2)
+        puff(at: stripX(x, in: village), count: 8, sand: false, size: villageDot)
         start()
     }
 }
@@ -171,7 +171,8 @@ extension PondView {
     func showOutskirts(_ village: Village, homeIsLeft: Bool) {
         let now = Date()
         let hour = VillageController.hour(now)
-        let art = VillageArt.outskirts(village: village, homeIsLeft: homeIsLeft, hour: hour, season: Season.current(date: now))
+        let art = VillageArt.outskirts(village: village, homeIsLeft: homeIsLeft, hour: hour, season: Season.current(date: now),
+                                       width: villageWidth)
         let key = art.contentHash | 1
         guard key != backRowKey else { return }
         backRowKey = key

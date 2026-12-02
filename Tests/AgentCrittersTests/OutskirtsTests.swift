@@ -18,8 +18,8 @@ import Testing
         let right = VillageArt.outskirts(village: v, homeIsLeft: false, hour: 13, season: .summer)
         #expect(left.width == VillageArt.outskirtsWidth && left.height == VillageArt.stripHeight)
         #expect(left.isSolid(worldX: 1, worldY: VillageArt.stripGround + 1))
-        #expect(!left.isSolid(worldX: left.width - 2, worldY: VillageArt.stripGround + 1))
         #expect(right.isSolid(worldX: right.width - 2, worldY: VillageArt.stripGround + 1))
+        #expect(VillageArt.outskirts(village: v, homeIsLeft: true, hour: 13, season: .summer, width: 576).width == 576)
         #expect(left.contentHash != right.contentHash)
     }
 }

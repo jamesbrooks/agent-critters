@@ -139,10 +139,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func refresh() {
+        if let pond = homePond { village.width = pond.villageWidth }
         for (i, window) in windows.enumerated() {
             let mine = Strips.agents(agents, strip: i, of: windows.count, spread: settings.spread)
             let pond = window.contentView as? PondView
-            pond?.village = i == homeStrip && settings.mode == .village ? village.shown : nil
+            pond?.village = i == homeStrip && settings.mode == .village ? village.displayed : nil
             pond?.update(mine, settings: settings)
             pond?.show(i == 0 ? notice : nil)
         }
@@ -201,7 +202,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func showVillage(puffAt x: Int?) {
         for (i, window) in windows.enumerated() {
             guard let pond = window.contentView as? PondView else { continue }
-            guard i == homeStrip, settings.mode == .village, let shown = village.shown, let art = village.art else {
+            guard i == homeStrip, settings.mode == .village, let shown = village.displayed, let art = village.art else {
                 pond.village = nil
                 if settings.mode == .village, let shown = village.shown, windows.indices.contains(homeStrip) {
                     let left = (windows[homeStrip].screen?.frame.midX ?? 0) < (window.screen?.frame.midX ?? 0)
@@ -269,7 +270,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func peekContent() -> PeekContent? {
-        guard let shown = village.village, windows.indices.contains(homeStrip),
+        guard let shown = village.displayed, windows.indices.contains(homeStrip),
               let pond = windows[homeStrip].contentView as? PondView
         else { return nil }
         let live = village.live
@@ -278,14 +279,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let now = Date()
         let hour = VillageController.hour(now)
         let season = Season.current(date: now)
-        let dot = pond.villageDot * 2
-        let centre = pond.villageOrigin(shown) + CGFloat(shown.width) * pond.villageDot / 2
-        let width = CGFloat(shown.width) * dot
-        let origin = min(max(centre - width / 2, 0), max(pond.bounds.width - width, 0))
+        let dot = pond.villageDot
         return PeekContent(
             scene: { clock in VillageArt.scene(village: shown, live: live, hour: hour, season: season, clock: clock, sky: false).cgImage() },
-            worldWidth: shown.width, origin: (origin * 2).rounded() / 2, dot: dot,
-            bottom: 2 * dot - CGFloat(VillageArt.sceneHeight - VillageArt.sceneGround) * dot, hour: hour,
+            worldWidth: shown.width, origin: pond.villageOrigin(shown), dot: dot,
+            bottom: ground - CGFloat(VillageArt.sceneHeight - VillageArt.sceneGround) * dot, hour: hour,
             chips: PeekText.chips(shown), next: PeekText.next(shown, name: name), log: PeekText.log(shown, name: name))
     }
 }

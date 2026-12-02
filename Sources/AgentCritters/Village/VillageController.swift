@@ -64,6 +64,14 @@ final class VillageController {
     private(set) var village: Village?
     /// What the strip shows; behind `village` only while a reveal plays.
     private(set) var shown: Village?
+    /// The home strip's width in village pixels; the village is laid out across all of it.
+    var width = VillageLayout.width {
+        didSet { if width != oldValue { renderKey = nil; render(now: Date()) } }
+    }
+    /// What the strip draws: `shown` stretched across the strip.
+    var displayed: Village? { shown?.stretched(to: width) }
+
+    func x(_ art: Int) -> Int { Village.stretch(art, from: VillageLayout.width, to: width) }
     private(set) var live = VillageLive()
     private(set) var art: StripArt?
     private(set) var artHash: UInt64 = 0
@@ -123,13 +131,13 @@ final class VillageController {
         live = VillageLive(agents)
         if let before, hiddenSince == nil, reveal.isEmpty {
             for event in folded.events.dropFirst(before) {
-                if case .lamp(let clan) = event.kind { flew?(.lamp(clan: clan, x: event.x)) }
+                if case .lamp(let clan) = event.kind { flew?(.lamp(clan: clan, x: x(event.x))) }
             }
         }
         for agent in agents {
             guard let pass = agent.signals?.lastPassAt else { continue }
             if let seen = passes[agent.id], pass > seen, hiddenSince == nil, let store = folded.store {
-                flew?(.stones(agent: agent.id, x: store))
+                flew?(.stones(agent: agent.id, x: x(store)))
             }
             passes[agent.id] = pass
         }
@@ -161,7 +169,7 @@ final class VillageController {
     private var renderKey: RenderKey?
 
     private func render(now: Date) {
-        guard let shown else { return }
+        guard let shown = displayed else { return }
         let hour = Self.hour(now), season = Season.current(date: now)
         let key = RenderKey(shown, live: live, time: TimeOfDay(hour: hour), season: season)
         guard key != renderKey || art == nil else { return }
@@ -215,7 +223,7 @@ final class VillageController {
         let event = reveal.removeFirst()
         shown = reveal.isEmpty ? village : VillageSim.fold(day: day, lifetime: lifetime, through: event.minute)
         render(now: Date())
-        changed?(event.x)
+        changed?(x(event.x))
         if reveal.isEmpty {
             revealTimer?.invalidate()
             revealTimer = nil

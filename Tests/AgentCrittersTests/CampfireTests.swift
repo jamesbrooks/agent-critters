@@ -28,17 +28,21 @@ import Testing
         #expect(!Campfire.onFire(minutes: 25.9) && Campfire.onFire(minutes: 26))
     }
 
-    @MainActor @Test func villageSitsNearTheMiddleOfTheStrip() {
+    @MainActor @Test func villageFillsTheStripAtTheCrittersPixel() {
         var settings = Settings()
         settings.mode = .village
         let pond = PondView(frame: NSRect(x: 0, y: 0, width: 1512, height: 239), settings: settings, launch: Date())
-        let village = Village(width: 504, day: "2026-12-02")
-        let origin = pond.villageOrigin(village)
-        let width = 504 * pond.villageDot
-        #expect(abs(origin + width / 2 - 1512 * 0.45) <= 1)
-        #expect(pond.stripX(10, in: village) == origin + 10 * pond.villageDot)
+        #expect(pond.villageDot == 3 && pond.propDot == 1.5)
+        #expect(pond.villageWidth == 504)
+        let wide = PondView(frame: NSRect(x: 0, y: 0, width: 1728, height: 239), settings: settings, launch: Date())
+        #expect(wide.villageWidth == 576)
+        let village = SampleDays.make(.medium, seed: 3, day: "2026-12-02")
+        let folded = VillageSim.fold(day: village, lifetime: Lifetime()).stretched(to: wide.villageWidth)
+        #expect(folded.width == 576)
+        #expect(wide.villageOrigin(folded) == 0)
+        #expect(wide.stripX(10, in: folded) == 10 * wide.villageDot)
         let narrow = PondView(frame: NSRect(x: 0, y: 0, width: 600, height: 239), settings: settings, launch: Date())
-        #expect(narrow.villageOrigin(village) == 0)
+        #expect(narrow.villageOrigin(Village(width: 504, day: "2026-12-02")) == 0)
     }
 }
 

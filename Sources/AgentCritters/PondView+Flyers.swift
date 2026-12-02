@@ -58,7 +58,7 @@ extension PondView {
 
     func flyerRect(_ flyer: Flyer) -> CGRect {
         let image = Flyer.image(flyer.kind)
-        let px = villageDot * 2
+        let px = villageDot
         let p = flyer.position()
         return CGRect(x: p.x - CGFloat(image.width) * px / 2, y: p.y, width: CGFloat(image.width) * px, height: CGFloat(image.height) * px)
     }

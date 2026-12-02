@@ -205,15 +205,14 @@ struct Painter {
             c.rect(c.originX, G + 1, c.width, H - G - 1, p.grassD)
             return
         }
-        guard let e = A.extent(v), let core = A.core(v) else { return }
-        let lo = max(e.lo, 0), n = min(e.hi, v.width - 1) - lo + 1
-        guard n > 0 else { return }
-        c.rect(lo, G, n, 1, p.grass)
-        c.rect(lo, G + 1, n, 2, p.grassD)
-        c.rect(core.lo, G + 1, core.hi - core.lo + 1, 1, p.dirt)
-        c.rect(core.lo, G + 2, core.hi - core.lo + 1, 1, p.dirtD)
-        c.rect(lo, G + 3, n, 1, A.shadowColour)
-        c.rect(lo + 1, G + 4, n - 2, 1, A.shadowColour.alpha(0.1))
+        guard A.extent(v) != nil else { return }
+        let n = v.width
+        c.rect(0, G, n, 1, p.grass)
+        c.rect(0, G + 1, n, 2, p.grassD)
+        c.rect(0, G + 1, n, 1, p.dirt)
+        c.rect(0, G + 2, n, 1, p.dirtD)
+        c.rect(0, G + 3, n, 1, A.shadowColour)
+        c.rect(0, G + 4, n, 1, A.shadowColour.alpha(0.1))
     }
 
     private func water(_ c: inout PixelCanvas) {

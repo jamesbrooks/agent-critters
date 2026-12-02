@@ -139,8 +139,8 @@ import Testing
     @Test func stripMatchesItsGoldenAndStaysQuiet() {
         let strip = VillageArt.strip(village: VillageDemo.village, live: VillageDemo.live, hour: 21, season: .winter)
         #expect(strip.image.width == 504 && strip.image.height == VillageArt.stripHeight && strip.ground == VillageArt.stripGround)
-        #expect(strip.image.contentHash == 13_920_464_254_347_983_560)
-        #expect(strip.flattened().contentHash == 12_568_209_816_269_971_351)
+        #expect(strip.image.contentHash == 17_988_766_787_070_583_202)
+        #expect(strip.flattened().contentHash == 10_215_198_470_196_277_901)
         let active = strip.parts.filter(\.active).map(\.kind)
         #expect(active == [.sails, .smoke, .fire(clan: VillageDemo.pebblewick)])
         #expect(strip.parts.first { $0.kind == .bell }?.frames.count == 1)
@@ -157,14 +157,16 @@ import Testing
         #expect(!still.parts.contains { if case .lamp = $0.kind { true } else { false } })
     }
 
-    @Test func stripIsTransparentOutsideTheVillage() {
+    @Test func stripGroundRunsEdgeToEdge() {
         var v = Village(width: 300, day: "2026-12-02")
         v.districts = [District(clan: "k3f9a", hamlet: "Mossbury", hue: 30, x: 120, fireX: 100, level: .hut)]
         v.buildings = [Building(civic: .well, x: 150)]
         let strip = VillageArt.strip(village: v, live: VillageLive(), hour: 12, season: .summer)
         let g = strip.ground
         #expect(strip.image.pixel(0, 0) == .clear)
-        #expect(strip.image.pixel(10, g) == .clear && strip.image.pixel(290, g) == .clear)
+        #expect(strip.image.pixel(10, g - 6) == .clear && strip.image.pixel(290, g - 6) == .clear)
+        #expect(strip.image.colour(0, g) == RGBA(hex: 0x5c9e48) && strip.image.colour(299, g) == RGBA(hex: 0x5c9e48))
+        #expect(strip.image.colour(299, g + 1) == RGBA(hex: 0x6e4c2e))
         #expect(strip.image.colour(130, g) == RGBA(hex: 0x5c9e48))
         #expect(strip.image.colour(130, g + 1) == RGBA(hex: 0x6e4c2e) && strip.image.colour(130, g + 2) == RGBA(hex: 0x4f3520))
         #expect(strip.image.colour(130, g + 3).a == 51 && strip.image.colour(130, g + 3).r == 0)

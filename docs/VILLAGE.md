@@ -17,6 +17,8 @@ agent-critters config mode simple     # back to plain critters
 - **Each morning** yesterday's village folds into a postcard and slides away. The postcard is saved as a PNG.
 - **Critter size.** In village mode critters are drawn a little smaller than usual, and grow at most half again with context instead of doubling, so they don't hide the buildings.
 - **Landmarks** (a library, harbour, lighthouse and bridge) take weeks of work and then stay up for good.
+- **The shore and the frontier.** The village always sits against the sea on the right edge of its display. A narrow strip of water is there from the first day, and it grows into a harbour once the dock or lighthouse goes up. On a wider display, the extra ground to the left is frontier running inland to a line of trees, with a few wild trees and bushes scattered over it.
+- **Other displays.** A display to the right of the village's one carries the sea on for a little, then a beach, then the road and fields. A display to its left shows the road and fields only.
 
 ## The peek
 

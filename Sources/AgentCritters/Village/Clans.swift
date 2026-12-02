@@ -46,8 +46,9 @@ final class Clans {
         var dir = (path as NSString).standardizingPath
         var found = dir
         while !dir.isEmpty {
-            if FileManager.default.fileExists(atPath: dir + "/.git") {
-                found = dir
+            var isFolder: ObjCBool = false
+            if FileManager.default.fileExists(atPath: dir + "/.git", isDirectory: &isFolder) {
+                found = isFolder.boolValue ? dir : Self.mainCheckout(worktree: dir) ?? dir
                 break
             }
             let parent = (dir as NSString).deletingLastPathComponent
@@ -59,19 +60,41 @@ final class Clans {
         return found
     }
 
-    static func hamlet(_ id: String) -> String {
+    /// A linked worktree's `.git` file points into the main checkout's `.git/worktrees`, so its work counts for that repo.
+    static func mainCheckout(worktree dir: String) -> String? {
+        guard let handle = FileHandle(forReadingAtPath: dir + "/.git") else { return nil }
+        defer { try? handle.close() }
+        guard let data = try? handle.read(upToCount: 1024),
+              let line = String(data: data, encoding: .utf8)?.split(separator: "\n").first,
+              line.hasPrefix("gitdir:")
+        else { return nil }
+        var gitdir = line.dropFirst("gitdir:".count).trimmingCharacters(in: .whitespaces)
+        if !gitdir.hasPrefix("/") { gitdir = (dir as NSString).appendingPathComponent(gitdir) }
+        guard let range = (gitdir as NSString).standardizingPath.range(of: "/.git/worktrees/") else { return nil }
+        return String((gitdir as NSString).standardizingPath[..<range.lowerBound])
+    }
+
+    static func hamlet(_ id: String, avoiding taken: Set<String> = []) -> String {
         var rng = SeededRandom(seed: "hamlet:" + id)
-        let first = firsts[Int(rng.next() % UInt64(firsts.count))]
-        return first + endings[Int(rng.next() % UInt64(endings.count))]
+        for _ in 0..<64 {
+            let first = firsts[Int(rng.next() % UInt64(firsts.count))]
+            let name = first + endings[Int(rng.next() % UInt64(endings.count))]
+            if !taken.contains(name) { return name }
+        }
+        return firsts[0] + endings[0] + " " + id.dropFirst().uppercased()
     }
 
-    static func hue(_ id: String) -> Int {
+    static func hue(_ id: String, avoiding taken: Set<Int> = []) -> Int {
         var rng = SeededRandom(seed: "hue:" + id)
-        return hues[Int(rng.next() % UInt64(hues.count))]
+        let first = hues[Int(rng.next() % UInt64(hues.count))]
+        guard taken.contains(first), taken.count < hues.count else { return first }
+        let start = hues.firstIndex(of: first)!
+        return (1..<hues.count).map { hues[(start + $0 * 5) % hues.count] }.first { !taken.contains($0) } ?? first
     }
 
-    static func info(_ id: String) -> ClanInfo {
-        ClanInfo(hamlet: hamlet(id), hue: hue(id))
+    /// A clan's hamlet and hue, kept apart from the clans already in the day so no two share a name or, while hues last, a colour.
+    static func info(_ id: String, among others: [ClanInfo] = []) -> ClanInfo {
+        ClanInfo(hamlet: hamlet(id, avoiding: Set(others.map(\.hamlet))), hue: hue(id, avoiding: Set(others.map(\.hue))))
     }
 
     /// A file path as a short salted hash, for same-file scuffles without keeping names around.

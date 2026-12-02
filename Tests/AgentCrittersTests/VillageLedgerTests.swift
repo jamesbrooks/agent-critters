@@ -401,3 +401,29 @@ private func log(_ events: [WorkEvent], pending: [String: PendingTool] = [:]) ->
         #expect(!FileManager.default.fileExists(atPath: dir.path))
     }
 }
+
+@Suite struct ClanNamingTests {
+    @Test func worktreesCountForTheirMainRepo() throws {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("agent-critters-clans-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: base) }
+        let main = base.appendingPathComponent("pebble-web"), tree = base.appendingPathComponent("pebble-web-fix")
+        try FileManager.default.createDirectory(at: main.appendingPathComponent(".git/worktrees/pebble-web-fix"), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: tree.appendingPathComponent("src"), withIntermediateDirectories: true)
+        try Data("gitdir: \(main.path)/.git/worktrees/pebble-web-fix\n".utf8).write(to: tree.appendingPathComponent(".git"))
+        let clans = Clans(salt: "s")
+        #expect(clans.root(of: tree.appendingPathComponent("src").path) == main.path)
+        #expect(clans.id(for: tree.path) == clans.id(for: main.path))
+        let sub = base.appendingPathComponent("moss-cli")
+        try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: true)
+        try Data("gitdir: ../pebble-web/.git/modules/moss-cli\n".utf8).write(to: sub.appendingPathComponent(".git"))
+        #expect(clans.root(of: sub.path) == sub.path)
+    }
+
+    @Test func hamletsAndHuesStayApartWithinADay() {
+        var infos: [ClanInfo] = []
+        for i in 0..<40 { infos.append(Clans.info("k\(String(format: "%04x", i))", among: infos)) }
+        #expect(Set(infos.map(\.hamlet)).count == 40)
+        #expect(Set(infos.prefix(12).map(\.hue)).count == 12)
+        #expect(Clans.info("k3f9a") == Clans.info("k3f9a", among: []))
+    }
+}

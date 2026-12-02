@@ -168,7 +168,7 @@ final class VillageLedger: @unchecked Sendable {
 
     private func add(clan: String, minute: Int, _ change: (inout Counts) -> Void) {
         guard file != nil else { return }
-        if file?.clans[clan] == nil { file?.clans[clan] = Clans.info(clan) }
+        if let known = file?.clans, known[clan] == nil { file?.clans[clan] = Clans.info(clan, among: Array(known.values)) }
         let key = "\(minute)|\(clan)"
         let i: Int
         if let found = index[key] {

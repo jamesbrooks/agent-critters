@@ -61,3 +61,14 @@ import Testing
         #expect(rows(g) == ["..B..", "ABBB.", "AAB.."])
     }
 }
+
+@Suite struct DemoAgentsTests {
+    @Test func demoIsScriptedAndLoops() {
+        let start = Date(timeIntervalSinceReferenceDate: 0)
+        let a = DemoAgents.agents(at: 15, start: start)
+        #expect(a == DemoAgents.agents(at: 15, start: start))
+        #expect(a.allSatisfy { $0.signals != nil })
+        #expect(a.map(\.state) == DemoAgents.agents(at: 15 + DemoAgents.loop, start: start).map(\.state))
+        #expect(a.contains { $0.signals?.testsFailing == true })
+    }
+}

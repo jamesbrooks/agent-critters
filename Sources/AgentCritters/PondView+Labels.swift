@@ -20,7 +20,7 @@ extension PondView {
             (x: LabelLayout.boxX(centre: item.avatar.x + item.avatar.width / 2, width: label.size.width, stripWidth: walkWidth), width: label.size.width)
         }
         let tallest = visible.map(\.avatar.height).max() ?? 14 * scale
-        let base = ground + tallest + (style == .bubble ? 12 : 8)
+        let base = ground + tallest + (style == .bubble ? 12 : 8) + (settings.mode == .village ? villageDot * 12 : 0)
         let tallestLabel = labels.map(\.size.height).max() ?? 0
         let pitch = LabelLayout.pitch(tallest: tallestLabel, row: labelRow)
         let rows = max(labelLevels, Int((bounds.height - base - tallestLabel) / pitch) + 1)

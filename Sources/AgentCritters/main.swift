@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var waiting: Release?
     private var tried: Release?
     private var updatingSince: Date?
+    private static let demo = CommandLine.arguments.contains("--demo")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildWindows()
@@ -87,6 +88,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if fresh.pollInterval != old.pollInterval { schedule() }
         if fresh.autoUpdate && !old.autoUpdate { autoUpdate() }
         guard !allPaused, !polling else { return }
+        if Self.demo {
+            agents = DemoAgents.agents(at: Date().timeIntervalSince(launch), start: launch)
+            refresh()
+            return
+        }
         polling = true
         source.poll(settings: fresh) { [weak self] agents in
             guard let self else { return }

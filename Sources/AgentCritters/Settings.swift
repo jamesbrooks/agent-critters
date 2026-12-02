@@ -5,6 +5,7 @@ struct Settings: Equatable {
     enum Displays: String { case main, portrait, all }
     enum Spread: String { case mirror, split }
     enum Mode: String { case simple, village }
+    enum VillageDisplay: String { case main, widest }
 
     var displays = Displays.main
     var spread = Spread.mirror
@@ -32,6 +33,7 @@ struct Settings: Equatable {
     var mode = Mode.simple
     var villageDayEnd = 4
     var villageKey: String? = "ctrl+opt+v"
+    var villageDisplay = VillageDisplay.main
 
     init() {}
 
@@ -87,6 +89,7 @@ struct Settings: Equatable {
         }
         if let v = text("mode").flatMap(Mode.init) { mode = v }
         if let v = number("villageDayEnd", in: 0...12) { villageDayEnd = Int(v.rounded()) }
+        if let v = text("villageDisplay").flatMap(VillageDisplay.init) { villageDisplay = v }
         if let v = text("villageKey")?.replacingOccurrences(of: " ", with: "") {
             if v == "none" { villageKey = nil } else if HotKey.parse(v) != nil { villageKey = v }
         }

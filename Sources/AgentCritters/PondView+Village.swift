@@ -165,3 +165,20 @@ extension PondView {
         start()
     }
 }
+
+extension PondView {
+    /// Another display's share of the village: its outskirts at the edge nearest home.
+    func showOutskirts(_ village: Village, homeIsLeft: Bool) {
+        let now = Date()
+        let hour = VillageController.hour(now)
+        let art = VillageArt.outskirts(village: village, homeIsLeft: homeIsLeft, hour: hour, season: Season.current(date: now))
+        let key = art.contentHash | 1
+        guard key != backRowKey else { return }
+        backRowKey = key
+        let dot = villageDot
+        let width = CGFloat(art.width) * dot
+        let below = CGFloat(art.height - VillageArt.stripGround) * dot
+        let frame = CGRect(x: homeIsLeft ? 0 : max(walkWidth - width, 0), y: ground - below, width: width, height: CGFloat(art.height) * dot)
+        setBackRow(art.cgImage(), frame: frame, parts: [])
+    }
+}

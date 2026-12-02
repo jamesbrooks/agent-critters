@@ -104,7 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let fresh = Settings.load()
         let old = settings
         settings = fresh
-        if fresh.layout != old.layout { buildWindows() }
+        if fresh.layout != old.layout || fresh.villageDisplay != old.villageDisplay { buildWindows() }
         if fresh.pollInterval != old.pollInterval { schedule() }
         if fresh.autoUpdate && !old.autoUpdate { autoUpdate() }
         if old.mode == .village && fresh.mode != .village {
@@ -191,7 +191,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             window.orderFront(nil)
             return window
         }
-        homeStrip = windows.firstIndex { $0.screen == NSScreen.main } ?? 0
+        homeStrip = Self.home(windows.map { $0.screen?.frame ?? .zero }, main: NSScreen.main?.frame, choice: settings.villageDisplay)
         refresh()
         showVillage(puffAt: nil)
         visibilityChanged()
@@ -202,9 +202,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for (i, window) in windows.enumerated() {
             guard let pond = window.contentView as? PondView else { continue }
             guard i == homeStrip, settings.mode == .village, let shown = village.shown, let art = village.art else {
-                if pond.backRowKey != 0 { pond.setBackRow(nil, frame: .zero, parts: []) }
-                pond.backRowKey = 0
                 pond.village = nil
+                if settings.mode == .village, let shown = village.shown, windows.indices.contains(homeStrip) {
+                    let left = (windows[homeStrip].screen?.frame.midX ?? 0) < (window.screen?.frame.midX ?? 0)
+                    pond.showOutskirts(shown, homeIsLeft: left)
+                } else {
+                    if pond.backRowKey != 0 { pond.setBackRow(nil, frame: .zero, parts: []) }
+                    pond.backRowKey = 0
+                }
                 continue
             }
             pond.village = shown
@@ -223,6 +228,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         village.clear()
         peek.close()
         showVillage(puffAt: nil)
+    }
+
+    /// The strip that holds the village: on the main display, or the widest one.
+    static func home(_ frames: [CGRect], main: CGRect?, choice: Settings.VillageDisplay) -> Int {
+        switch choice {
+        case .main: return frames.firstIndex { $0 == main } ?? 0
+        case .widest: return frames.indices.max { frames[$0].width < frames[$1].width } ?? 0
+        }
     }
 
     private var homePond: PondView? {

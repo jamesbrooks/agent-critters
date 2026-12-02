@@ -80,7 +80,7 @@ expect "village needs a command" 2 "village needs a command" -- "$cli" village
 expect "village forget bad option" 2 "only takes --yes" -- "$cli" village forget --all
 
 expect "config lists every setting" 0 "^arrivals" -- "$cli" config
-check "config lists 26 settings" '[ "$("$cli" config | wc -l | tr -d " ")" = 26 ]'
+check "config lists 27 settings" '[ "$("$cli" config | wc -l | tr -d " ")" = 27 ]'
 expect "config unknown key" 2 "unknown setting 'colour'" -- "$cli" config colour
 expect "config bad enum" 2 "hush, pill, minimal" -- "$cli" config labels round
 expect "config sets enum" 0 "Set labels to bubble" -- "$cli" config labels Bubble

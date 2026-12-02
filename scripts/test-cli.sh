@@ -43,7 +43,7 @@ fake_zip() {
   local build=$1 out=$2 quarantine=${3:-} dir
   dir=$(mktemp -d "$work/fake.XXXX")
   mkdir -p "$dir/AgentCritters.app/Contents/MacOS" "$dir/AgentCritters.app/Contents/Resources"
-  printf '#!/bin/sh\n[ "$1" = --critters ] && { echo "crab: classic"; exit 0; }\nwhile :; do sleep 1; done\n' > "$dir/AgentCritters.app/Contents/MacOS/AgentCritters"
+  printf '#!/bin/sh\n[ "$1" = --critters ] && { echo "crab: classic"; exit 0; }\n[ "$1" = --village ] && { echo "village: $*"; exit 0; }\nwhile :; do sleep 1; done\n' > "$dir/AgentCritters.app/Contents/MacOS/AgentCritters"
   chmod +x "$dir/AgentCritters.app/Contents/MacOS/AgentCritters"
   cp "$cli" "$dir/AgentCritters.app/Contents/Resources/agent-critters"
   cat > "$dir/AgentCritters.app/Contents/Info.plist" <<PLIST
@@ -75,6 +75,9 @@ expect "status before install" 3 "isn't installed" -- "$cli" status
 expect "start before install" 3 "isn't installed" -- "$cli" start
 expect "critters before install" 1 "isn't installed" -- "$cli" critters
 expect "update without access" 1 "couldn't get a release" -- "$cli" update
+expect "village before install" 1 "isn't installed" -- "$cli" village ledger
+expect "village needs a command" 2 "village needs a command" -- "$cli" village
+expect "village forget bad option" 2 "only takes --yes" -- "$cli" village forget --all
 
 expect "config lists every setting" 0 "^arrivals" -- "$cli" config
 check "config lists 26 settings" '[ "$("$cli" config | wc -l | tr -d " ")" = 26 ]'
@@ -118,7 +121,34 @@ plutil -replace CFBundleVersion -string 4 "$app/Contents/Info.plist"
 expect "critters needs build-5" 1 "can't list critters" -- "$cli" critters
 plutil -replace CFBundleVersion -string 8 "$app/Contents/Info.plist"
 expect "critters takes no arguments" 2 "takes no arguments" -- "$cli" critters all
+expect "village ledger runs the app" 0 "^village: --village ledger$" -- "$cli" village ledger
+expect "village passes other commands on" 0 "^village: --village peek now$" -- "$cli" village peek now
+expect "village forget --yes" 0 "^village: --village forget$" -- "$cli" village forget --yes
+expect "village forget asks first" 0 "Kept the village files" -- sh -c 'echo n | "$1" village forget' sh "$cli"
+expect "village forget when told yes" 0 "village: --village forget" -- sh -c 'echo y | "$1" village forget' sh "$cli"
 check "no quarantine left" '! xattr -r "$app" | grep -q com.apple.quarantine'
+
+# The real app's village commands, against a throwaway village folder.
+binary=$PWD/.build/debug/AgentCritters
+if [ -x "$binary" ] && grep -qa -- --village "$binary"; then
+  export AGENT_CRITTERS_VILLAGE_DIR=$work/village
+  today=$(date -v-4H +%Y-%m-%d)
+  expect "app ledger with no day file" 0 "No village ledger for $today" -- "$binary" --village ledger
+  mkdir -p "$work/village/days"
+  cat > "$work/village/days/$today.json" <<JSON
+{"v":1,"day":"$today","tz":"+10:30","seed":7,"clans":{"k3f9a":{"hamlet":"Mossbury","hue":27},"k81c0":{"hamlet":"Pebblewick","hue":174}},
+ "cols":["slot","clan","edits","commits","agents","workSec"],
+ "b":[["08:00","k3f9a",14,1,2,780],["08:00","k81c0",3,0,1,900],["25:15","k3f9a",2,0,1,60]]}
+JSON
+  expect "app ledger per hamlet" 0 "^Mossbury \(k3f9a\) +edits 16  commits 1  agents 2  work 14m" -- "$binary" --village ledger
+  expect "app ledger totals" 0 "^Total +edits 19  commits 1  agents 3  work 29m" -- "$binary" --village ledger
+  expect "app unknown village command" 2 "Unknown village command 'peek'" -- "$binary" --village peek
+  expect "app forget" 0 "Deleted the village's files" -- "$binary" --village forget
+  check "app forget deleted the folder" '[ ! -e "$work/village" ]'
+  unset AGENT_CRITTERS_VILLAGE_DIR
+else
+  echo "skip the app's village commands (run swift build first)"
+fi
 
 if [ -z "${CI:-}" ] && launchctl print "gui/$(id -u)" >/dev/null 2>&1; then
   expect "start" 0 "Started" -- "$cli" start

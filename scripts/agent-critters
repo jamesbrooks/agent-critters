@@ -57,6 +57,9 @@ Usage:
   agent-critters config KEY VALUE      Change a setting (the app picks it up within seconds)
   agent-critters config --reset [KEY]  Put one setting, or all of them, back to the default
   agent-critters critters              List the critters, with your packs and any problems in them
+  agent-critters village ledger        Show today's village counts per hamlet
+  agent-critters village forget [--yes]
+                                       Delete the village's day files (asks first unless --yes)
   agent-critters help
 
 Install options:
@@ -482,6 +485,27 @@ cmd_critters() {
   "$app/$EXE" --critters
 }
 
+cmd_village() {
+  [ $# -gt 0 ] || usage_error "village needs a command: ledger or forget"
+  local sub=$1 arg answer app
+  shift
+  if [ "$sub" = forget ]; then
+    local yes=0
+    for arg in "$@"; do
+      case "$arg" in --yes|-y) yes=1 ;; *) usage_error "village forget only takes --yes" ;; esac
+    done
+    set --
+    if [ "$yes" = 0 ]; then
+      printf "Delete every village day file? This can't be undone. [y/N] "
+      read -r answer || answer=""
+      case "$answer" in y|Y|yes|YES) ;; *) say "Kept the village files"; return ;; esac
+    fi
+  fi
+  app=$(current_app) || die "Agent Critters isn't installed. Run: agent-critters install"
+  grep -qa -- --village "$app/$EXE" || die "this version of the app has no village. Run: agent-critters update"
+  "$app/$EXE" --village "$sub" "$@"
+}
+
 main() {
   local command=${1:-help}
   [ $# = 0 ] || shift
@@ -496,6 +520,7 @@ main() {
     uninstall) cmd_uninstall "$@" ;;
     config) cmd_config "$@" ;;
     critters) cmd_critters "$@" ;;
+    village) cmd_village "$@" ;;
     help|-h|--help) usage ;;
     *) usage_error "unknown command '$command'" ;;
   esac

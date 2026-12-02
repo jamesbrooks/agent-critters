@@ -38,7 +38,8 @@ activityWords|5|number|2 8
 labelFocus|title|enum|title activity
 autoUpdate|false|bool|
 mode|simple|enum|simple village
-villageDayEnd|4|number|0 12'
+villageDayEnd|4|number|0 12
+villageKey|ctrl+opt+v|key|'
 
 usage() {
   cat <<'EOF'
@@ -403,6 +404,7 @@ allowed() {
     list) echo "a comma list of critter ids and groups, or all" ;;
     bool) echo "true, false" ;;
     number) echo "${spec% *} to ${spec#* }" ;;
+    key) echo "a shortcut such as ctrl+opt+v (ctrl, opt, cmd or shift, then a letter, digit, space or f13 to f15), or none" ;;
   esac
 }
 
@@ -419,6 +421,10 @@ valid() {
     number)
       [[ "$value" =~ ^[0-9]+(\.[0-9]+)?$|^\.[0-9]+$ ]] || return 1
       awk -v v="$value" -v lo="${spec% *}" -v hi="${spec#* }" 'BEGIN { exit !(v >= lo && v <= hi) }' ;;
+    key)
+      [ "$value" = none ] && return 0
+      [[ "$value" =~ ^((ctrl|control|opt|option|alt|cmd|command|shift)\+)*([a-z0-9]|space|f1[3-5])$ ]] || return 1
+      [[ "$value" =~ (ctrl|control|opt|option|alt|cmd|command)\+ || "$value" =~ ^f1[3-5]$ ]] ;;
   esac
 }
 

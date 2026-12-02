@@ -189,3 +189,10 @@ defaults delete net.jamesbrooks.agent-critters               # put them all back
 - Type: whole number. Default: `4`. Range: 0 to 12.
 - The hour (local time) when the village's day ends and a new one starts, so late nights count towards the day before. Only matters in `village` mode.
 - Example: `defaults write net.jamesbrooks.agent-critters villageDayEnd 5`, or `agent-critters config villageDayEnd 5`.
+
+## villageKey
+
+- Type: shortcut. Default: `ctrl+opt+v`.
+- Values: modifiers joined with `+` (`ctrl`, `opt`, `cmd`, `shift`; at least one of the first three) and then a letter, digit, `space` or `f13` to `f15`, or `none` for no shortcut.
+- Opens and closes the village peek, which slides up over the strip with the day's details. Only in `village` mode. It's a plain global shortcut, so it needs no Accessibility permission.
+- Example: `defaults write net.jamesbrooks.agent-critters villageKey "ctrl+opt+p"`, or `agent-critters config villageKey ctrl+opt+p`.

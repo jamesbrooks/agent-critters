@@ -31,6 +31,7 @@ struct Settings: Equatable {
     var autoUpdate = false
     var mode = Mode.simple
     var villageDayEnd = 4
+    var villageKey: String? = "ctrl+opt+v"
 
     init() {}
 
@@ -86,6 +87,9 @@ struct Settings: Equatable {
         }
         if let v = text("mode").flatMap(Mode.init) { mode = v }
         if let v = number("villageDayEnd", in: 0...12) { villageDayEnd = Int(v.rounded()) }
+        if let v = text("villageKey")?.replacingOccurrences(of: " ", with: "") {
+            if v == "none" { villageKey = nil } else if HotKey.parse(v) != nil { villageKey = v }
+        }
         switch text("autoUpdate") {
         case "true", "yes", "1": autoUpdate = true
         default: autoUpdate = false

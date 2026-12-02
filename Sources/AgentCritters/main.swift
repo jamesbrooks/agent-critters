@@ -16,6 +16,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var tried: Release?
     private var updatingSince: Date?
     private static let demo = CommandLine.arguments.contains("--demo")
+    private lazy var village = VillageController(store: Self.demo ? DemoAgents.store : DayStore())
+    private let peek = Peek()
+    private lazy var hotKey = HotKey { [weak self] in self?.togglePeek() }
+    private var homeStrip = 0
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildWindows()
@@ -42,6 +46,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let distributed = DistributedNotificationCenter.default()
         distributed.addObserver(self, selector: #selector(sleep), name: .init("com.apple.screenIsLocked"), object: nil)
         distributed.addObserver(self, selector: #selector(wake), name: .init("com.apple.screenIsUnlocked"), object: nil)
+        distributed.addObserver(self, selector: #selector(peekRequested), name: VillageCLI.peekNotification, object: nil)
+        village.changed = { [weak self] x in self?.showVillage(puffAt: x) }
         poll()
         schedule()
     }
@@ -71,6 +77,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             pond.setPaused(hide)
         }
         if resumed { poll() }
+        if settings.mode == .village {
+            if allPaused { village.hidden() } else { village.visible() }
+        }
     }
 
     private var allPaused: Bool {
@@ -93,11 +102,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if fresh.layout != old.layout { buildWindows() }
         if fresh.pollInterval != old.pollInterval { schedule() }
         if fresh.autoUpdate && !old.autoUpdate { autoUpdate() }
-        if old.mode == .village && fresh.mode != .village { ledger.suspend() }
+        if old.mode == .village && fresh.mode != .village {
+            ledger.suspend()
+            village.clear()
+            peek.close()
+            showVillage(puffAt: nil)
+        }
+        hotKey.set(fresh.mode == .village ? fresh.villageKey : nil)
         // The village keeps counting while windows cover the strip, but not while the Mac sleeps or is locked.
         guard !allPaused || (fresh.mode == .village && !asleep), !polling else { return }
         if Self.demo {
             agents = DemoAgents.agents(at: Date().timeIntervalSince(launch), start: launch)
+            if fresh.mode == .village { village.update(today: DemoAgents.today(), agents: agents) }
             refresh()
             return
         }
@@ -106,6 +122,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return }
             self.polling = false
             self.agents = agents
+            if self.settings.mode == .village { self.village.update(today: self.ledger.today, agents: agents) }
             self.refresh()
         }
     }
@@ -114,7 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for (i, window) in windows.enumerated() {
             let mine = Strips.agents(agents, strip: i, of: windows.count, spread: settings.spread)
             let pond = window.contentView as? PondView
-            if Self.demo { pond?.village = DemoAgents.village }
+            pond?.village = i == homeStrip && settings.mode == .village ? village.shown : nil
             pond?.update(mine, settings: settings)
             pond?.show(i == 0 ? notice : nil)
         }
@@ -163,8 +180,63 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             window.orderFront(nil)
             return window
         }
+        homeStrip = windows.firstIndex { $0.screen == NSScreen.main } ?? 0
         refresh()
+        showVillage(puffAt: nil)
         visibilityChanged()
+    }
+
+    /// Puts the village's art on the home strip, or takes it away outside village mode.
+    private func showVillage(puffAt x: Int?) {
+        for (i, window) in windows.enumerated() {
+            guard let pond = window.contentView as? PondView else { continue }
+            guard i == homeStrip, settings.mode == .village, let shown = village.shown, let art = village.art else {
+                if pond.backRowKey != 0 { pond.setBackRow(nil, frame: .zero, parts: []) }
+                pond.backRowKey = 0
+                pond.village = nil
+                continue
+            }
+            pond.village = shown
+            if pond.backRowKey != village.artHash {
+                pond.backRowKey = village.artHash
+                pond.showStripArt(art, village: shown)
+            }
+            if let x { pond.revealPuff(atArt: x, in: shown) }
+        }
+        if peek.isOpen { peek.content = peekContent() }
+    }
+
+    @objc private func peekRequested() {
+        guard settings.mode == .village else { return }
+        togglePeek()
+    }
+
+    private func togglePeek() {
+        guard settings.mode == .village, let content = peekContent(),
+              let screen = windows.indices.contains(homeStrip) ? windows[homeStrip].screen : NSScreen.main
+        else { return }
+        peek.toggle(on: screen, content)
+    }
+
+    private func peekContent() -> PeekContent? {
+        guard let shown = village.village, windows.indices.contains(homeStrip),
+              let pond = windows[homeStrip].contentView as? PondView
+        else { return nil }
+        let live = village.live
+        let names = ledger.names
+        let name = { (clan: String) in names[clan] ?? shown.districts.first { $0.clan == clan }?.hamlet ?? "A clan" }
+        let now = Date()
+        let hour = VillageController.hour(now)
+        let season = Season.current(date: now)
+        let dot = pond.villageDot * 2
+        let centre = pond.villageOrigin(shown) + CGFloat(shown.width) * pond.villageDot / 2
+        let width = CGFloat(shown.width) * dot
+        let origin = min(max(centre - width / 2, 0), max(pond.bounds.width - width, 0))
+        return PeekContent(
+            scene: { clock in VillageArt.scene(village: shown, live: live, hour: hour, season: season, clock: clock, sky: false).cgImage() },
+            worldWidth: shown.width, origin: (origin * 2).rounded() / 2, dot: dot,
+            bottom: 2 * dot - CGFloat(VillageArt.sceneHeight - VillageArt.sceneGround) * dot, hour: hour,
+            chips: PeekText.chips(shown), next: PeekText.next(shown, name: name), log: PeekText.log(shown, name: name))
     }
 }
 

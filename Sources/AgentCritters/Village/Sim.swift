@@ -385,6 +385,9 @@ private struct Fold {
                                   progress: Double(fund.total) / Double(max(1, need))))
         }
         out.farms = growth.indices.map { Farm(x: VillageLayout.farmSpots[$0], growth: Double(growth[$0]) / Double(VillageSim.ripe)) }
+        out.store = VillageLayout.storeX
+        out.stream = VillageLayout.stream.lowerBound
+        if out.buildings.contains(where: { $0.civic == .dock || $0.civic == .lighthouse }) { out.sea = VillageLayout.seaX }
         out.totals = today
         out.project = project
         out.fund = fund

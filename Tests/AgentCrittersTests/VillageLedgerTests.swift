@@ -396,7 +396,7 @@ private func log(_ events: [WorkEvent], pending: [String: PendingTool] = [:]) ->
         Pebblewick (k81c0)  commits 1  agents 1
         Total               edits 4  commits 1  agents 3  work 10m
         """)
-        #expect(VillageCLI.run(["peek"], store: store).status == 2)
+        #expect(VillageCLI.run(["wander"], store: store).status == 2)
         #expect(VillageCLI.run(["forget"], store: store).status == 0)
         #expect(!FileManager.default.fileExists(atPath: dir.path))
     }

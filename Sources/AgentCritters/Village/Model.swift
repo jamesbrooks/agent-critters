@@ -54,6 +54,10 @@ struct Bucket: Equatable, Sendable {
 
     var slot: String { String(format: "%02d:%02d", minute / 60, minute % 60) }
 
+    static func dayPattern(_ day: String) -> Bool {
+        day.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil
+    }
+
     static func minute(slot: String) -> Int? {
         let parts = slot.split(separator: ":")
         guard parts.count == 2, let h = Int(parts[0]), let m = Int(parts[1]), (0..<48).contains(h), (0..<60).contains(m) else { return nil }

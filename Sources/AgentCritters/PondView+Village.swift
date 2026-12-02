@@ -76,3 +76,90 @@ extension PondView {
         part.stick.frame = CGRect(x: snap(x), y: snap(ground + pose.rise + avatar.height * 0.3), width: size.width, height: size.height)
     }
 }
+
+/// One animated piece of the village's back row: prerendered frames at a fixed spot on the strip.
+struct BackRowPart {
+    var frames: [CGImage]
+    var rect: CGRect
+    var fps: Double
+    var active: Bool
+
+    func frame(at clock: Double) -> Int {
+        active && frames.count > 1 ? Int(clock * fps) % frames.count : 0
+    }
+}
+
+extension PondView {
+    /// Shows the village's static image and its few animated parts behind the critters, or clears them for nil.
+    func setBackRow(_ image: CGImage?, frame: CGRect, parts: [BackRowPart]) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        backRowParts = []
+        backRow.sublayers?.forEach { $0.removeFromSuperlayer() }
+        guard let image else {
+            backRow.isHidden = true
+            return
+        }
+        backRow.isHidden = false
+        let picture = CALayer()
+        picture.delegate = Quiet.shared
+        picture.magnificationFilter = .nearest
+        picture.contents = image
+        picture.frame = frame
+        backRow.addSublayer(picture)
+        let clock = CACurrentMediaTime()
+        for part in parts where !part.frames.isEmpty {
+            let layer = CALayer()
+            layer.delegate = Quiet.shared
+            layer.magnificationFilter = .nearest
+            layer.frame = part.rect
+            let i = part.frame(at: clock)
+            layer.contents = part.frames[i]
+            backRow.addSublayer(layer)
+            backRowParts.append((part, layer, i))
+        }
+    }
+
+    /// Steps the animated parts inside the existing tick; a part only changes when its frame does.
+    func animateBackRow() {
+        guard !backRowParts.isEmpty else { return }
+        let clock = CACurrentMediaTime()
+        for i in backRowParts.indices {
+            let entry = backRowParts[i]
+            let next = entry.part.frame(at: clock)
+            guard next != entry.frame else { continue }
+            entry.layer.contents = entry.part.frames[next]
+            backRowParts[i].frame = next
+        }
+    }
+
+    /// Where the back row's art goes on this strip: the world placed like `villageOrigin`, its ground row on the strip's ground.
+    func backRowFrame(_ village: Village, artHeight: Int, artGround: Int) -> CGRect {
+        let dot = villageDot
+        let below = CGFloat(artHeight - artGround) * dot
+        return CGRect(x: villageOrigin(village), y: ground - below, width: CGFloat(village.width) * dot, height: CGFloat(artHeight) * dot)
+    }
+}
+
+extension PondView {
+    /// Shows the renderer's strip art as the back row.
+    func showStripArt(_ art: StripArt, village: Village) {
+        let frame = backRowFrame(village, artHeight: art.image.height, artGround: art.ground)
+        let dot = villageDot
+        let parts = art.parts.map { part in
+            let w = CGFloat(part.frames[0].width) * dot, h = CGFloat(part.frames[0].height) * dot
+            return BackRowPart(frames: part.frames.map { $0.cgImage() },
+                               rect: CGRect(x: frame.minX + CGFloat(part.x) * dot, y: frame.maxY - CGFloat(part.y) * dot - h, width: w, height: h),
+                               fps: part.fps, active: part.active)
+        }
+        setBackRow(art.image.cgImage(), frame: frame, parts: parts)
+        if parts.contains(where: \.active) { start() }
+    }
+
+    /// A puff where a catch-up reveal just showed something.
+    func revealPuff(atArt x: Int, in village: Village) {
+        puff(at: stripX(x, in: village), count: 8, sand: false, size: villageDot * 2)
+        start()
+    }
+}

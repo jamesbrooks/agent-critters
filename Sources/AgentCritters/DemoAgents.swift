@@ -13,19 +13,23 @@ enum DemoAgents {
     }
 
     private static let scripts: [Script] = [
-        Script(id: "demo-1", kind: .claude, folder: "pebble-web", clan: "k1a2b", states: [(0, .working), (40, .done), (70, .working)]),
-        Script(id: "demo-2", kind: .codex, folder: "pebble-web", clan: "k1a2b", states: [(0, .working), (30, .blocked("question")), (65, .done)]),
-        Script(id: "demo-3", kind: .claude, folder: "moss-cli", clan: "k7c3d", states: [(0, .done), (20, .working), (70, .idle)]),
-        Script(id: "demo-4", kind: .claude, folder: "field-notes", clan: "k9e4f", states: [(0, .idle), (45, .working)]),
-        Script(id: "demo-5", kind: .codex, folder: "moss-cli", clan: "k7c3d", states: [(0, .working)]),
+        Script(id: "demo-1", kind: .claude, folder: "pebble-web", clan: "k3f9a", states: [(0, .working), (40, .done), (70, .working)]),
+        Script(id: "demo-2", kind: .codex, folder: "pebble-web", clan: "k3f9a", states: [(0, .working), (30, .blocked("question")), (65, .done)]),
+        Script(id: "demo-3", kind: .claude, folder: "moss-cli", clan: "k81c0", states: [(0, .done), (20, .working), (70, .idle)]),
+        Script(id: "demo-4", kind: .claude, folder: "field-notes", clan: "k5d27", states: [(0, .idle), (45, .working)]),
+        Script(id: "demo-5", kind: .codex, folder: "moss-cli", clan: "k81c0", states: [(0, .working)]),
     ]
 
-    /// A hand-made village for the pretend clans until the real one is wired in.
-    static let village = Village(width: 504, day: "2026-12-02", districts: [
-        District(clan: "k1a2b", hamlet: "Pebblewick", hue: 174, x: 176, fireX: 156, level: .hut),
-        District(clan: "k7c3d", hamlet: "Mossbury", hue: 27, x: 330, fireX: 310, level: .tent),
-        District(clan: "k9e4f", hamlet: "Fernholm", hue: 330, x: 40, fireX: 20, level: .cottage),
-    ])
+    /// A throwaway folder, so the demo never reads or writes the real village files.
+    static let store = DayStore(base: FileManager.default.temporaryDirectory.appendingPathComponent("agent-critters-demo-village"))
+
+    /// A sample medium day, cut off at the current time so the village grows as the day goes on.
+    static func today(now: Date = Date()) -> DayFile {
+        let (day, minute) = VillageClock(dayEnd: 4).slot(now)
+        var file = SampleDays.make(.medium, seed: 3, day: day)
+        file.buckets = file.buckets.filter { $0.minute <= minute }
+        return file
+    }
 
     static func agents(at seconds: Double, start: Date) -> [Agent] {
         let t = seconds.truncatingRemainder(dividingBy: loop)

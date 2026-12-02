@@ -2,7 +2,8 @@ import Foundation
 
 /// `AgentCritters --village <command>`: reads or deletes the village's files and exits, without starting the app.
 enum VillageCLI {
-    static let commands = "ledger, forget, demo, postcard-demo"
+    static let commands = "ledger, forget, peek, postcard, render, sample, demo, postcard-demo"
+    static let peekNotification = Notification.Name("net.jamesbrooks.agent-critters.village-peek")
 
     static func run(_ args: [String], store: DayStore = DayStore(), dayEnd: Int = Settings.load().villageDayEnd,
                     now: Date = Date()) -> (status: Int32, text: String) {
@@ -17,6 +18,22 @@ enum VillageCLI {
             } catch {
                 return (1, "Couldn't delete \(store.base.path): \(error.localizedDescription)")
             }
+        case "peek" where args.count == 1:
+            DistributedNotificationCenter.default().postNotificationName(peekNotification, object: nil, userInfo: nil, deliverImmediately: true)
+            return (0, "")
+        case "postcard":
+            return postcard(Array(args.dropFirst()), store: store, dayEnd: dayEnd, now: now)
+        case "render":
+            return render(Array(args.dropFirst()), store: store)
+        case "sample" where args.count == 3 || args.count == 4:
+            guard let busy = SampleDays.Busy(rawValue: args[1]) else { return (2, "sample takes low, medium, high or weekend") }
+            let seed = args.count == 4 ? UInt32(args[3]) : 1
+            guard let seed else { return (2, "the seed is a whole number") }
+            let file = SampleDays.make(busy, seed: seed, day: "2026-12-02")
+            guard let data = try? JSONEncoder().encode(file), (try? data.write(to: URL(fileURLWithPath: args[2]))) != nil else {
+                return (1, "Couldn't write \(args[2])")
+            }
+            return (0, "Wrote a \(busy.rawValue) sample day to \(args[2])")
         case "demo", "postcard-demo":
             return (VillageArtCLI.run(args), "")
         case nil: return (2, "Use --village with one of: \(commands)")
@@ -50,5 +67,59 @@ enum VillageCLI {
         for (clan, name) in zip(clans, names) { out.append(row(name, file.buckets.filter { $0.clan == clan })) }
         out.append(row("Total", file.buckets))
         return out.joined(separator: "\n")
+    }
+
+    /// `postcard [day] [out.png]`: a day's postcard, from the stored day files. With no out path it goes to the postcards folder.
+    static func postcard(_ args: [String], store: DayStore, dayEnd: Int, now: Date) -> (status: Int32, text: String) {
+        let day = args.first ?? VillageClock(dayEnd: dayEnd).slot(now).day
+        guard args.count <= 2, Bucket.dayPattern(day) else { return (2, "usage: village postcard [YYYY-MM-DD] [out.png]") }
+        guard let file = store.load(day) else { return (1, "No village day file for \(day).") }
+        let village = VillageSim.fold(day: file, lifetime: store.lifetime(before: day))
+        let png = VillageArt.postcard(village: village, season: Season.current(date: now)).png(scale: 4)
+        do {
+            if args.count == 2 {
+                try png.write(to: URL(fileURLWithPath: args[1]))
+                return (0, "Wrote \(args[1])")
+            }
+            try store.savePostcard(png, day: day)
+            return (0, "Wrote \(store.postcards.appendingPathComponent(day + ".png").path)")
+        } catch {
+            return (1, "Couldn't write the postcard: \(error.localizedDescription)")
+        }
+    }
+
+    /// `render <dayfile.json> <out.png> [--hour 18.5] [--through 14:30] [--strip] [--scale 4]`: a debug render of any day file.
+    static func render(_ args: [String], store: DayStore) -> (status: Int32, text: String) {
+        let usage = "usage: village render <dayfile.json> <out.png> [--hour 18.5] [--through 14:30] [--season summer] [--strip] [--scale 4]"
+        guard args.count >= 2 else { return (2, usage) }
+        let input = URL(fileURLWithPath: args[0]), out = URL(fileURLWithPath: args[1])
+        var hour = 18.5, through: Int?, strip = false, scale = 4, season = Season.current()
+        var rest = Array(args.dropFirst(2))
+        while let flag = rest.first {
+            rest.removeFirst()
+            if flag == "--strip" { strip = true; continue }
+            guard let value = rest.first else { return (2, usage) }
+            rest.removeFirst()
+            switch flag {
+            case "--hour": guard let h = Double(value), (0..<48).contains(h) else { return (2, usage) }; hour = h
+            case "--through": guard let m = Bucket.minute(slot: value) else { return (2, usage) }; through = m
+            case "--season": guard let s = Season(rawValue: value) else { return (2, usage) }; season = s
+            case "--scale": guard let s = Int(value), (1...16).contains(s) else { return (2, usage) }; scale = s
+            default: return (2, usage)
+            }
+        }
+        guard let data = try? Data(contentsOf: input), data.count < 4_000_000,
+              let file = try? JSONDecoder().decode(DayFile.self, from: data)
+        else { return (1, "Couldn't read a day file from \(args[0])") }
+        let village = VillageSim.fold(day: file, lifetime: store.lifetime(before: file.day), through: through)
+        let live = VillageLive(working: true, litClans: Set(village.districts.map(\.clan)))
+        let canvas = strip ? VillageArt.strip(village: village, live: live, hour: hour, season: season).flattened()
+            : VillageArt.scene(village: village, live: live, hour: hour, season: season)
+        do {
+            try canvas.png(scale: scale).write(to: out)
+            return (0, "Wrote \(args[1])")
+        } catch {
+            return (1, "Couldn't write \(args[1])")
+        }
     }
 }

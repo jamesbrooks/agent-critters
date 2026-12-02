@@ -8,6 +8,8 @@ struct PeekContent {
     /// The village's left edge on the strip, in points, and its pixel size.
     var origin: CGFloat
     var dot: CGFloat
+    /// Where the village image's bottom edge sits, so its ground lines up with the strip's.
+    var bottom: CGFloat
     /// Hours since midnight, for the sky.
     var hour: Double
     var chips: String
@@ -37,7 +39,7 @@ enum PeekSky {
     }
 }
 
-/// The diorama that slides up over the strip on demand; it closes on Esc, a click outside, the mouse leaving for 1.5 s or 20 s untouched.
+/// The diorama that slides up from the bottom of the screen, just above the Dock; it closes on Esc, a click outside, the mouse leaving for 1.5 s or 20 s untouched.
 @MainActor
 final class Peek {
     private var panel: PeekPanel?
@@ -60,7 +62,7 @@ final class Peek {
         close()
         self.content = content
         let height = PeekSky.height(screen: screen.frame.height)
-        let full = NSRect(x: screen.frame.minX, y: screen.frame.minY, width: screen.frame.width, height: height)
+        let full = NSRect(x: screen.frame.minX, y: screen.visibleFrame.minY, width: screen.frame.width, height: height)
         let panel = PeekPanel(contentRect: NSRect(origin: full.origin, size: NSSize(width: full.width, height: 1)),
                               styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = .floating
@@ -155,7 +157,7 @@ final class PeekView: NSView {
         if let image = content.scene(clock) {
             ctx.interpolationQuality = .none
             let w = CGFloat(image.width) * content.dot, h = CGFloat(image.height) * content.dot
-            ctx.draw(image, in: CGRect(x: content.origin, y: 0, width: w, height: h))
+            ctx.draw(image, in: CGRect(x: content.origin, y: content.bottom, width: w, height: h))
         }
         drawHUD(content, height: height)
     }

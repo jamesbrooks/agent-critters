@@ -47,12 +47,16 @@ import Testing
         var settings = Settings()
         settings.mode = .village
         let pond = PondView(frame: NSRect(x: 0, y: 0, width: 1512, height: 239), settings: settings, launch: Date())
-        pond.village = DemoAgents.village
+        let village = Village(width: 504, day: "2026-12-02", districts: [
+            District(clan: "k3f9a", hamlet: "Mossbury", hue: 27, x: 176, fireX: 156, level: .hut),
+            District(clan: "k81c0", hamlet: "Pebblewick", hue: 174, x: 330, fireX: 310, level: .tent),
+        ])
+        pond.village = village
         let agents = DemoAgents.agents(at: 45, start: Date())
         pond.update(agents, settings: settings)
         for avatar in pond.avatars.values { avatar.stage = .walking }
         pond.seat()
-        let fire = pond.stripX(156, in: DemoAgents.village)
+        let fire = pond.stripX(156, in: village)
         let one = pond.avatars["demo-1"]!, two = pond.avatars["demo-2"]!
         #expect(one.target != nil && two.target != nil)
         #expect(one.target! + one.width <= fire && two.target! >= fire)

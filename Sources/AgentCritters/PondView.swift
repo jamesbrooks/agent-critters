@@ -25,6 +25,9 @@ final class PondView: NSView {
     private var timer: Timer?
     private var delay = 0.0
     private(set) var paused = false
+    let backRow = CALayer()
+    var backRowParts: [(part: BackRowPart, layer: CALayer, frame: Int)] = []
+    var backRowKey: UInt64 = 0
     let sprites = CALayer()
     let extras = CALayer()
     let dozes = CALayer()
@@ -61,8 +64,8 @@ final class PondView: NSView {
         wantsLayer = true
         sprites.frame = CGRect(x: 0, y: ground, width: frame.width, height: frame.height - ground)
         sprites.masksToBounds = true
-        for holder in [extras, dozes, frogLayer, labelLayers] { holder.frame = bounds }
-        for holder in [sprites, extras, dozes, frogLayer, effects, labelLayers] {
+        for holder in [backRow, extras, dozes, frogLayer, labelLayers] { holder.frame = bounds }
+        for holder in [backRow, sprites, extras, dozes, frogLayer, effects, labelLayers] {
             holder.delegate = Quiet.shared
             root.addSublayer(holder)
         }
@@ -148,7 +151,7 @@ final class PondView: NSView {
         }
     }
 
-    private func start() {
+    func start() {
         guard !paused, timer == nil || delay != frameTime else { return }
         if timer == nil { last = Date() }
         schedule(frameTime)
@@ -241,6 +244,7 @@ final class PondView: NSView {
             return p
         }
         render()
+        animateBackRow()
         let busy = !particles.isEmpty || !acts.isEmpty || avatars.values.contains(where: moving)
         let dozing = avatars.values.filter { $0.agent.state == .idle }.map(\.clock)
         let weather = settings.mode == .village && avatars.values.contains { Extras.weather($0.agent.signals, now: now) != nil }

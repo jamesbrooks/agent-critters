@@ -142,7 +142,7 @@ if [ -x "$binary" ] && grep -qa -- --village "$binary"; then
 JSON
   expect "app ledger per hamlet" 0 "^Mossbury \(k3f9a\) +edits 16  commits 1  agents 2  work 14m" -- "$binary" --village ledger
   expect "app ledger totals" 0 "^Total +edits 19  commits 1  agents 3  work 29m" -- "$binary" --village ledger
-  expect "app unknown village command" 2 "Unknown village command 'peek'" -- "$binary" --village peek
+  expect "app unknown village command" 2 "Unknown village command 'wander'" -- "$binary" --village wander
   expect "app forget" 0 "Deleted the village's files" -- "$binary" --village forget
   check "app forget deleted the folder" '[ ! -e "$work/village" ]'
   unset AGENT_CRITTERS_VILLAGE_DIR

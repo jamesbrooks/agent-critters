@@ -58,8 +58,13 @@ Usage:
   agent-critters config --reset [KEY]  Put one setting, or all of them, back to the default
   agent-critters critters              List the critters, with your packs and any problems in them
   agent-critters village ledger        Show today's village counts per hamlet
+  agent-critters village peek          Open or close the village peek (same as the shortcut)
+  agent-critters village postcard [day] [out.png]
+                                       Save a day's postcard (default: today, into the postcards folder)
+  agent-critters village render <day.json> <out.png> [--hour H] [--through HH:MM] [--strip]
+                                       Draw any day file to a PNG
   agent-critters village forget [--yes]
-                                       Delete the village's day files (asks first unless --yes)
+                                       Delete the village's day files and postcards (asks first unless --yes)
   agent-critters help
 
 Install options:
@@ -486,7 +491,7 @@ cmd_critters() {
 }
 
 cmd_village() {
-  [ $# -gt 0 ] || usage_error "village needs a command: ledger or forget"
+  [ $# -gt 0 ] || usage_error "village needs a command: ledger, peek, postcard, render or forget"
   local sub=$1 arg answer app
   shift
   if [ "$sub" = forget ]; then

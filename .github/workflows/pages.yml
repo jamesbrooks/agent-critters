@@ -7,6 +7,8 @@ on:
       - docs/index.html
       - docs/studio.html
       - docs/editor.html
+      - docs/village.html
+      - docs/village/*.js
       - docs/og.png
       - docs/render/engine.js
       - docs/render/choreo.js
@@ -30,11 +32,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      # The site is the three pages, the engine and choreography they share, and the app's own critters.json and pixel font.
+      # The site is the four pages, the engine and choreography they share, and the app's own critters.json and pixel font.
       - name: Assemble the site
         run: |
-          mkdir -p _site/render
-          cp docs/index.html docs/studio.html docs/editor.html docs/og.png _site/
+          mkdir -p _site/render _site/village
+          cp docs/index.html docs/studio.html docs/editor.html docs/village.html docs/og.png _site/
+          cp docs/village/sim.js docs/village/art.js docs/village/page.js _site/village/
           cp docs/render/engine.js docs/render/choreo.js _site/render/
           cp Sources/AgentCritters/Resources/critters.json Sources/AgentCritters/Resources/PixelifySans.ttf _site/
       - uses: actions/configure-pages@v6

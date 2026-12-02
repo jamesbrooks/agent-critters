@@ -54,6 +54,8 @@ python3 -m http.server 8000
 open http://localhost:8000/docs/index.html
 ```
 
+`docs/village.html` shows village mode: a live invented day, a local replay of your own day files and a postcard wall. Its sim in `docs/village/sim.js` is a by-hand port of `Sources/AgentCritters/Village`, so change both together. `node docs/village/parity.mjs` folds the sample days in JS and compares them with `docs/village/parity.txt`, which `VillageParityTests` checks against the Swift fold. After a deliberate change to the sim, update the JS, run `node docs/village/parity.mjs --write` and make sure `swift test` still passes.
+
 `.github/workflows/pages.yml` deploys it when any of those files change on `main`, or when you run the workflow by hand. Pages has to be set to deploy from GitHub Actions in the repo's settings.
 
 ## Updating the docs images

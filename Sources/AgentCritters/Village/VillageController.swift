@@ -75,6 +75,15 @@ final class VillageController {
     private var lastDay: String?
     /// Called when the strip should show new art, and with an x (art pixels) to puff at for a reveal.
     var changed: ((Int?) -> Void)?
+    /// A milestone to throw at the village: a lamp for a commit (from a clan's critter), or stones for a pass (from an agent).
+    enum Flight: Equatable {
+        case lamp(clan: String?, x: Int)
+        case stones(agent: String, x: Int)
+    }
+    var flew: ((Flight) -> Void)?
+    /// A new day began while the strip was showing yesterday.
+    var morning: (() -> Void)?
+    private var passes: [String: Date] = [:]
     var postcards = true
 
     init(store: DayStore = DayStore()) {
@@ -98,7 +107,10 @@ final class VillageController {
     /// Folds `today` again, renders the strip art if anything visible changed, and writes yesterday's postcard after a rollover.
     func update(today: DayFile?, agents: [Agent], now: Date = Date()) {
         guard let today else { return clear() }
-        if let lastDay, lastDay != today.day { rolledOver(from: lastDay) }
+        if let lastDay, lastDay != today.day {
+            rolledOver(from: lastDay)
+            if hiddenSince == nil { morning?() }
+        }
         lastDay = today.day
         if lifetimeDay != today.day {
             lifetime = store.lifetime(before: today.day)
@@ -106,8 +118,21 @@ final class VillageController {
         }
         day = today
         let folded = VillageSim.fold(day: today, lifetime: lifetime)
+        let before = village?.day == folded.day ? village?.events.count : nil
         village = folded
         live = VillageLive(agents)
+        if let before, hiddenSince == nil, reveal.isEmpty {
+            for event in folded.events.dropFirst(before) {
+                if case .lamp(let clan) = event.kind { flew?(.lamp(clan: clan, x: event.x)) }
+            }
+        }
+        for agent in agents {
+            guard let pass = agent.signals?.lastPassAt else { continue }
+            if let seen = passes[agent.id], pass > seen, hiddenSince == nil, let store = folded.store {
+                flew?(.stones(agent: agent.id, x: store))
+            }
+            passes[agent.id] = pass
+        }
         if reveal.isEmpty { shown = folded }
         render(now: now)
     }

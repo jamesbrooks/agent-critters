@@ -121,6 +121,7 @@ extension PondView {
         for p in particles {
             rect = rect.union(CGRect(x: p.x - 2, y: p.y - 2, width: p.size + 4, height: p.size + 4))
         }
+        for flyer in flyers { rect = rect.union(flyerRect(flyer).insetBy(dx: -2, dy: -2)) }
         rect = rect.isNull ? rect : rect.intersection(bounds).integral
         guard !rect.isNull, !rect.isEmpty else {
             if !effects.isHidden {
@@ -141,6 +142,7 @@ extension PondView {
         ctx.interpolationQuality = .none
         ctx.translateBy(x: -effects.frame.minX, y: -effects.frame.minY)
         for act in acts { drawEffects(act, in: ctx) }
+        paintFlyers(ctx)
         for p in particles {
             p.color.withAlphaComponent(CGFloat(1 - p.life / p.lifetime)).setFill()
             NSRect(x: p.x.rounded(), y: p.y.rounded(), width: p.size, height: p.size).fill()

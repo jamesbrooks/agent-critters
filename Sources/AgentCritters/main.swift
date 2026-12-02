@@ -51,6 +51,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         distributed.addObserver(self, selector: #selector(peekRequested), name: VillageCLI.peekNotification, object: nil)
         distributed.addObserver(self, selector: #selector(forgetRequested), name: VillageCLI.forgetNotification, object: nil)
         village.changed = { [weak self] x in self?.showVillage(puffAt: x) }
+        village.flew = { [weak self] flight in self?.fly(flight) }
+        village.morning = { [weak self] in self?.homePond?.playMorning() }
         poll()
         schedule()
     }
@@ -221,6 +223,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         village.clear()
         peek.close()
         showVillage(puffAt: nil)
+    }
+
+    private var homePond: PondView? {
+        windows.indices.contains(homeStrip) ? windows[homeStrip].contentView as? PondView : nil
+    }
+
+    /// Throws a commit's lamp or a pass's stones from the critter that earned them.
+    private func fly(_ flight: VillageController.Flight) {
+        guard let pond = homePond, let shown = pond.village else { return }
+        switch flight {
+        case .lamp(let clan, let x):
+            let thrower = pond.avatars.values.first { $0.agent.signals?.clan == clan && $0.stage == .walking }
+            let from = thrower.map { $0.x + $0.width / 2 } ?? shown.districts.first { $0.clan == clan }.map { pond.stripX($0.x, in: shown) }
+            if let from { pond.fly(.lamp, from: from, toArt: x) }
+        case .stones(let agent, let x):
+            guard let thrower = pond.avatars[agent], thrower.stage == .walking else { return }
+            pond.fly(.stone, from: thrower.x + thrower.width / 2, toArt: x, count: 4)
+        }
     }
 
     @objc private func peekRequested() {

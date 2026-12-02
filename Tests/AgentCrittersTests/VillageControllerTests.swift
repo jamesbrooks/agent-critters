@@ -84,3 +84,37 @@ import Testing
         #expect(live.lastTest == false && live.litClans == ["k3f9a"] && live.fires.isEmpty)
     }
 }
+
+@MainActor @Suite struct FlightTests {
+    @Test func newLampsAndPassesThrowThings() {
+        let c = VillageController(store: DayStore(base: FileManager.default.temporaryDirectory.appendingPathComponent("agent-critters-fly-\(UUID().uuidString)")))
+        var flights: [VillageController.Flight] = []
+        c.flew = { flights.append($0) }
+        let day = SampleDays.make(.medium, seed: 3, day: "2026-12-02")
+        func cut(_ m: Int) -> DayFile { var d = day; d.buckets = day.buckets.filter { $0.minute <= m }; return d }
+        c.update(today: cut(10 * 60), agents: [])
+        #expect(flights.isEmpty)
+        let before = c.village!.lamps.count
+        c.update(today: cut(16 * 60), agents: [])
+        let lamps = flights.filter { if case .lamp = $0 { true } else { false } }
+        #expect(lamps.count == c.village!.lamps.count - before && !lamps.isEmpty)
+
+        var a = Agent(id: "a", kind: .claude, state: .working, title: "A", folder: "x")
+        a.signals = AgentSignals(clan: "k3f9a", lastPassAt: Date(timeIntervalSinceReferenceDate: 1))
+        flights = []
+        c.update(today: cut(16 * 60), agents: [a])
+        #expect(flights.isEmpty)
+        a.signals?.lastPassAt = Date(timeIntervalSinceReferenceDate: 2)
+        c.update(today: cut(16 * 60), agents: [a])
+        #expect(flights == [.stones(agent: "a", x: VillageLayout.storeX)])
+    }
+
+    @Test func flyersArcAndLand() {
+        var f = Flyer(kind: .lamp, from: CGPoint(x: 0, y: 10), to: CGPoint(x: 120, y: 4), t: 0)
+        #expect(f.position() == CGPoint(x: 0, y: 10))
+        f.t = Flyer.duration / 2
+        #expect(f.position().y > 10 && !f.landed)
+        f.t = Flyer.duration
+        #expect(f.position() == CGPoint(x: 120, y: 4) && f.landed)
+    }
+}

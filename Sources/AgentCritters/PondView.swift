@@ -29,6 +29,7 @@ final class PondView: NSView {
     var backRowParts: [(part: BackRowPart, layer: CALayer, frame: Int)] = []
     var backRowKey: UInt64 = 0
     var seatedAt = -Double.infinity
+    var flyers: [Flyer] = []
     let sprites = CALayer()
     let extras = CALayer()
     let dozes = CALayer()
@@ -244,9 +245,10 @@ final class PondView: NSView {
             p.y += p.vy * CGFloat(dt)
             return p
         }
+        tickFlyers(dt)
         render()
         animateBackRow()
-        let busy = !particles.isEmpty || !acts.isEmpty || avatars.values.contains(where: moving)
+        let busy = !particles.isEmpty || !flyers.isEmpty || !acts.isEmpty || avatars.values.contains(where: moving)
         let dozing = avatars.values.filter { $0.agent.state == .idle }.map(\.clock)
         let weather = settings.mode == .village && avatars.values.contains { Extras.weather($0.agent.signals, now: now) != nil }
         if let next = Pacing.delay(moving: busy, dozing: dozing, floating: frog != nil || weather, frame: frameTime) {

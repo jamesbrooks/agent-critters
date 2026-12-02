@@ -106,6 +106,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for (i, window) in windows.enumerated() {
             let mine = Strips.agents(agents, strip: i, of: windows.count, spread: settings.spread)
             let pond = window.contentView as? PondView
+            if Self.demo { pond?.village = DemoAgents.village }
             pond?.update(mine, settings: settings)
             pond?.show(i == 0 ? notice : nil)
         }

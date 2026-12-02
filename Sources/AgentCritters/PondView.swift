@@ -33,6 +33,8 @@ final class PondView: NSView {
     private let frogLayer = CALayer()
     var parts: [String: Parts] = [:]
     var frog: UpdateFrog?
+    /// Today's village in village mode, placed on the strip behind the critters.
+    var village: Village?
 
     override var isFlipped: Bool { false }
 
@@ -87,6 +89,7 @@ final class PondView: NSView {
         var arrivals = 0
         for agent in agents {
             if let avatar = avatars[agent.id] {
+                if avatar.agent.state != agent.state { avatar.stateSince = Date() }
                 avatar.agent = agent
                 if avatar.stage == .digging { avatar.dropIn() }
             } else {
@@ -163,7 +166,7 @@ final class PondView: NSView {
     private var frameTime: Double { 1 / settings.fps }
 
     private func moving(_ avatar: Avatar) -> Bool {
-        avatar.stageTime < 0 || avatar.stage != .walking || avatar.act != nil || avatar.grow > 0 || avatar.agent.state != .idle
+        avatar.stageTime < 0 || avatar.stage != .walking || avatar.act != nil || avatar.grow > 0 || avatar.agent.state != .idle || avatar.travelling
     }
 
     private func tick() {
@@ -174,6 +177,7 @@ final class PondView: NSView {
         let digTime = settings.arrivals ? Motion.dig : Motion.fade
         frog?.clock += dt
         var gone: [String] = []
+        seat()
         let neighbours = avatars.values.filter { $0.stage != .digging }
         for (id, avatar) in avatars {
             avatar.clock += dt
@@ -207,6 +211,7 @@ final class PondView: NSView {
                 avatar.nextQuirk = now.addingTimeInterval(.random(in: 6...16))
             }
             avatar.pace = Pace.factor(px: avatar.px, scale: CGFloat(settings.scale), speed: CGFloat(settings.speed), sizeSpeed: settings.sizeSpeed)
+            if walkToSeat(avatar, dt: dt) { continue }
             let speed = avatar.speed
             guard speed > 0 else { continue }
             let pressure = Crowding.pressure(avatar.walker, among: neighbours.filter { $0 !== avatar }.map(\.walker))
@@ -279,7 +284,7 @@ final class PondView: NSView {
 
         let time = now.timeIntervalSinceReferenceDate
         guard director.canStart(at: time) else { return }
-        let walking = order.compactMap { avatars[$0] }.filter { $0.speed > 0 }
+        let walking = order.compactMap { avatars[$0] }.filter { $0.speed > 0 && $0.target == nil }
         let kinds = Interaction.pairs.filter(settings.interactions.contains)
         if settings.mode == .village {
             for (i, a) in walking.enumerated() {

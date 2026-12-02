@@ -22,6 +22,12 @@ final class Avatar {
     var nextQuirk = Date().addingTimeInterval(.random(in: 4...12))
     var quirkUntil = Date.distantPast
     var act: Act?
+    /// Where it's walking to sit at its clan's campfire, in village mode.
+    var target: CGFloat?
+    var facing: CGFloat = 1
+    var travelling = false
+    var seated = false
+    var stateSince = Date()
     var label: (key: String, text: NSAttributedString, size: CGSize)?
 
     init(agent: Agent, critters: [Critter], px: CGFloat, delay: Double) {

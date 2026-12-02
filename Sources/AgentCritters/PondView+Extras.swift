@@ -14,6 +14,7 @@ extension PondView {
         }
         renderWeather(avatar, pose: pose, part)
         renderDucklings(avatar, pose: pose, part)
+        renderStick(avatar, pose: pose, part)
     }
 
     private func renderWeather(_ avatar: Avatar, pose: Pose, _ part: Parts) {

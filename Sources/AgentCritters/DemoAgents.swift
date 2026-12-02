@@ -24,12 +24,15 @@ enum DemoAgents {
     static let store = DayStore(base: FileManager.default.temporaryDirectory.appendingPathComponent("agent-critters-demo-village"))
 
     /// A sample medium day, cut off at the current time so the village grows as the day goes on.
-    static func today(now: Date = Date()) -> DayFile {
+    @MainActor static func today(now: Date = Date()) -> DayFile {
         let (day, minute) = VillageClock(dayEnd: 4).slot(now)
-        var file = SampleDays.make(.medium, seed: 3, day: day)
+        if sample?.day != day { sample = SampleDays.make(.medium, seed: 3, day: day) }
+        var file = sample!
         file.buckets = file.buckets.filter { $0.minute <= minute }
         return file
     }
+
+    @MainActor private static var sample: DayFile?
 
     static func agents(at seconds: Double, start: Date) -> [Agent] {
         let t = seconds.truncatingRemainder(dividingBy: loop)

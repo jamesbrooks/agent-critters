@@ -356,15 +356,15 @@ final class Parts {
     var stickKey = ""
     let ducks = (0..<Extras.maxDucklings).map { _ in CALayer() }
     var weatherKey = ""
-    var duckKeys = [String](repeating: "", count: Extras.maxDucklings)
+    var duckKeys = [Int](repeating: -1, count: Extras.maxDucklings)
     var duckCount = 0
     var key: Sprites.Key?
     var size = CGSize.zero
     var zzzCount = 0
     var labelKey = ""
     var lineSpec: LabelPainter.Line?
-    private var frames = [CGRect](repeating: .null, count: 4)
-    private var opacities = [CGFloat](repeating: -1, count: 4)
+    private var frames = [CGRect](repeating: .null, count: 6 + Extras.maxDucklings)
+    private var opacities = [CGFloat](repeating: -1, count: 6 + Extras.maxDucklings)
 
     init() {
         for layer in [body, zzz, label, line, weather, stick] + ducks {

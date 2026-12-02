@@ -91,6 +91,7 @@ final class VillageController {
         shown = nil
         art = nil
         artHash = 0
+        renderKey = nil
         day = nil
     }
 
@@ -111,9 +112,36 @@ final class VillageController {
         render(now: now)
     }
 
+    /// Only what the strip art can show, with progress rounded to what a pixel can tell apart.
+    struct RenderKey: Equatable {
+        var village: Village
+        var live: VillageLive
+        var time: TimeOfDay
+        var season: Season
+
+        init(_ v: Village, live: VillageLive, time: TimeOfDay, season: Season) {
+            var v = v
+            v.totals = Counts(commits: v.totals.commits)
+            v.events = []
+            v.next = nil
+            v.sites = v.sites.map { var s = $0; s.progress = ($0.progress * 32).rounded(.down) / 32; return s }
+            v.farms = v.farms.map { var f = $0; f.growth = ($0.growth * 16).rounded(.down) / 16; return f }
+            self.village = v
+            self.live = live
+            self.time = time
+            self.season = season
+        }
+    }
+
+    private var renderKey: RenderKey?
+
     private func render(now: Date) {
         guard let shown else { return }
-        let next = VillageArt.strip(village: shown, live: live, hour: Self.hour(now), season: Season.current(date: now))
+        let hour = Self.hour(now), season = Season.current(date: now)
+        let key = RenderKey(shown, live: live, time: TimeOfDay(hour: hour), season: season)
+        guard key != renderKey || art == nil else { return }
+        renderKey = key
+        let next = VillageArt.strip(village: shown, live: live, hour: hour, season: season)
         let hash = next.flattened().contentHash ^ UInt64(truncatingIfNeeded: next.parts.map { $0.active ? 1 : 0 }.reduce(0) { $0 * 2 + $1 })
         art = next
         guard hash != artHash else { return }

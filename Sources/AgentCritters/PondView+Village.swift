@@ -13,11 +13,13 @@ extension PondView {
     }
 
     /// Points each resting critter of a clan with a lit fire at its seat; everyone else wanders as usual.
-    func seat() {
+    func seat(now: Double = CACurrentMediaTime()) {
         guard settings.mode == .village, let village else {
             for avatar in avatars.values { avatar.target = nil }
             return
         }
+        guard now - seatedAt >= 0.5 else { return }
+        seatedAt = now
         let seats = Campfire.seats(avatars.values.filter { $0.stage == .walking }.map(\.agent))
         for avatar in avatars.values {
             guard let seat = seats[avatar.agent.id], let clan = avatar.agent.signals?.clan,
@@ -73,7 +75,7 @@ extension PondView {
         let size = CGSize(width: 6 * px, height: 8 * px)
         let x = left ? avatar.x + pose.dx - size.width + px : avatar.x + pose.dx + avatar.width - px
         part.set(part.stick, hidden: false)
-        part.stick.frame = CGRect(x: snap(x), y: snap(ground + pose.rise + avatar.height * 0.3), width: size.width, height: size.height)
+        part.set(part.stick, frame: CGRect(x: snap(x), y: snap(ground + pose.rise + avatar.height * 0.3), width: size.width, height: size.height), slot: 5)
     }
 }
 

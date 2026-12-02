@@ -28,6 +28,7 @@ final class PondView: NSView {
     let backRow = CALayer()
     var backRowParts: [(part: BackRowPart, layer: CALayer, frame: Int)] = []
     var backRowKey: UInt64 = 0
+    var seatedAt = -Double.infinity
     let sprites = CALayer()
     let extras = CALayer()
     let dozes = CALayer()

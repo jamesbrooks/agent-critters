@@ -18,7 +18,8 @@ extension PondView {
     }
 
     private func renderWeather(_ avatar: Avatar, pose: Pose, _ part: Parts) {
-        guard let weather = Extras.weather(avatar.agent.signals, now: Date()) else {
+        guard avatar.agent.signals?.testsFailing == true || avatar.agent.signals?.lastPassAt != nil,
+              let weather = Extras.weather(avatar.agent.signals, now: Date()) else {
             part.set(part.weather, hidden: true)
             return
         }
@@ -52,12 +53,13 @@ extension PondView {
         }
         let size = CGSize(width: CGFloat(image.width) * px, height: CGFloat(image.height) * px)
         part.set(part.weather, hidden: false)
-        part.weather.frame = CGRect(origin: CGPoint(x: snap(origin.x), y: snap(origin.y)), size: size)
-        part.weather.opacity = Float(opacity)
+        part.set(part.weather, frame: CGRect(origin: CGPoint(x: snap(origin.x), y: snap(origin.y)), size: size), slot: 4)
+        part.set(part.weather, opacity: opacity, slot: 4)
     }
 
     private func renderDucklings(_ avatar: Avatar, pose: Pose, _ part: Parts) {
         let count = Extras.ducklings(avatar.agent.signals)
+        guard count > 0 || part.duckCount > 0 else { return }
         let px = Sizing.dot(px: avatar.px, density: 1.5, backing: backingScale)
         let walking = avatar.speed > 0
         for (i, layer) in part.ducks.enumerated() {
@@ -69,14 +71,14 @@ extension PondView {
             }
             if i >= part.duckCount { puff(at: x + 3 * px, count: 3, sand: false, size: px) }
             let frame = walking ? (Int(avatar.clock / 0.14) + i) % 2 : 0
-            let key = "\(frame)|\(avatar.body.description)"
+            let key = frame &+ 2 &* avatar.personality.critter.id.hashValue
             if part.duckKeys[i] != key {
                 layer.contents = Extras.duckling(color: avatar.body, frame: frame)
                 part.duckKeys[i] = key
             }
             let lift = walking ? abs(sin(avatar.clock * 9 + Double(i))) * px : 0
             part.set(layer, hidden: false)
-            layer.frame = CGRect(x: snap(x), y: snap(ground + lift), width: 6 * px, height: 4 * px)
+            part.set(layer, frame: CGRect(x: snap(x), y: snap(ground + lift), width: 6 * px, height: 4 * px), slot: 6 + i)
         }
         part.duckCount = count
     }

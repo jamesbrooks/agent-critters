@@ -20,6 +20,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let peek = Peek()
     private lazy var hotKey = HotKey { [weak self] in self?.togglePeek() }
     private var homeStrip = 0
+    private var lastPoll = Date.distantPast
+    private static let hiddenPoll = 10.0
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildWindows()
@@ -109,8 +111,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             showVillage(puffAt: nil)
         }
         hotKey.set(fresh.mode == .village ? fresh.villageKey : nil)
-        // The village keeps counting while windows cover the strip, but not while the Mac sleeps or is locked.
+        // The village keeps counting while windows cover the strip, more slowly, but not while the Mac sleeps or is locked.
         guard !allPaused || (fresh.mode == .village && !asleep), !polling else { return }
+        var polled = fresh
+        if allPaused {
+            guard Date().timeIntervalSince(lastPoll) >= Self.hiddenPoll - 0.5 else { return }
+            polled.pollInterval = max(fresh.pollInterval, Self.hiddenPoll)
+        }
+        lastPoll = Date()
         if Self.demo {
             agents = DemoAgents.agents(at: Date().timeIntervalSince(launch), start: launch)
             if fresh.mode == .village { village.update(today: DemoAgents.today(), agents: agents) }
@@ -118,7 +126,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         polling = true
-        source.poll(settings: fresh) { [weak self] agents in
+        source.poll(settings: polled) { [weak self] agents in
             guard let self else { return }
             self.polling = false
             self.agents = agents

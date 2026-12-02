@@ -16,10 +16,24 @@ import Testing
         let v = VillageSim.fold(day: SampleDays.make(.medium, seed: 3, day: "2026-12-02"), lifetime: Lifetime())
         let left = VillageArt.outskirts(village: v, homeIsLeft: true, hour: 13, season: .summer)
         let right = VillageArt.outskirts(village: v, homeIsLeft: false, hour: 13, season: .summer)
-        #expect(left.width == VillageArt.outskirtsWidth && left.height == VillageArt.stripHeight)
+        #expect(right.width == VillageArt.outskirtsWidth && left.height == VillageArt.stripHeight)
+        #expect(left.width == VillageArt.outskirtsWidth + VillageArt.outskirtsSea + VillageArt.outskirtsSand)
         #expect(left.isSolid(worldX: 1, worldY: VillageArt.stripGround + 1))
         #expect(right.isSolid(worldX: right.width - 2, worldY: VillageArt.stripGround + 1))
         #expect(VillageArt.outskirts(village: v, homeIsLeft: true, hour: 13, season: .summer, width: 576).width == 576)
         #expect(left.contentHash != right.contentHash)
+    }
+
+    @Test func theSeaSideCarriesTheWaterOnFromHome() {
+        let v = VillageSim.fold(day: SampleDays.make(.medium, seed: 3, day: "2026-12-02"), lifetime: Lifetime())
+        let sea = VillageArt.outskirts(village: v, homeIsLeft: true, hour: 13, season: .summer, width: 576)
+        let land = VillageArt.outskirts(village: v, homeIsLeft: false, hour: 13, season: .summer, width: 576)
+        let g = VillageArt.stripGround, p = VillagePalette(time: TimeOfDay(hour: 13), season: .summer)
+        let shore = VillageArt.outskirtsSea + VillageArt.outskirtsSand
+        #expect(sea.colour(2, g) == p.water && sea.colour(VillageArt.outskirtsSea - 2, g + 1) == p.waterD)
+        #expect(sea.colour(VillageArt.outskirtsSea + 2, g + 1) == p.sand)
+        #expect(sea.colour(shore + 2, g) == p.grass && sea.colour(shore + 37, g - 1) == p.dirt)
+        #expect(![2, 573].contains { land.colour($0, g) == p.water })
+        #expect(land.colour(575 - 37, g - 1) == p.dirt)
     }
 }

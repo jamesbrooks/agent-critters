@@ -149,6 +149,9 @@ struct Lifetime: Equatable, Sendable {
     var clans: [String: Counts] = [:]
     /// Landmarks finished on earlier days; they stay up for good.
     var landmarks: Set<Civic> = []
+    /// The landmark being built across days, and the materials it has been given so far.
+    var project: Civic?
+    var fund = Stock()
 }
 
 enum HomeLevel: Int, Comparable, CaseIterable, Sendable {
@@ -250,6 +253,9 @@ struct Village: Equatable, Sendable {
     var events: [VillageEvent] = []
     var next: NextBuild?
     var totals = Counts()
+    /// The landmark being built across days and the materials it has so far; `Lifetime.adding` carries them to tomorrow.
+    var project: Civic?
+    var fund = Stock()
 }
 
 /// Live state that animates the village but isn't stored: it comes from the agents on screen right now.

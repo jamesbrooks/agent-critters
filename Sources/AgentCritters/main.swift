@@ -206,7 +206,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 pond.village = nil
                 if settings.mode == .village, let shown = village.shown, windows.indices.contains(homeStrip) {
                     let left = (windows[homeStrip].screen?.frame.midX ?? 0) < (window.screen?.frame.midX ?? 0)
-                    pond.showOutskirts(shown, homeIsLeft: left)
+                    pond.showOutskirts(shown, homeIsLeft: left, hour: village.clock(Date()))
                 } else {
                     if pond.backRowKey != 0 { pond.setBackRow(nil, frame: .zero, parts: []) }
                     pond.backRowKey = 0
@@ -277,7 +277,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let names = ledger.names
         let name = { (clan: String) in names[clan] ?? shown.districts.first { $0.clan == clan }?.hamlet ?? "A clan" }
         let now = Date()
-        let hour = VillageController.hour(now)
+        let hour = village.clock(now)
         let season = Season.current(date: now)
         let dot = pond.villageDot
         return PeekContent(

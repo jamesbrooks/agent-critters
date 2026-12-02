@@ -23,7 +23,9 @@ enum Season: String, CaseIterable, Sendable {
         }
     }
 
+    /// By the zone's latitude in zone.tab, or the list below for zones it doesn't have.
     static func isSouthern(_ timeZone: TimeZone) -> Bool {
+        if let at = Daylight.coordinates(timeZone) { return at.latitude < 0 }
         let id = timeZone.identifier
         if southernPrefixes.contains(where: { id.hasPrefix($0) }) { return true }
         return southernZones.contains(id)

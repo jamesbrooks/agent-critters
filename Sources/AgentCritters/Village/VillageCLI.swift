@@ -2,7 +2,7 @@ import Foundation
 
 /// `AgentCritters --village <command>`: reads or deletes the village's files and exits, without starting the app.
 enum VillageCLI {
-    static let commands = "ledger, forget, peek, postcard, gif, render, sample, demo, postcard-demo"
+    static let commands = "ledger, forget, peek, postcard, gif, render, sample, sun, demo, postcard-demo"
     /// The home strip's width in village pixels when it can't be worked out: a 1728 pt MacBook at scale 3.
     static let defaultStripWidth = 576
     static let forgetNotification = Notification.Name("net.jamesbrooks.agent-critters.village-forget")
@@ -34,6 +34,8 @@ enum VillageCLI {
             return gif(Array(args.dropFirst()), store: store, width: stripWidth)
         case "render":
             return render(Array(args.dropFirst()), store: store, width: stripWidth)
+        case "sun":
+            return sun(Array(args.dropFirst()), now: now)
         case "sample" where args.count == 3 || args.count == 4:
             guard let busy = SampleDays.Busy(rawValue: args[1]) else { return (2, "sample takes low, medium, high or weekend") }
             let seed = args.count == 4 ? UInt32(args[3]) : 1
@@ -97,16 +99,46 @@ enum VillageCLI {
         }
     }
 
+    /// `sun [zone ...] [--date YYYY-MM-DD]`: sunrise, sunset and the village's dusk for this Mac's time zone or the ones named.
+    static func sun(_ args: [String], now: Date) -> (status: Int32, text: String) {
+        var zones: [TimeZone] = [], date = now, rest = args[...]
+        while let arg = rest.popFirst() {
+            if arg == "--date" {
+                guard let value = rest.popFirst(), let d = ISO8601DateFormatter.day.date(from: value) else { return (2, "usage: village sun [zone ...] [--date YYYY-MM-DD]") }
+                date = d.addingTimeInterval(12 * 3600)
+            } else {
+                guard let tz = TimeZone(identifier: arg) else { return (2, "Unknown time zone '\(arg)'") }
+                zones.append(tz)
+            }
+        }
+        func hhmm(_ h: Double) -> String {
+            let m = Int(((h.truncatingRemainder(dividingBy: 24) + 24).truncatingRemainder(dividingBy: 24) * 60).rounded()) % 1440
+            return String(format: "%02d:%02d", m / 60, m % 60)
+        }
+        let lines = (zones.isEmpty ? [TimeZone.current] : zones).map { tz -> String in
+            let name = tz.identifier.padding(toLength: 24, withPad: " ", startingAt: 0)
+            guard Daylight.coordinates(tz) != nil else { return "\(name) no place for this zone, fixed hours (dusk 18:30)" }
+            return switch Daylight.current(date: date, timeZone: tz).sun {
+            case .rises(let r, let s): "\(name) sunrise \(hhmm(r))  sunset \(hhmm(s))  dusk \(hhmm(s)) to \(hhmm(s + 1.5))"
+            case .polarDay: "\(name) the sun doesn't set: day all day"
+            case .polarNight(let noon): "\(name) the sun doesn't rise: dusk \(hhmm(noon - 1)) to \(hhmm(noon + 1)), night otherwise"
+            }
+        }
+        return (0, lines.joined(separator: "\n"))
+    }
+
     /// `render <dayfile.json> <out.png> [--hour 18.5] [--through 14:30] [--strip] [--scale 4]`: a debug render of any day file.
     static func render(_ args: [String], store: DayStore, width stripWidth: Int) -> (status: Int32, text: String) {
-        let usage = "usage: village render <dayfile.json> <out.png> [--hour 18.5] [--through 14:30] [--season summer] [--strip] [--width 576] [--scale 4]"
+        let usage = "usage: village render <dayfile.json> <out.png> [--hour 18.5] [--through 14:30] [--season summer] [--strip] [--width 576] [--scale 4] [--sun]"
         guard args.count >= 2 else { return (2, usage) }
         let input = URL(fileURLWithPath: args[0]), out = URL(fileURLWithPath: args[1])
         var hour = 18.5, through: Int?, strip = false, scale = 4, season = Season.current(), width = stripWidth
+        var sun = false
         var rest = Array(args.dropFirst(2))
         while let flag = rest.first {
             rest.removeFirst()
             if flag == "--strip" { strip = true; continue }
+            if flag == "--sun" { sun = true; continue }
             guard let value = rest.first else { return (2, usage) }
             rest.removeFirst()
             switch flag {
@@ -122,6 +154,7 @@ enum VillageCLI {
               let file = try? JSONDecoder().decode(DayFile.self, from: data)
         else { return (1, "Couldn't read a day file from \(args[0])") }
         let village = VillageSim.fold(day: file, lifetime: store.lifetime(before: file.day), through: through).widened(to: width)
+        if sun { hour = Daylight.current().clock(hour) }
         let live = VillageLive(working: true, litClans: Set(village.districts.map(\.clan)))
         let canvas = strip ? VillageArt.strip(village: village, live: live, hour: hour, season: season).flattened()
             : VillageArt.scene(village: village, live: live, hour: hour, season: season)

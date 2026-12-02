@@ -170,7 +170,7 @@ final class VillageController {
 
     private func render(now: Date) {
         guard let shown = displayed else { return }
-        let hour = Self.hour(now), season = Season.current(date: now)
+        let hour = clock(now), season = Season.current(date: now)
         let key = RenderKey(shown, live: live, time: TimeOfDay(hour: hour), season: season)
         guard key != renderKey || art == nil else { return }
         renderKey = key
@@ -181,6 +181,12 @@ final class VillageController {
         artHash = hash
         changed?(nil)
     }
+
+    /// Today's sunrise and sunset; tests swap it for a fixed one.
+    var daylight: (Date) -> Daylight = { Daylight.current(date: $0) }
+
+    /// The hour on the village's fixed schedule that the real sun puts `now` at, for the strip, peek and outskirts.
+    func clock(_ now: Date) -> Double { daylight(now).clock(Self.hour(now)) }
 
     static func hour(_ date: Date, calendar: Calendar = .current) -> Double {
         let c = calendar.dateComponents([.hour, .minute], from: date)

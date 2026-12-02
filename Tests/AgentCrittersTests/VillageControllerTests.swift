@@ -27,6 +27,24 @@ import Testing
         #expect(c.village == nil && c.art == nil)
     }
 
+    @Test func theStripFollowsTheSun() {
+        let c = VillageController(store: store())
+        let day = SampleDays.make(.medium, seed: 3, day: "2026-12-02")
+        var changes = 0
+        c.changed = { _ in changes += 1 }
+        c.daylight = { _ in Daylight(sun: .polarDay) }
+        let now = Date()
+        #expect(c.clock(now) == 12)
+        c.update(today: day, agents: [], now: now)
+        let dayHash = c.artHash
+        c.daylight = { _ in Daylight(sun: .polarNight(noon: (VillageController.hour(now) + 12).truncatingRemainder(dividingBy: 24))) }
+        #expect(TimeOfDay(hour: c.clock(now)) == .night)
+        c.update(today: day, agents: [], now: now)
+        #expect(c.artHash != dayHash && changes == 2)
+        c.update(today: day, agents: [], now: now)
+        #expect(changes == 2)
+    }
+
     @Test func revealsWhatHappenedWhileHidden() {
         let c = VillageController(store: store())
         var puffs: [Int] = []

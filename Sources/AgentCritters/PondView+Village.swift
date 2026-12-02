@@ -168,10 +168,8 @@ extension PondView {
 
 extension PondView {
     /// Another display's share of the village: its outskirts at the edge nearest home.
-    func showOutskirts(_ village: Village, homeIsLeft: Bool) {
-        let now = Date()
-        let hour = VillageController.hour(now)
-        let art = VillageArt.outskirts(village: village, homeIsLeft: homeIsLeft, hour: hour, season: Season.current(date: now),
+    func showOutskirts(_ village: Village, homeIsLeft: Bool, hour: Double) {
+        let art = VillageArt.outskirts(village: village, homeIsLeft: homeIsLeft, hour: hour, season: Season.current(),
                                        width: villageWidth)
         let key = art.contentHash | 1
         guard key != backRowKey else { return }

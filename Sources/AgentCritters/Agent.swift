@@ -56,6 +56,7 @@ struct Agent: Equatable {
     var parentPid: Int32?
     var contextTokens: Int?
     var activity: String?
+    var signals: AgentSignals?
 
     init(id: String, kind: AgentKind, state: AgentState, title: String, folder: String,
          session: String? = nil, pid: Int32? = nil, parentPid: Int32? = nil, contextTokens: Int? = nil) {

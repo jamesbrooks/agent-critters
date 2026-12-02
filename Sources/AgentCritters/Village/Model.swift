@@ -263,3 +263,16 @@ struct VillageLive: Equatable, Sendable {
     /// Clans with two or more critters resting, whose campfire burns.
     var fires: Set<String> = []
 }
+
+/// What the ledger knows about one agent right now, for the critter's extra signals in village mode. Kept in RAM only.
+struct AgentSignals: Equatable, Sendable {
+    var clan: String
+    /// Hashes of the files it touched in the last 10 minutes, so two critters on the same file can scuffle.
+    var recentFiles: Set<String> = []
+    var subagents = 0
+    var testsFailing = false
+    var lastPassAt: Date?
+    var fixedAt: Date?
+    var commandRunning = false
+    var blockedSince: Date?
+}

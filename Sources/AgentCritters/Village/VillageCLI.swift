@@ -3,11 +3,13 @@ import Foundation
 /// `AgentCritters --village <command>`: reads or deletes the village's files and exits, without starting the app.
 enum VillageCLI {
     static let commands = "ledger, forget, peek, postcard, gif, render, sample, demo, postcard-demo"
+    /// The home strip's width in village pixels when it can't be worked out: a 1728 pt MacBook at scale 3.
+    static let defaultStripWidth = 576
     static let forgetNotification = Notification.Name("net.jamesbrooks.agent-critters.village-forget")
     static let peekNotification = Notification.Name("net.jamesbrooks.agent-critters.village-peek")
 
     static func run(_ args: [String], store: DayStore = DayStore(), dayEnd: Int = Settings.load().villageDayEnd,
-                    now: Date = Date()) -> (status: Int32, text: String) {
+                    now: Date = Date(), stripWidth: Int = defaultStripWidth) -> (status: Int32, text: String) {
         switch args.first {
         case "ledger" where args.count == 1:
             let day = VillageClock(dayEnd: dayEnd).slot(now).day
@@ -27,11 +29,11 @@ enum VillageCLI {
             DistributedNotificationCenter.default().postNotificationName(peekNotification, object: nil, userInfo: nil, deliverImmediately: true)
             return (0, "")
         case "postcard":
-            return postcard(Array(args.dropFirst()), store: store, dayEnd: dayEnd, now: now)
+            return postcard(Array(args.dropFirst()), store: store, dayEnd: dayEnd, now: now, width: stripWidth)
         case "gif" where args.count == 2 || args.count == 3:
-            return gif(Array(args.dropFirst()), store: store)
+            return gif(Array(args.dropFirst()), store: store, width: stripWidth)
         case "render":
-            return render(Array(args.dropFirst()), store: store)
+            return render(Array(args.dropFirst()), store: store, width: stripWidth)
         case "sample" where args.count == 3 || args.count == 4:
             guard let busy = SampleDays.Busy(rawValue: args[1]) else { return (2, "sample takes low, medium, high or weekend") }
             let seed = args.count == 4 ? UInt32(args[3]) : 1
@@ -77,11 +79,11 @@ enum VillageCLI {
     }
 
     /// `postcard [day] [out.png]`: a day's postcard, from the stored day files. With no out path it goes to the postcards folder.
-    static func postcard(_ args: [String], store: DayStore, dayEnd: Int, now: Date) -> (status: Int32, text: String) {
+    static func postcard(_ args: [String], store: DayStore, dayEnd: Int, now: Date, width: Int) -> (status: Int32, text: String) {
         let day = args.first ?? VillageClock(dayEnd: dayEnd).slot(now).day
         guard args.count <= 2, Bucket.dayPattern(day) else { return (2, "usage: village postcard [YYYY-MM-DD] [out.png]") }
         guard let file = store.load(day) else { return (1, "No village day file for \(day).") }
-        let village = VillageSim.fold(day: file, lifetime: store.lifetime(before: day))
+        let village = VillageSim.fold(day: file, lifetime: store.lifetime(before: day)).widened(to: width)
         let png = VillageArt.postcard(village: village, season: Season.current(date: now)).png(scale: 4)
         do {
             if args.count == 2 {
@@ -96,11 +98,11 @@ enum VillageCLI {
     }
 
     /// `render <dayfile.json> <out.png> [--hour 18.5] [--through 14:30] [--strip] [--scale 4]`: a debug render of any day file.
-    static func render(_ args: [String], store: DayStore) -> (status: Int32, text: String) {
+    static func render(_ args: [String], store: DayStore, width stripWidth: Int) -> (status: Int32, text: String) {
         let usage = "usage: village render <dayfile.json> <out.png> [--hour 18.5] [--through 14:30] [--season summer] [--strip] [--width 576] [--scale 4]"
         guard args.count >= 2 else { return (2, usage) }
         let input = URL(fileURLWithPath: args[0]), out = URL(fileURLWithPath: args[1])
-        var hour = 18.5, through: Int?, strip = false, scale = 4, season = Season.current(), width: Int?
+        var hour = 18.5, through: Int?, strip = false, scale = 4, season = Season.current(), width = stripWidth
         var rest = Array(args.dropFirst(2))
         while let flag = rest.first {
             rest.removeFirst()
@@ -119,8 +121,7 @@ enum VillageCLI {
         guard let data = try? Data(contentsOf: input), data.count < 4_000_000,
               let file = try? JSONDecoder().decode(DayFile.self, from: data)
         else { return (1, "Couldn't read a day file from \(args[0])") }
-        var village = VillageSim.fold(day: file, lifetime: store.lifetime(before: file.day), through: through)
-        if let width { village = village.stretched(to: width) }
+        let village = VillageSim.fold(day: file, lifetime: store.lifetime(before: file.day), through: through).widened(to: width)
         let live = VillageLive(working: true, litClans: Set(village.districts.map(\.clan)))
         let canvas = strip ? VillageArt.strip(village: village, live: live, hour: hour, season: season).flattened()
             : VillageArt.scene(village: village, live: live, hour: hour, season: season)
@@ -133,13 +134,13 @@ enum VillageCLI {
     }
 
     /// `gif <out.gif> [days]`: the last few stored days (7 by default) as a looping GIF.
-    static func gif(_ args: [String], store: DayStore) -> (status: Int32, text: String) {
+    static func gif(_ args: [String], store: DayStore, width: Int) -> (status: Int32, text: String) {
         let count = args.count == 2 ? Int(args[1]) : 7
         guard let count, (1...31).contains(count) else { return (2, "usage: village gif <out.gif> [days, 1 to 31]") }
         let names = Array(store.dayNames().suffix(count))
         guard let first = names.first else { return (1, "No village day files yet.") }
         let days = names.compactMap(store.load)
-        let reel = WeekReel.frames(days, lifetime: store.lifetime(before: first)) { day in
+        let reel = WeekReel.frames(days, lifetime: store.lifetime(before: first), width: width) { day in
             Season.current(date: ISO8601DateFormatter.day.date(from: day.day) ?? Date())
         }
         guard let data = WeekReel.gif(reel), (try? data.write(to: URL(fileURLWithPath: args[0]))) != nil else {

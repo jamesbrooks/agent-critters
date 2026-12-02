@@ -55,11 +55,18 @@ enum VillageArt {
         v.stream ?? (building(v, .bridge)?.x ?? site(v, .bridge)?.x).map { $0 - 13 }
     }
 
-    static func seaX(_ v: Village) -> Int? {
+    /// Columns of open water the shore always has at the world's right edge, before the harbour.
+    static let shoreWidth = 18
+
+    /// The harbour's sea edge once the dock or lighthouse stands or is being built, else nil.
+    static func harbourX(_ v: Village) -> Int? {
         if let sea = v.sea { return sea }
         if let dock = building(v, .dock)?.x ?? site(v, .dock)?.x { return dock + 6 }
         return (building(v, .lighthouse)?.x ?? site(v, .lighthouse)?.x).map { $0 - 22 }
     }
+
+    /// Where the sea starts: the harbour's edge, or a narrow shore at the right edge from day one.
+    static func seaX(_ v: Village) -> Int { harbourX(v) ?? max(0, v.width - shoreWidth) }
 
     /// The leftmost and rightmost art columns anything in the village covers, before trees.
     static func core(_ v: Village) -> (lo: Int, hi: Int)? {
@@ -80,16 +87,20 @@ enum VillageArt {
         for f in v.farms { take(f.x, f.x + 8) }
         if let s = v.store { take(s - 6, s + 21) }
         if let s = streamX(v) { take(s, s + 25) }
-        if let s = seaX(v) { take(s, max(s, v.width - 1)) }
+        let s = seaX(v)
+        take(s, max(s, v.width - 1))
         return lo <= hi ? (lo, hi) : nil
     }
 
-    /// Trees framing the village: two on the left, one on the right unless the sea is there.
+    /// The treeline at the frontier's far left edge, the village's inland edge.
+    static let treeline = [4, 10, 15]
+
+    /// Trees on the inland edge: the treeline once there's frontier enough for it, else two just left of the village.
+    /// The sea is always on the right.
     static func trees(_ v: Village) -> [Int] {
-        guard let c = core(v) else { return [] }
-        var out = [c.lo - 9, c.lo - 4]
-        if seaX(v) == nil { out.append(c.hi + 5) }
-        return out.filter { $0 >= 3 && $0 <= v.width - 4 }
+        if v.frontier >= treeline.last! + 1 { return treeline }
+        guard let c = core(v), c.lo < seaX(v) else { return [] }
+        return [c.lo - 9, c.lo - 4].filter { $0 >= 3 && $0 <= v.width - 4 }
     }
 
     /// The village's full extent, trees included.
@@ -132,11 +143,14 @@ enum VillageArt {
     static let postcardSky = 64
     static let captionHeight = 12
 
-    /// The day's postcard at art scale: the village's box plus 24 px of margin (at least 320 wide), at dusk under its own sky,
-    /// with a caption band. Export it at 4x.
+    static let postcardMaxWidth = 640
+
+    /// The day's postcard at art scale: the village's box plus 24 px of margin (320 to 640 wide), at dusk under its own sky,
+    /// with a caption band. A wider village is cropped from the shore inwards, so the far frontier falls off first. Export it at 4x.
     static func postcard(village v: Village, season: Season) -> PixelCanvas {
         let e = extent(v) ?? (0, max(0, v.width - 1))
-        let span = e.hi - e.lo + 1 + 48, w = max(320, span), x0 = e.lo - 24 - (w - span) / 2
+        let span = e.hi - e.lo + 1 + 48, w = min(max(320, span), postcardMaxWidth)
+        let x0 = span > w ? e.hi + 24 - w + 1 : e.lo - 24 - (w - span) / 2
         let scene = scene(village: v, hour: 19, season: season, x: x0, width: w)
         var card = PixelCanvas(width: w, height: postcardSky + captionHeight, originX: x0)
         card.draw(scene)
@@ -224,12 +238,16 @@ struct Painter {
             A.stream(&c, p, s, s + 26, G, clock)
             if A.building(v, .bridge) == nil { for k in [4, 11, 18] { c.rect(s + k, G, 3, 1, p.stone) } }
         }
-        if let s = A.seaX(v) {
-            let end = strip ? v.width : max(v.width, c.originX + c.width)
-            c.rect(s, G, end - s, H - G, p.waterD)
-            A.stream(&c, p, s, end + 6, G, clock * 0.7)
-            c.clip = saved
+        let s = A.seaX(v)
+        let end = strip ? v.width : max(v.width, c.originX + c.width)
+        c.rect(s, G, end - s, H - G, p.waterD)
+        A.stream(&c, p, s, end + 6, G, clock * 0.7)
+        c.clip = saved
+        if A.harbourX(v) != nil {
             A.rock(&c, p, (A.building(v, .lighthouse)?.x).map { $0 - 8 } ?? s + 14, G)
+        } else {
+            c.rect(s - 4, G, 4, 1, p.sand)
+            c.rect(s - 2, G + 1, 2, 1, p.sand)
         }
     }
 

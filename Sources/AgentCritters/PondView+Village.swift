@@ -1,10 +1,10 @@
 import AppKit
 
 extension PondView {
-    /// The village world's left edge on this strip: centred at 45% of the walkable width, kept on the strip.
+    /// The village world's left edge on this strip. The widened world fills the strip, so this is 0 or the part of a
+    /// village pixel left over, keeping the shore on the strip's right edge.
     func villageOrigin(_ village: Village) -> CGFloat {
-        let width = CGFloat(village.width) * villageDot
-        return snap(min(max(walkWidth * 0.45 - width / 2, 0), max(walkWidth - width, 0)))
+        snap(max(walkWidth - CGFloat(village.width) * villageDot, 0))
     }
 
     /// A village x position, in art pixels, as a point on the strip.

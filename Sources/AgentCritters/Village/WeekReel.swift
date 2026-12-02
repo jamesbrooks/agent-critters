@@ -7,15 +7,15 @@ enum WeekReel {
     static let hours = Array(8...19)
     static let fps = 8.0
 
-    /// The frames for each day, in order. Each day is folded with the totals of the days before it.
-    static func frames(_ days: [DayFile], lifetime start: Lifetime = Lifetime(), season: (DayFile) -> Season) -> [PixelCanvas] {
+    /// The frames for each day, in order, laid out at the strip's `width`. Each day is folded with the totals of the days before it.
+    static func frames(_ days: [DayFile], lifetime start: Lifetime = Lifetime(), width: Int = VillageLayout.width, season: (DayFile) -> Season) -> [PixelCanvas] {
         var life = start
         var out: [PixelCanvas] = []
         for day in days.sorted(by: { $0.day < $1.day }) {
             let whole = VillageSim.fold(day: day, lifetime: life)
-            out.append(card(day.day, width: whole.width))
+            out.append(card(day.day, width: max(whole.width, width)))
             for hour in hours {
-                let village = VillageSim.fold(day: day, lifetime: life, through: hour * 60 - 15)
+                let village = VillageSim.fold(day: day, lifetime: life, through: hour * 60 - 15).widened(to: width)
                 out.append(VillageArt.scene(village: village, hour: Double(hour) + 0.5, season: season(day)))
             }
             life = life.adding(day, village: whole)

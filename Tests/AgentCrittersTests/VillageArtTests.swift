@@ -165,8 +165,8 @@ import Testing
         let g = strip.ground
         #expect(strip.image.pixel(0, 0) == .clear)
         #expect(strip.image.pixel(10, g - 6) == .clear && strip.image.pixel(290, g - 6) == .clear)
-        #expect(strip.image.colour(0, g) == RGBA(hex: 0x5c9e48) && strip.image.colour(299, g) == RGBA(hex: 0x5c9e48))
-        #expect(strip.image.colour(299, g + 1) == RGBA(hex: 0x6e4c2e))
+        #expect(strip.image.colour(0, g) == RGBA(hex: 0x5c9e48) && strip.image.colour(270, g) == RGBA(hex: 0x5c9e48))
+        #expect(strip.image.colour(270, g + 1) == RGBA(hex: 0x6e4c2e))
         #expect(strip.image.colour(130, g) == RGBA(hex: 0x5c9e48))
         #expect(strip.image.colour(130, g + 1) == RGBA(hex: 0x6e4c2e) && strip.image.colour(130, g + 2) == RGBA(hex: 0x4f3520))
         #expect(strip.image.colour(130, g + 3).a == 51 && strip.image.colour(130, g + 3).r == 0)
@@ -206,6 +206,7 @@ import Testing
         let b = VillageArt.scene(village: VillageDemo.village, live: VillageDemo.live, hour: 21, season: .winter, clock: 3.7)
         #expect(a == b)
         let empty = VillageArt.strip(village: Village(width: 200, day: "2026-12-02"), live: VillageLive(), hour: 12, season: .summer)
-        #expect(empty.image.pixels.allSatisfy { $0 == .clear } && empty.parts.isEmpty)
+        #expect(empty.parts.isEmpty)
+        #expect((0..<200).allSatisfy { x in (0..<(empty.ground - 1)).allSatisfy { empty.image.pixel(x, $0) == .clear } })
     }
 }

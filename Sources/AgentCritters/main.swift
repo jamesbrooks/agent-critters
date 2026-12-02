@@ -318,7 +318,13 @@ if CommandLine.arguments.dropFirst().first == "--critters" {
 }
 
 if CommandLine.arguments.dropFirst().first == "--village" {
-    let result = VillageCLI.run(Array(CommandLine.arguments.dropFirst(2)))
+    let settings = Settings.load()
+    let screens = Strips.screens(NSScreen.screens, displays: settings.displays)
+    let home = AppDelegate.home(screens.map(\.frame), main: NSScreen.main?.frame, choice: settings.villageDisplay)
+    let width = screens.indices.contains(home)
+        ? PondView.villageWidth(points: screens[home].frame.width, scale: CGFloat(settings.scale), backing: screens[home].backingScaleFactor)
+        : VillageCLI.defaultStripWidth
+    let result = VillageCLI.run(Array(CommandLine.arguments.dropFirst(2)), dayEnd: settings.villageDayEnd, stripWidth: width)
     if result.status == 0 { if !result.text.isEmpty { print(result.text) } } else if !result.text.isEmpty {
         FileHandle.standardError.write(Data((result.text + "\n").utf8))
     }

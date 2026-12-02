@@ -68,10 +68,10 @@ final class VillageController {
     var width = VillageLayout.width {
         didSet { if width != oldValue { renderKey = nil; render(now: Date()) } }
     }
-    /// What the strip draws: `shown` stretched across the strip.
-    var displayed: Village? { shown?.stretched(to: width) }
+    /// What the strip draws: `shown` widened to the strip, the sim's world against the shore and frontier to its left.
+    var displayed: Village? { shown?.widened(to: width) }
 
-    func x(_ art: Int) -> Int { Village.stretch(art, from: VillageLayout.width, to: width) }
+    func x(_ art: Int) -> Int { Village.widen(art, to: width) }
     private(set) var live = VillageLive()
     private(set) var art: StripArt?
     private(set) var artHash: UInt64 = 0
@@ -235,7 +235,7 @@ final class VillageController {
     private func rolledOver(from previous: String) {
         guard postcards, let file = store.load(previous) else { return }
         let life = store.lifetime(before: previous)
-        let village = VillageSim.fold(day: file, lifetime: life)
+        let village = VillageSim.fold(day: file, lifetime: life).widened(to: width)
         guard !village.districts.isEmpty else { return }
         let season = Season.current(date: Date().addingTimeInterval(-86_400))
         do {

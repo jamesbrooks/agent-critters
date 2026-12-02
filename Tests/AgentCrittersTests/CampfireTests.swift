@@ -37,7 +37,7 @@ import Testing
         let wide = PondView(frame: NSRect(x: 0, y: 0, width: 1728, height: 239), settings: settings, launch: Date())
         #expect(wide.villageWidth == 576)
         let village = SampleDays.make(.medium, seed: 3, day: "2026-12-02")
-        let folded = VillageSim.fold(day: village, lifetime: Lifetime()).stretched(to: wide.villageWidth)
+        let folded = VillageSim.fold(day: village, lifetime: Lifetime()).widened(to: wide.villageWidth)
         #expect(folded.width == 576)
         #expect(wide.villageOrigin(folded) == 0)
         #expect(wide.stripX(10, in: folded) == 10 * wide.villageDot)

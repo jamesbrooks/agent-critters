@@ -119,16 +119,38 @@ import Testing
     }
 }
 
-@Suite struct StretchTests {
-    @Test func stretchingWidensGapsNotBuildings() {
+@Suite struct WidenTests {
+    @Test func wideningKeepsTheCoreAndShiftsItToTheShore() {
         let v = VillageSim.fold(day: SampleDays.make(.high, seed: 4, day: "2026-12-02"), lifetime: Lifetime())
-        let w = v.stretched(to: 756)
-        #expect(w.width == 756 && w.districts.count == v.districts.count)
+        let w = v.widened(to: 756)
+        #expect(w.width == 756 && w.frontier == 252 && v.frontier == 0)
         #expect(w.buildings.map(\.civic) == v.buildings.map(\.civic))
-        #expect(zip(v.buildings, w.buildings).allSatisfy { $1.x >= $0.x && $1.x <= $0.x * 3 / 2 + 1 })
-        #expect(zip(v.districts, w.districts).allSatisfy { $1.x - $1.fireX == $0.x - $0.fireX })
-        let gaps = zip(w.farms, w.farms.dropFirst()).map { $1.x - $0.x }
-        #expect(gaps == zip(v.farms, v.farms.dropFirst()).map { $1.x - $0.x })
-        #expect(v.stretched(to: 300) == v)
+        #expect(zip(v.buildings, w.buildings).allSatisfy { $1.x == $0.x + 252 })
+        #expect(zip(v.districts, w.districts).allSatisfy { $1.x == $0.x + 252 && $1.fireX == $0.fireX + 252 })
+        #expect(zip(v.farms, w.farms).allSatisfy { $1.x == $0.x + 252 })
+        #expect(zip(v.lamps, w.lamps).allSatisfy { $1.x == $0.x + 252 })
+        #expect(w.store == v.store.map { $0 + 252 } && w.stream == v.stream.map { $0 + 252 })
+        #expect(zip(v.events, w.events).allSatisfy { $1.x == $0.x + 252 })
+        #expect(Village.widen(10, to: 756) == 262 && Village.widen(10, to: 504) == 10)
+        #expect(v.widened(to: 504) == v && v.widened(to: 300) == v)
+    }
+
+    @Test func theShoreIsAlwaysThere() {
+        for width in [504, 576, 853] {
+            let empty = Village(width: width, day: "2026-12-02")
+            #expect(VillageArt.seaX(empty) == width - VillageArt.shoreWidth)
+            let strip = VillageArt.strip(village: empty, live: VillageLive(), hour: 12, season: .summer)
+            #expect(strip.image.colour(width - 2, strip.ground) == VillagePalette(time: .day, season: .summer).water)
+        }
+        var harbour = Village(width: 504, day: "2026-12-02")
+        harbour.sites = [Site(blueprint: .civic(.dock), x: VillageLayout.civic(.dock).x, progress: 0.3)]
+        #expect(VillageArt.seaX(harbour) == VillageLayout.seaX)
+        #expect(VillageArt.seaX(harbour.widened(to: 600)) == VillageLayout.seaX + 96)
+    }
+
+    @Test func theTreelineStandsAtTheFrontiersFarEdge() {
+        let v = VillageSim.fold(day: SampleDays.make(.medium, seed: 3, day: "2026-12-02"), lifetime: Lifetime())
+        #expect(VillageArt.trees(v.widened(to: 576)) == VillageArt.treeline)
+        #expect(VillageArt.trees(v).allSatisfy { $0 < VillageLayout.homeSpots.min()! })
     }
 }

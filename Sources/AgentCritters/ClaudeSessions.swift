@@ -96,7 +96,8 @@ final class ClaudeSessions {
         }
     }
 
-    func agents(now: Date = Date(), info: (Int32) -> Proc.Info? = Proc.info, selfPid: Int32 = getpid()) -> [Agent] {
+    /// With `work`, the transcripts' logs also carry what the village ledger counts.
+    func agents(now: Date = Date(), info: (Int32) -> Proc.Info? = Proc.info, selfPid: Int32 = getpid(), work: Bool = false) -> [Agent] {
         var seen = Set<String>()
         var read: Set<String> = []
         var out: [Agent] = []
@@ -113,13 +114,13 @@ final class ClaudeSessions {
                 else { continue }
                 let path = transcript(for: session, in: dir, now: now)
                 if let path { read.insert(path) }
-                let transcript = path.flatMap(transcripts.read)
+                let transcript = path.flatMap { transcripts.read($0, work: work) }
                 logs["claude:" + session.sessionId] = transcript?.log
                 out.append(Agent(
                     id: "claude:" + session.sessionId, kind: .claude,
                     state: ClaudeSession.state(status: session.status, updatedAt: session.statusUpdatedAt, now: now),
                     title: session.givenName ?? transcript?.title ?? "", folder: session.folder, pid: session.pid,
-                    contextTokens: transcript?.contextTokens
+                    contextTokens: transcript?.contextTokens, path: session.cwd
                 ))
             }
         }
@@ -165,8 +166,12 @@ final class TranscriptReader {
         var agent: String?
         var ai: String?
         var tokens: Int?
+        var tokensAt: Date?
         var log = ActivityLog()
     }
+
+    /// Context shrinking by more than this between reads counts as a compaction, when the transcript has no compact_boundary line.
+    static let compactionDrop = 0.4
 
     nonisolated(unsafe) private static let markers: [(marker: Data, key: String, slot: WritableKeyPath<Entry, String?>)] = [
         (Data(#""type":"custom-title""#.utf8), "customTitle", \.custom),
@@ -182,22 +187,28 @@ final class TranscriptReader {
         entries = entries.filter { paths.contains($0.key) }
     }
 
-    func read(_ path: String) -> Transcript? {
+    func read(_ path: String, work: Bool = false) -> Transcript? {
         guard let size = (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? UInt64 else {
             entries[path] = nil
             return nil
         }
         var entry = entries[path] ?? Entry()
         if size < entry.offset { entry = Entry() }
+        entry.log.events = []
+        let before = entry.tokens
         if size > entry.offset, let handle = FileHandle(forReadingAtPath: path) {
             defer { try? handle.close() }
             try? handle.seek(toOffset: entry.offset)
             if let data = try? handle.read(upToCount: Int(size - entry.offset)),
                let end = data.lastIndex(of: UInt8(ascii: "\n")) {
                 Self.scan(data[data.startIndex...end], into: &entry)
-                ActivityParser.claude(data[data.startIndex...end], into: &entry.log)
+                ActivityParser.claude(data[data.startIndex...end], into: &entry.log, work: work)
                 entry.offset += UInt64(end - data.startIndex + 1)
             }
+        }
+        if work, !entry.log.sawCompactBoundary, let before, let after = entry.tokens,
+           Double(after) < Double(before) * (1 - Self.compactionDrop) {
+            entry.log.work(.compaction, at: entry.tokensAt)
         }
         entries[path] = entry
         return Transcript(title: entry.custom ?? entry.agent ?? entry.ai, contextTokens: entry.tokens, log: entry.log)
@@ -218,6 +229,7 @@ final class TranscriptReader {
             before = chunk[..<hit.lowerBound].lastIndex(of: UInt8(ascii: "\n")) ?? chunk.startIndex
             if let json = line(around: hit, in: chunk), let tokens = contextTokens(json) {
                 entry.tokens = tokens
+                entry.tokensAt = ActivityParser.date(json["timestamp"])
                 return
             }
             if before == chunk.startIndex { return }

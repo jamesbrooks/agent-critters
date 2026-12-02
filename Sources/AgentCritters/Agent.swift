@@ -51,6 +51,8 @@ struct Agent: Equatable {
     var state: AgentState
     var title: String
     let folder: String
+    /// The full working folder, for the village's clan. RAM only.
+    var path: String?
     var session: String?
     var pid: Int32?
     var parentPid: Int32?
@@ -59,12 +61,13 @@ struct Agent: Equatable {
     var signals: AgentSignals?
 
     init(id: String, kind: AgentKind, state: AgentState, title: String, folder: String,
-         session: String? = nil, pid: Int32? = nil, parentPid: Int32? = nil, contextTokens: Int? = nil) {
+         session: String? = nil, pid: Int32? = nil, parentPid: Int32? = nil, contextTokens: Int? = nil, path: String? = nil) {
         self.id = id
         self.kind = kind
         self.state = state
         self.title = title.isEmpty ? folder : title
         self.folder = folder
+        self.path = path
         self.session = session
         self.pid = pid
         self.parentPid = parentPid
@@ -80,7 +83,7 @@ struct Agent: Equatable {
         guard let kind = row.kind else { return nil }
         self.init(
             id: row.id, kind: kind, state: AgentState(state: row.state, kind: row.blockedKind),
-            title: row.title ?? "", folder: row.folder, session: row.session, pid: row.pid
+            title: row.title ?? "", folder: row.folder, session: row.session, pid: row.pid, path: row.cwd
         )
     }
 

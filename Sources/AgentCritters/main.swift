@@ -2,7 +2,8 @@ import AppKit
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let source = AgentSource()
+    private let ledger = VillageLedger()
+    private lazy var source = AgentSource(ledger: ledger)
     private let launch = Date()
     private var settings = Settings.load()
     private var windows: [NSWindow] = []
@@ -45,7 +46,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         schedule()
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        if settings.mode == .village { ledger.flush() }
+    }
+
     @objc private func sleep() {
+        if settings.mode == .village { ledger.flush() }
         asleep = true
         visibilityChanged()
     }
@@ -87,7 +93,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if fresh.layout != old.layout { buildWindows() }
         if fresh.pollInterval != old.pollInterval { schedule() }
         if fresh.autoUpdate && !old.autoUpdate { autoUpdate() }
-        guard !allPaused, !polling else { return }
+        if old.mode == .village && fresh.mode != .village { ledger.suspend() }
+        // The village keeps counting while windows cover the strip, but not while the Mac sleeps or is locked.
+        guard !allPaused || (fresh.mode == .village && !asleep), !polling else { return }
         if Self.demo {
             agents = DemoAgents.agents(at: Date().timeIntervalSince(launch), start: launch)
             refresh()
@@ -187,6 +195,12 @@ enum Strips {
 if CommandLine.arguments.dropFirst().first == "--critters" {
     print(Critter.report(Critter.loadRoster(), folder: Critter.packsFolder))
     exit(0)
+}
+
+if CommandLine.arguments.dropFirst().first == "--village" {
+    let result = VillageCLI.run(Array(CommandLine.arguments.dropFirst(2)))
+    if result.status == 0 { print(result.text) } else { FileHandle.standardError.write(Data((result.text + "\n").utf8)) }
+    exit(result.status)
 }
 
 if let id = Bundle.main.bundleIdentifier,

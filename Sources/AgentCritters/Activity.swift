@@ -12,6 +12,21 @@ enum ActivityStep: Equatable {
     case commentary(String)
 }
 
+/// Work the village ledger counts, with when it happened. Paths stay in RAM.
+struct WorkEvent: Equatable {
+    enum Kind: Equatable { case edit, read, command, test(passed: Bool), commit, compaction, subagent }
+
+    var kind: Kind
+    var at: Date
+    var paths: [String] = []
+}
+
+/// A tool call still waiting for its result: a command, and whether it runs tests or commits, or a subagent.
+enum PendingTool: Equatable {
+    case command(test: Bool, commit: Bool)
+    case subagent
+}
+
 /// A phrase for the activity line, and whether it says what the step is for rather than just which tool ran.
 struct ActivityPhrase: Equatable {
     var text: String
@@ -28,6 +43,14 @@ struct ActivityLog: Equatable {
     var note: String?
     var latest: ActivityStep?
     var latestDone = false
+    /// Village mode only: work found in the latest read, for the ledger to take.
+    var events: [WorkEvent] = []
+    /// Village mode only: tool calls with no result yet, by tool or call ID.
+    var pending: [String: PendingTool] = [:]
+    var sawCompactBoundary = false
+
+    var commandRunning: Bool { pending.values.contains { if case .command = $0 { true } else { false } } }
+    var subagents: Int { pending.values.filter { $0 == .subagent }.count }
 
     mutating func userPrompt(_ text: String, at time: Date?) {
         prompt = text
@@ -36,6 +59,18 @@ struct ActivityLog: Equatable {
         note = nil
         latest = nil
         latestDone = false
+        pending = [:]
+    }
+
+    mutating func start(_ id: String, _ tool: PendingTool) {
+        guard !id.isEmpty else { return }
+        if pending.count >= 64 { pending = [:] }
+        pending[id] = tool
+    }
+
+    mutating func work(_ kind: WorkEvent.Kind, at time: Date?, paths: [String] = []) {
+        guard let time else { return }
+        events.append(WorkEvent(kind: kind, at: time, paths: paths))
     }
 
     mutating func record(_ step: ActivityStep) {
@@ -318,15 +353,17 @@ enum ActivityParser {
         return trimmed.isEmpty || trimmed.hasPrefix("<") ? nil : trimmed
     }
 
-    /// Claude Code: main-thread tool calls and their results, real user prompts and assistant notes.
-    static func claude(_ chunk: Data, into log: inout ActivityLog) {
+    /// Claude Code: main-thread tool calls and their results, real user prompts and assistant notes; with `work`, also what the ledger counts.
+    static func claude(_ chunk: Data, into log: inout ActivityLog, work: Bool = false) {
         for line in lines(chunk) {
             if has(line, #""isSidechain":true"#) { continue }
             if has(line, #""type":"last-prompt""#) {
                 if log.prompt == nil, let text = (json(line)?["lastPrompt"] as? String).flatMap(realPrompt) { log.prompt = text }
             } else if has(line, #""type":"user""#) {
                 if has(line, #""tool_result""#) {
-                    for id in toolResultIDs(line) { log.finished(id) }
+                    let ids = toolResultIDs(line)
+                    for id in ids { log.finished(id) }
+                    if work { results(ids, line: line, into: &log) }
                     continue
                 }
                 guard let row = json(line), row["type"] as? String == "user", row["isMeta"] as? Bool != true,
@@ -350,7 +387,9 @@ enum ActivityParser {
                         let raw = item["input"] as? [String: Any] ?? [:]
                         var input: [String: String] = [:]
                         for key in inputKeys { if let v = raw[key] as? String { input[key] = String(v.prefix(400)) } }
-                        log.record(.tool(id: item["id"] as? String ?? "", name: name, input: input))
+                        let id = item["id"] as? String ?? ""
+                        log.record(.tool(id: id, name: name, input: input))
+                        if work { tool(name, id: id, input: raw, at: date(row["timestamp"]), into: &log) }
                     case "text":
                         if let text = item["text"] as? String, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                             log.note = String(text.prefix(1000))
@@ -358,7 +397,50 @@ enum ActivityParser {
                     default: continue
                     }
                 }
+            } else if work, has(line, #""subtype":"compact_boundary""#), let row = json(line), row["type"] as? String == "system" {
+                log.sawCompactBoundary = true
+                log.work(.compaction, at: date(row["timestamp"]))
             }
+        }
+    }
+
+    private static func tool(_ name: String, id: String, input: [String: Any], at time: Date?, into log: inout ActivityLog) {
+        switch name {
+        case "Edit", "Write", "MultiEdit", "NotebookEdit":
+            let path = input["file_path"] as? String ?? input["notebook_path"] as? String
+            log.work(.edit, at: time, paths: path.map { [$0] } ?? [])
+        case "Read", "Grep", "Glob", "WebSearch", "WebFetch":
+            log.work(.read, at: time)
+        case "Bash":
+            let command = input["command"] as? String ?? ""
+            log.start(id, .command(test: WorkRules.isTest(command), commit: WorkRules.isCommit(command)))
+            log.work(.command, at: time)
+        case "Agent", "Task":
+            log.start(id, .subagent)
+            log.work(.subagent, at: time)
+        default: break
+        }
+    }
+
+    /// Test runs and commits need `is_error`, so only their results get parsed.
+    private static func results(_ ids: [String], line: Data, into log: inout ActivityLog) {
+        var outcomes: [(test: Bool, commit: Bool, id: String)] = []
+        for id in ids {
+            if case .command(let test, let commit)? = log.pending.removeValue(forKey: id), test || commit {
+                outcomes.append((test, commit, id))
+            } else {
+                log.pending[id] = nil
+            }
+        }
+        guard !outcomes.isEmpty, let row = json(line),
+              let items = (row["message"] as? [String: Any])?["content"] as? [[String: Any]]
+        else { return }
+        let time = date(row["timestamp"])
+        for outcome in outcomes {
+            let item = items.first { $0["tool_use_id"] as? String == outcome.id }
+            let failed = item?["is_error"] as? Bool ?? false
+            if outcome.test { log.work(.test(passed: !failed), at: time) }
+            if outcome.commit && !failed { log.work(.commit, at: time) }
         }
     }
 
@@ -374,18 +456,32 @@ enum ActivityParser {
         return ids
     }
 
-    /// Codex: completed commands, file changes and web searches, user messages and commentary.
-    static func codex(_ chunk: Data, into log: inout ActivityLog) {
-        for line in lines(chunk) where has(line, #""item_completed""#) {
-            guard has(line, #""type":"CommandExecution""#) || has(line, #""type":"FileChange""#) || has(line, #""type":"UserMessage""#)
-                    || has(line, #""type":"AgentMessage""#) || has(line, #""type":"Extension""#),
+    /// Codex: completed commands, file changes and web searches, user messages and commentary; with `work`, also what the ledger counts.
+    static func codex(_ chunk: Data, into log: inout ActivityLog, work: Bool = false) {
+        for line in lines(chunk) {
+            if work, has(line, #""type":"custom_tool_call""#) || has(line, #""type":"custom_tool_call_output""#) {
+                calls(line, into: &log)
+                continue
+            }
+            guard has(line, #""item_completed""#),
+                  has(line, #""type":"CommandExecution""#) || has(line, #""type":"FileChange""#) || has(line, #""type":"UserMessage""#)
+                    || has(line, #""type":"AgentMessage""#) || has(line, #""type":"Extension""#)
+                    || (work && has(line, #""type":"ContextCompaction""#)),
                   let row = json(line), let payload = row["payload"] as? [String: Any],
                   let item = payload["item"] as? [String: Any]
             else { continue }
+            let time = date(row["timestamp"])
             switch item["type"] as? String {
             case "CommandExecution":
                 let command = (item["command"] as? [String])?.last ?? item["command"] as? String
                 if let command { log.record(.command(String(command.prefix(400)))) }
+                if work, let command {
+                    log.work(.command, at: time)
+                    let code = (item["exit_code"] as? NSNumber)?.intValue
+                    let passed = code.map { $0 == 0 } ?? (item["status"] as? String == "completed")
+                    if WorkRules.isTest(command) { log.work(.test(passed: passed), at: time) }
+                    if passed && WorkRules.isCommit(command) { log.work(.commit, at: time) }
+                }
             case "FileChange":
                 var paths: [String] = []
                 if let changes = item["changes"] as? [String: Any] {
@@ -394,12 +490,16 @@ enum ActivityParser {
                     paths = changes.compactMap { $0["path"] as? String }
                 }
                 log.record(.files(paths))
+                if work { log.work(.edit, at: time, paths: paths) }
             case "Extension":
                 if let query = item["query"] as? String { log.record(.search(String(query.prefix(200)))) }
+                if work { log.work(.read, at: time) }
+            case "ContextCompaction":
+                log.work(.compaction, at: time)
             case "UserMessage":
                 let items = item["content"] as? [[String: Any]] ?? []
                 if let text = items.compactMap({ ($0["text"] as? String).flatMap(realPrompt) }).last {
-                    log.userPrompt(text, at: date(row["timestamp"]))
+                    log.userPrompt(text, at: time)
                 }
             case "AgentMessage":
                 guard item["phase"] as? String == "commentary" else { continue }
@@ -407,6 +507,20 @@ enum ActivityParser {
                 if !text.isEmpty { log.record(.commentary(String(text.prefix(1000)))) }
             default: continue
             }
+        }
+    }
+
+    /// A Codex `exec` call starts a command and its output ends it; read by substring, as outputs can be big.
+    private static func calls(_ line: Data, into log: inout ActivityLog) {
+        let marker = Data(#""call_id":""#.utf8)
+        guard let hit = line.range(of: marker),
+              let end = line[hit.upperBound...].firstIndex(of: UInt8(ascii: "\""))
+        else { return }
+        let id = String(decoding: line[hit.upperBound..<end], as: UTF8.self)
+        if has(line, #""type":"custom_tool_call_output""#) {
+            log.pending[id] = nil
+        } else if has(line, #""name":"exec""#) {
+            log.start(id, .command(test: false, commit: false))
         }
     }
 }

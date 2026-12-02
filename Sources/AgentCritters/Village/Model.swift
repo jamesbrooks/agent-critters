@@ -76,6 +76,8 @@ struct DayFile: Equatable, Sendable {
     var seed: UInt32
     var clans: [String: ClanInfo] = [:]
     var buckets: [Bucket] = []
+    /// Work the ledger saw up to this moment is in the counts, so a restart skips transcript events at or before it.
+    var through: Date?
 
     /// The day's buckets in a fixed order: by slot, then clan id.
     var sorted: [Bucket] {
@@ -90,7 +92,7 @@ struct DayFile: Equatable, Sendable {
 }
 
 extension DayFile: Codable {
-    private enum Keys: String, CodingKey { case v, day, tz, seed, clans, b, cols }
+    private enum Keys: String, CodingKey { case v, day, tz, seed, clans, b, cols, through }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
@@ -98,6 +100,7 @@ extension DayFile: Codable {
         tz = try c.decodeIfPresent(String.self, forKey: .tz) ?? "+00:00"
         seed = try c.decodeIfPresent(UInt32.self, forKey: .seed) ?? 0
         clans = try c.decodeIfPresent([String: ClanInfo].self, forKey: .clans) ?? [:]
+        through = try c.decodeIfPresent(Double.self, forKey: .through).map(Date.init(timeIntervalSince1970:))
         let cols = try c.decodeIfPresent([String].self, forKey: .cols) ?? []
         var rows = try c.nestedUnkeyedContainer(forKey: .b)
         buckets = []
@@ -135,6 +138,7 @@ extension DayFile: Codable {
             for key in Counts.keys { try row.encode(bucket.counts[keyPath: key]) }
         }
         try c.encode(["slot", "clan"] + Counts.names, forKey: .cols)
+        try c.encodeIfPresent(through?.timeIntervalSince1970, forKey: .through)
     }
 }
 

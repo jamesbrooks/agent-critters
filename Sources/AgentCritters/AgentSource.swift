@@ -6,17 +6,19 @@ final class AgentSource: @unchecked Sendable {
     private let codex: CodexThreads
     private let rex: RexSource
     private let activity: ActivityTracker
+    private let ledger: VillageLedger?
     private let queue = DispatchQueue(label: "agent-critters.agents")
     private var rexRetryAt = Date.distantPast
     private var rexPacing = ProbePacing()
     private var rexRows: [RexRow] = []
 
     init(claude: ClaudeSessions = ClaudeSessions(), codex: CodexThreads = CodexThreads(), rex: RexSource = RexSource(),
-         activity: ActivityTracker = ActivityTracker()) {
+         activity: ActivityTracker = ActivityTracker(), ledger: VillageLedger? = nil) {
         self.claude = claude
         self.codex = codex
         self.rex = rex
         self.activity = activity
+        self.ledger = ledger
     }
 
     func poll(settings: Settings, _ done: @escaping @MainActor ([Agent]) -> Void) {
@@ -27,7 +29,8 @@ final class AgentSource: @unchecked Sendable {
     }
 
     func current(now: Date = Date(), settings: Settings = Settings()) -> [Agent] {
-        let local = claude.agents(now: now) + codex.agents(now: now)
+        let village = settings.mode == .village && ledger != nil
+        let local = claude.agents(now: now, work: village) + codex.agents(now: now, work: village)
         if now >= rexRetryAt && rexPacing.due(at: now, every: settings.pollInterval, local: local) {
             if let found = rex.rows() {
                 rexRows = found
@@ -40,7 +43,9 @@ final class AgentSource: @unchecked Sendable {
         }
         let logs = claude.logs.merging(codex.logs) { a, _ in a }
         let merged = Self.merge(local, rex: rexRows, trust: rexPacing.trustsRex)
-        return activity.apply(merged, logs: logs, settings: settings, now: now)
+        let agents = activity.apply(merged, logs: logs, settings: settings, now: now)
+        guard village, let ledger else { return agents }
+        return ledger.feed(agents, logs: logs, pollInterval: settings.pollInterval, dayEnd: settings.villageDayEnd, now: now)
     }
 
     /// Rex's generic pane titles say nothing a session's own title doesn't.

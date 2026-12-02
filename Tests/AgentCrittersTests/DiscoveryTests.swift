@@ -100,7 +100,7 @@ private func sessionJSON(pid: Int32, id: String, cwd: String, status: String, up
         ]
         let source = ClaudeSessions(configDirs: [dir.path])
         let agents = source.agents(now: now) { processes[$0] }
-        #expect(agents == [Agent(id: "claude:s-live", kind: .claude, state: .done, title: "Fix the login page", folder: "app", pid: 100)])
+        #expect(agents == [Agent(id: "claude:s-live", kind: .claude, state: .done, title: "Fix the login page", folder: "app", pid: 100, path: "/Users/me/app")])
         #expect(agents[0].detail == "Claude · app")
     }
 

@@ -66,7 +66,8 @@ final class CodexThreads {
         }
     }
 
-    func agents(now: Date = Date(), processes: [CodexProcess]? = nil) -> [Agent] {
+    /// With `work`, the rollouts' logs also carry what the village ledger counts.
+    func agents(now: Date = Date(), processes: [CodexProcess]? = nil, work: Bool = false) -> [Agent] {
         let found = processes ?? Self.processes()
         logs = [:]
         guard !found.isEmpty else {
@@ -80,8 +81,9 @@ final class CodexThreads {
         return found.map { process in
             let thread = database.flatMap { Self.thread(for: process, in: $0) }
             if let thread { used.insert(thread.rolloutPath) }
-            let rollout = thread.flatMap { read($0) }
-            let folder = ((thread?.cwd ?? process.cwd ?? "") as NSString).lastPathComponent
+            let rollout = thread.flatMap { read($0, work: work) }
+            let cwd = thread?.cwd ?? process.cwd
+            let folder = ((cwd ?? "") as NSString).lastPathComponent
             // A Node wrapper's PID is what a terminal sees as its foreground program.
             let wrapper = process.parentName?.lowercased() == "node" ? process.ppid : nil
             let id = thread.map { "codex:" + $0.id } ?? "codex:pid:\(process.pid):\(Int(process.started))"
@@ -91,7 +93,7 @@ final class CodexThreads {
                 kind: .codex,
                 state: thread.map { state(of: $0, rollout: rollout, now: now) } ?? .idle,
                 title: thread?.name ?? "", folder: folder, pid: process.pid, parentPid: wrapper,
-                contextTokens: rollout?.tokens
+                contextTokens: rollout?.tokens, path: cwd
             )
         }
     }
@@ -150,8 +152,9 @@ final class CodexThreads {
     }
 
     /// Reads the lines added since the last look, or the last 64KB of a rollout seen for the first time.
-    static func advance(_ rollout: Rollout, path: String, size: UInt64) -> Rollout {
+    static func advance(_ rollout: Rollout, path: String, size: UInt64, work: Bool = false) -> Rollout {
         var rollout = size < rollout.offset ? Rollout() : rollout
+        rollout.log.events = []
         guard size > rollout.offset, let handle = FileHandle(forReadingAtPath: path) else { return rollout }
         defer { try? handle.close() }
         let from = max(rollout.offset, size > 65536 ? size - 65536 : 0)
@@ -162,18 +165,18 @@ final class CodexThreads {
         let chunk = data[data.startIndex...end]
         rollout.event = lastTurnEvent(chunk) ?? rollout.event
         rollout.tokens = lastContextTokens(chunk) ?? rollout.tokens
-        ActivityParser.codex(chunk, into: &rollout.log)
+        ActivityParser.codex(chunk, into: &rollout.log, work: work)
         rollout.offset = from + UInt64(end - data.startIndex + 1)
         return rollout
     }
 
-    private func read(_ thread: CodexThread) -> Rollout? {
+    private func read(_ thread: CodexThread, work: Bool) -> Rollout? {
         let path = thread.rolloutPath
         guard let size = (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? UInt64 else {
             rollouts[path] = nil
             return nil
         }
-        let rollout = Self.advance(rollouts[path] ?? Rollout(), path: path, size: size)
+        let rollout = Self.advance(rollouts[path] ?? Rollout(), path: path, size: size, work: work)
         rollouts[path] = rollout
         return rollout
     }

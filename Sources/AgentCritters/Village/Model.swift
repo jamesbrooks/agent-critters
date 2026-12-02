@@ -256,6 +256,12 @@ struct Village: Equatable, Sendable {
     /// The landmark being built across days and the materials it has so far; `Lifetime.adding` carries them to tomorrow.
     var project: Civic?
     var fund = Stock()
+    /// Left edge of the 26 px stream, if the village has one; renderers fall back to the bridge's position.
+    var stream: Int?
+    /// Where the sea starts, running to `width`; renderers fall back to the dock or lighthouse position.
+    var sea: Int?
+    /// Where the stockpile sits.
+    var store: Int?
 }
 
 /// Live state that animates the village but isn't stored: it comes from the agents on screen right now.

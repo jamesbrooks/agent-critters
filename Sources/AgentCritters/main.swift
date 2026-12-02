@@ -199,7 +199,9 @@ if CommandLine.arguments.dropFirst().first == "--critters" {
 
 if CommandLine.arguments.dropFirst().first == "--village" {
     let result = VillageCLI.run(Array(CommandLine.arguments.dropFirst(2)))
-    if result.status == 0 { print(result.text) } else { FileHandle.standardError.write(Data((result.text + "\n").utf8)) }
+    if result.status == 0 { if !result.text.isEmpty { print(result.text) } } else if !result.text.isEmpty {
+        FileHandle.standardError.write(Data((result.text + "\n").utf8))
+    }
     exit(result.status)
 }
 

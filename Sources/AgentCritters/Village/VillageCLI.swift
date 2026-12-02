@@ -2,7 +2,7 @@ import Foundation
 
 /// `AgentCritters --village <command>`: reads or deletes the village's files and exits, without starting the app.
 enum VillageCLI {
-    static let commands = "ledger, forget"
+    static let commands = "ledger, forget, demo, postcard-demo"
 
     static func run(_ args: [String], store: DayStore = DayStore(), dayEnd: Int = Settings.load().villageDayEnd,
                     now: Date = Date()) -> (status: Int32, text: String) {
@@ -17,6 +17,8 @@ enum VillageCLI {
             } catch {
                 return (1, "Couldn't delete \(store.base.path): \(error.localizedDescription)")
             }
+        case "demo", "postcard-demo":
+            return (VillageArtCLI.run(args), "")
         case nil: return (2, "Use --village with one of: \(commands)")
         default: return (2, "Unknown village command '\(args.joined(separator: " "))'. Use one of: \(commands)")
         }

@@ -1,0 +1,50 @@
+# Critter Village
+
+Village mode adds a small pixel village behind your critters. It grows from the day's work, starts again each morning, and keeps a few big landmarks for good. It's off unless you turn it on, and it stays on your Mac.
+
+```sh
+agent-critters config mode village    # turn it on
+agent-critters config mode simple     # back to plain critters
+```
+
+## What you'll see
+
+- **A village behind the critters.** Each repo you work in gets a district with a made-up hamlet name, a tent, and later a hut, cottage or house. Shared buildings go up in the middle: a well, windmill, workshop, bell tower and bakery.
+- **What builds it.** Agents that are working, finished or dozing give labour. Edits, commands and reads bring timber, stone and grain, capped per agent so burning tokens doesn't pay. Finished work unlocks things: commits light lamp posts, test runs open the workshop, answered questions open the bell tower, compactions dig farm plots.
+- **Signals.** The windmill turns while any agent works, the workshop chimney smokes while a command runs, and the bell swings while an agent is waiting on you. At night only the windows of repos with a working agent stay lit.
+- **On the critters.** Ducklings trail an agent for each subagent it has running. A rain cloud follows an agent whose tests are failing, with a rainbow when they pass again. Two critters only scuffle when they've been editing the same file. When two or more of a repo's critters are resting, they sit by its campfire, toasting a marshmallow that browns the longer they wait.
+- **Catching up.** The strip sits behind your windows, so when you come back to it after five minutes or more, it replays what was built meanwhile in a few seconds.
+- **Each morning** yesterday's village folds into a postcard and slides away. The postcard is saved as a PNG.
+- **Landmarks** (a library, harbour, lighthouse and bridge) take weeks of work and then stay up for good.
+
+## The peek
+
+Press ctrl+opt+v (or run `agent-critters village peek`) to open a bigger view of the village above the Dock, with its stock, what it will build next and what happened last. It closes on Esc, a click elsewhere, or after a little while. Change the shortcut with `villageKey`, or set it to `none`.
+
+## Commands
+
+```sh
+agent-critters village ledger                 # today's counts per hamlet
+agent-critters village postcard [YYYY-MM-DD]  # save a day's postcard
+agent-critters village gif week.gif           # the last 7 days as a GIF
+agent-critters village forget                 # delete everything the village has saved
+```
+
+## Settings
+
+`mode`, `villageDayEnd` (the hour the village's day ends, 4 am by default, so late nights count to the day before), `villageKey` and `villageDisplay` (which display holds the village when you have several). See [SETTINGS.md](SETTINGS.md).
+
+## What it keeps, and where
+
+Everything is in `~/Library/Application Support/AgentCritters/village/`, readable only by you:
+
+- `days/YYYY-MM-DD.json`: counts per repo per 15 minutes (edits, commands, tests, commits and so on, and how long agents spent working, waiting or dozing). Repos are known only by a salted hash and their hamlet name.
+- `postcards/YYYY-MM-DD.png`: one postcard a day.
+
+It never saves file paths, file names, session titles, prompts or repo names, and it sends nothing anywhere. Real folder names only show in the peek, on your own screen, for repos the app has seen an agent in since it started. Postcards and GIFs carry hamlet names only.
+
+You can replay your own day files in the browser on the site's village page (`docs/village.html`). It reads them locally and uploads nothing.
+
+## Cost
+
+In simple mode nothing here runs. In village mode the village is redrawn only when something it shows changes, and its few animations only move while their signal is on. On a MacBook with about eight agents it measured around 0.1 to 0.3 percentage points of one core on top of simple mode.

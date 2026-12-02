@@ -8,4 +8,6 @@ Every `pollInterval` seconds the app looks for agents and merges them into one l
 
 Installed releases also ask GitHub's API for the latest release when they start and about every 30 minutes after that, to show the update frog. That request sends nothing about you or your agents. Apart from that check, nothing leaves your Mac unless you set `activity` to `model` or `auto`.
 
+In `village` mode the app also counts work per repo from the same transcripts and rollouts it already reads (edits, reads, commands, test results, commits, compactions and subagents) plus how long each agent spends in each state, and writes counts per 15 minutes to `~/Library/Application Support/AgentCritters/village/days/`. The village on the strip is worked out from those counts every poll. See [VILLAGE.md](VILLAGE.md).
+
 The `pixel` label style uses [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans) by The Pixelify Sans Project Authors, under the SIL Open Font License. The licence ships with the app, in `Sources/AgentCritters/Resources/PixelifySans-OFL.txt`.

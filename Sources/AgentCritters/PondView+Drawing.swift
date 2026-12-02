@@ -24,6 +24,7 @@ extension PondView {
             }
             let pose = self.pose(avatar)
             renderAvatar(avatar, pose: pose, part)
+            renderExtras(avatar, pose: pose, part)
             if settings.labels != .none && pose.motion.labelAlpha > 0 {
                 labelled.append((avatar, pose))
             } else {
@@ -39,6 +40,8 @@ extension PondView {
     private func makeParts(_ id: String) -> Parts {
         let part = Parts()
         sprites.addSublayer(part.body)
+        extras.addSublayer(part.weather)
+        part.ducks.forEach(extras.addSublayer)
         dozes.addSublayer(part.zzz)
         labelLayers.addSublayer(part.line)
         labelLayers.addSublayer(part.label)
@@ -346,6 +349,11 @@ final class Parts {
     let zzz = CALayer()
     let label = CALayer()
     let line = CAShapeLayer()
+    let weather = CALayer()
+    let ducks = (0..<Extras.maxDucklings).map { _ in CALayer() }
+    var weatherKey = ""
+    var duckKeys = [String](repeating: "", count: Extras.maxDucklings)
+    var duckCount = 0
     var key: Sprites.Key?
     var size = CGSize.zero
     var zzzCount = 0
@@ -355,11 +363,11 @@ final class Parts {
     private var opacities = [CGFloat](repeating: -1, count: 4)
 
     init() {
-        for layer in [body, zzz, label, line] {
+        for layer in [body, zzz, label, line, weather] + ducks {
             layer.delegate = Quiet.shared
             layer.isHidden = true
         }
-        body.magnificationFilter = .nearest
+        for layer in [body, weather] + ducks { layer.magnificationFilter = .nearest }
         body.shadowColor = NSColor.black.cgColor
         body.shadowOpacity = 0.35
         body.shadowOffset = CGSize(width: 0, height: -2)
@@ -385,7 +393,11 @@ final class Parts {
     }
 
     func hideAll() {
-        for layer in [body, zzz, label, line] { set(layer, hidden: true) }
+        for layer in [body, zzz, label, line, weather] + ducks { set(layer, hidden: true) }
+    }
+
+    func hideExtras() {
+        for layer in [weather] + ducks { set(layer, hidden: true) }
     }
 
     /// Forgets the cached images, after the screen's scale changes.
@@ -395,6 +407,6 @@ final class Parts {
     }
 
     func remove() {
-        for layer in [body, zzz, label, line] { layer.removeFromSuperlayer() }
+        for layer in [body, zzz, label, line, weather] + ducks { layer.removeFromSuperlayer() }
     }
 }

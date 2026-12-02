@@ -26,6 +26,7 @@ final class PondView: NSView {
     private var delay = 0.0
     private(set) var paused = false
     let sprites = CALayer()
+    let extras = CALayer()
     let dozes = CALayer()
     let effects = Canvas()
     let labelLayers = CALayer()
@@ -58,8 +59,8 @@ final class PondView: NSView {
         wantsLayer = true
         sprites.frame = CGRect(x: 0, y: ground, width: frame.width, height: frame.height - ground)
         sprites.masksToBounds = true
-        for holder in [dozes, frogLayer, labelLayers] { holder.frame = bounds }
-        for holder in [sprites, dozes, frogLayer, effects, labelLayers] {
+        for holder in [extras, dozes, frogLayer, labelLayers] { holder.frame = bounds }
+        for holder in [sprites, extras, dozes, frogLayer, effects, labelLayers] {
             holder.delegate = Quiet.shared
             root.addSublayer(holder)
         }
@@ -237,7 +238,8 @@ final class PondView: NSView {
         render()
         let busy = !particles.isEmpty || !acts.isEmpty || avatars.values.contains(where: moving)
         let dozing = avatars.values.filter { $0.agent.state == .idle }.map(\.clock)
-        if let next = Pacing.delay(moving: busy, dozing: dozing, floating: frog != nil, frame: frameTime) {
+        let weather = settings.mode == .village && avatars.values.contains { Extras.weather($0.agent.signals, now: now) != nil }
+        if let next = Pacing.delay(moving: busy, dozing: dozing, floating: frog != nil || weather, frame: frameTime) {
             if next != delay || !(timer?.isValid ?? false) { schedule(next) }
         } else {
             timer?.invalidate()
@@ -279,7 +281,16 @@ final class PondView: NSView {
         guard director.canStart(at: time) else { return }
         let walking = order.compactMap { avatars[$0] }.filter { $0.speed > 0 }
         let kinds = Interaction.pairs.filter(settings.interactions.contains)
-        if let kind = kinds.randomElement() {
+        if settings.mode == .village {
+            for (i, a) in walking.enumerated() {
+                if let b = walking[(i + 1)...].first(where: { Walker.canMeet(a.walker, $0.walker) }),
+                   let kind = Extras.pairKind(kinds, sameFile: Extras.shareFile(a.agent, b.agent), pick: { $0.randomElement() }) {
+                    begin(kind, [a, b])
+                    director.started(at: time)
+                    return
+                }
+            }
+        } else if let kind = kinds.randomElement() {
             for (i, a) in walking.enumerated() {
                 if let b = walking[(i + 1)...].first(where: { Walker.canMeet(a.walker, $0.walker) }) {
                     begin(kind, [a, b])
@@ -303,7 +314,7 @@ final class PondView: NSView {
         acts.append(act)
     }
 
-    private func puff(at x: CGFloat, count: Int, sand: Bool, size: CGFloat) {
+    func puff(at x: CGFloat, count: Int, sand: Bool, size: CGFloat) {
         let sandColors = [NSColor(hex: 0xC9A86A), NSColor(hex: 0xB08D52), NSColor(hex: 0xDCC08A)]
         for i in 0..<count {
             let side: CGFloat = Bool.random() ? -1 : 1

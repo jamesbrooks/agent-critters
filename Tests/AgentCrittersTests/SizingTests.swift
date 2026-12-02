@@ -87,8 +87,13 @@ private func tokenCount(last: Int, total: Int) -> String {
     }
 
     @Test func stripFitsTheBiggestCritter() {
-        let tallest = CGFloat(Critter.all.map { Double($0.height) / $0.density }.max()!) * 3 * 2
-        #expect(PondView.height(scale: 3) >= 4 + tallest * (Motion.dropHeight + 1))
+        let row = String(repeating: "B", count: 40), eyes = "E" + String(repeating: "B", count: 39)
+        let rows = ([eyes] + Array(repeating: row, count: 43)).map { "\"\($0)\"" }.joined(separator: ",")
+        let big = #"{"id":"giant","group":"giant","eyeRow":0,"rows":[\#(rows)],"walk":[["\#(row)"],["\#(row)"]]}"#
+        let critters = Critter.builtIn + Critter.load(Data("[\(big)]".utf8), source: "pack.json").critters
+        #expect(critters.count == Critter.builtIn.count + 1)
+        let tallest = CGFloat(critters.map { Double($0.height) / $0.density }.max()!) * 3 * 2
+        #expect(PondView.height(scale: 3, critters: critters) >= 4 + tallest * (Motion.dropHeight + 1))
     }
 }
 

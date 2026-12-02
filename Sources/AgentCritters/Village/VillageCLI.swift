@@ -97,10 +97,10 @@ enum VillageCLI {
 
     /// `render <dayfile.json> <out.png> [--hour 18.5] [--through 14:30] [--strip] [--scale 4]`: a debug render of any day file.
     static func render(_ args: [String], store: DayStore) -> (status: Int32, text: String) {
-        let usage = "usage: village render <dayfile.json> <out.png> [--hour 18.5] [--through 14:30] [--season summer] [--strip] [--scale 4]"
+        let usage = "usage: village render <dayfile.json> <out.png> [--hour 18.5] [--through 14:30] [--season summer] [--strip] [--width 576] [--scale 4]"
         guard args.count >= 2 else { return (2, usage) }
         let input = URL(fileURLWithPath: args[0]), out = URL(fileURLWithPath: args[1])
-        var hour = 18.5, through: Int?, strip = false, scale = 4, season = Season.current()
+        var hour = 18.5, through: Int?, strip = false, scale = 4, season = Season.current(), width: Int?
         var rest = Array(args.dropFirst(2))
         while let flag = rest.first {
             rest.removeFirst()
@@ -112,13 +112,15 @@ enum VillageCLI {
             case "--through": guard let m = Bucket.minute(slot: value) else { return (2, usage) }; through = m
             case "--season": guard let s = Season(rawValue: value) else { return (2, usage) }; season = s
             case "--scale": guard let s = Int(value), (1...16).contains(s) else { return (2, usage) }; scale = s
+            case "--width": guard let w = Int(value), (VillageLayout.width...4000).contains(w) else { return (2, usage) }; width = w
             default: return (2, usage)
             }
         }
         guard let data = try? Data(contentsOf: input), data.count < 4_000_000,
               let file = try? JSONDecoder().decode(DayFile.self, from: data)
         else { return (1, "Couldn't read a day file from \(args[0])") }
-        let village = VillageSim.fold(day: file, lifetime: store.lifetime(before: file.day), through: through)
+        var village = VillageSim.fold(day: file, lifetime: store.lifetime(before: file.day), through: through)
+        if let width { village = village.stretched(to: width) }
         let live = VillageLive(working: true, litClans: Set(village.districts.map(\.clan)))
         let canvas = strip ? VillageArt.strip(village: village, live: live, hour: hour, season: season).flattened()
             : VillageArt.scene(village: village, live: live, hour: hour, season: season)

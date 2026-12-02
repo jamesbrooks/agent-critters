@@ -64,7 +64,7 @@ Usage:
                                        Save a day's postcard (default: today, into the postcards folder)
   agent-critters village gif <out.gif> [days]
                                        The last few days (7 by default) as a looping GIF
-  agent-critters village render <day.json> <out.png> [--hour H] [--through HH:MM] [--strip]
+  agent-critters village render <day.json> <out.png> [--hour H] [--through HH:MM] [--strip] [--width W]
                                        Draw any day file to a PNG
   agent-critters village forget [--yes]
                                        Delete the village's day files and postcards (asks first unless --yes)

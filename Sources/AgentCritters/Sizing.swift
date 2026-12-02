@@ -6,19 +6,25 @@ enum SizeMode: String { case context, random, fixed }
 enum Sizing {
     static let squash = 0.25
 
-    static func factor(_ mode: SizeMode, tokens: Int?, sizeTokens: Int, random: Double) -> Double {
+    /// In village mode critters are drawn a little smaller and grow at most half again, so they don't swamp the buildings.
+    static let villageScale = 5.0 / 6
+    static let villageGrowth = 0.5
+
+    static func factor(_ mode: SizeMode, tokens: Int?, sizeTokens: Int, random: Double, growth: Double = 1) -> Double {
         switch mode {
         case .fixed: return 1
-        case .random: return 1 + random
+        case .random: return 1 + random * growth
         case .context:
             guard let tokens, sizeTokens > 0 else { return 1 }
-            return 1 + min(Double(max(tokens, 0)) / Double(sizeTokens), 1)
+            return 1 + min(Double(max(tokens, 0)) / Double(sizeTokens), 1) * growth
         }
     }
 
     /// Rounded to half a point, so every pixel covers whole Retina pixels.
-    static func pixelSize(scale: CGFloat, _ mode: SizeMode, tokens: Int?, sizeTokens: Int, random: Double) -> CGFloat {
-        (scale * factor(mode, tokens: tokens, sizeTokens: sizeTokens, random: random) * 2).rounded() / 2
+    static func pixelSize(scale: CGFloat, _ mode: SizeMode, tokens: Int?, sizeTokens: Int, random: Double, village: Bool = false) -> CGFloat {
+        let base = village ? scale * villageScale : scale
+        let f = factor(mode, tokens: tokens, sizeTokens: sizeTokens, random: random, growth: village ? villageGrowth : 1)
+        return (base * f * 2).rounded() / 2
     }
 
     /// A big critter's pixel size, rounded down to whole screen pixels so it stays sharp.

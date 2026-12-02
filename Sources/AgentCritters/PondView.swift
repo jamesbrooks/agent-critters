@@ -138,7 +138,7 @@ final class PondView: NSView {
 
     private func pixelSize(_ avatar: Avatar) -> CGFloat {
         Sizing.pixelSize(scale: scale, settings.size, tokens: avatar.agent.contextTokens,
-                         sizeTokens: settings.sizeTokens, random: avatar.personality.randomSize)
+                         sizeTokens: settings.sizeTokens, random: avatar.personality.randomSize, village: settings.mode == .village)
     }
 
     /// Stops all animation while the strip can't be seen, and picks up where it left off after.

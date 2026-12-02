@@ -15,6 +15,7 @@ agent-critters config mode simple     # back to plain critters
 - **On the critters.** Ducklings trail an agent for each subagent it has running. A rain cloud follows an agent whose tests are failing, with a rainbow when they pass again. Two critters only scuffle when they've been editing the same file. When two or more of a repo's critters are resting, they sit by its campfire, toasting a marshmallow that browns the longer they wait.
 - **Catching up.** The strip sits behind your windows, so when you come back to it after five minutes or more, it replays what was built meanwhile in a few seconds.
 - **Each morning** yesterday's village folds into a postcard and slides away. The postcard is saved as a PNG.
+- **Critter size.** In village mode critters are drawn a little smaller than usual, and grow at most half again with context instead of doubling, so they don't hide the buildings.
 - **Landmarks** (a library, harbour, lighthouse and bridge) take weeks of work and then stay up for good.
 
 ## The peek

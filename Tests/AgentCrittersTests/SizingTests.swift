@@ -37,6 +37,10 @@ private func tokenCount(last: Int, total: Int) -> String {
         #expect(Sizing.pixelSize(scale: 3, .context, tokens: 50_000, sizeTokens: 50_000, random: 0) == 6)
         #expect(Sizing.pixelSize(scale: 3, .context, tokens: -5, sizeTokens: 200_000, random: 0) == 3)
         #expect(Sizing.pixelSize(scale: 3, .context, tokens: nil, sizeTokens: 200_000, random: 0.9) == 3)
+        #expect(Sizing.pixelSize(scale: 3, .context, tokens: nil, sizeTokens: 200_000, random: 0, village: true) == 2.5)
+        #expect(Sizing.pixelSize(scale: 3, .context, tokens: 900_000, sizeTokens: 200_000, random: 0, village: true) == 4)
+        #expect(Sizing.pixelSize(scale: 3, .random, tokens: nil, sizeTokens: 200_000, random: 1, village: true) == 4)
+        #expect(Sizing.pixelSize(scale: 3, .fixed, tokens: 900_000, sizeTokens: 200_000, random: 1, village: true) == 2.5)
     }
 
     @Test func fixedAndRandomIgnoreTokens() {

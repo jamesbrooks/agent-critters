@@ -36,7 +36,9 @@ activityModel|same|enum|same claude codex
 activityInterval|300|number|60 3600
 activityWords|5|number|2 8
 labelFocus|title|enum|title activity
-autoUpdate|false|bool|'
+autoUpdate|false|bool|
+mode|simple|enum|simple village
+villageDayEnd|4|number|0 12'
 
 usage() {
   cat <<'EOF'

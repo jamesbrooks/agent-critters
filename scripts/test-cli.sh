@@ -77,7 +77,7 @@ expect "critters before install" 1 "isn't installed" -- "$cli" critters
 expect "update without access" 1 "couldn't get a release" -- "$cli" update
 
 expect "config lists every setting" 0 "^arrivals" -- "$cli" config
-check "config lists 23 settings" '[ "$("$cli" config | wc -l | tr -d " ")" = 23 ]'
+check "config lists 25 settings" '[ "$("$cli" config | wc -l | tr -d " ")" = 25 ]'
 expect "config unknown key" 2 "unknown setting 'colour'" -- "$cli" config colour
 expect "config bad enum" 2 "hush, pill, minimal" -- "$cli" config labels round
 expect "config sets enum" 0 "Set labels to bubble" -- "$cli" config labels Bubble
@@ -90,6 +90,8 @@ expect "config sets list" 0 "Set interactions to wave,dance" -- "$cli" config in
 expect "config bool alias" 0 "Set labelTokens to false" -- "$cli" config labelTokens no
 expect "config autoUpdate defaults off" 0 "^autoUpdate +false" -- "$cli" config autoUpdate
 expect "config turns on autoUpdate" 0 "Set autoUpdate to true" -- "$cli" config autoUpdate on
+expect "config mode defaults to simple" 0 "^mode +simple" -- "$cli" config mode
+expect "config sets village mode" 0 "Set mode to village" -- "$cli" config mode Village
 check "config writes to defaults" '[ "$(defaults read "$AGENT_CRITTERS_LABEL" speed)" = 1.5 ]'
 expect "config reset one" 0 "Reset labels to its default \(hush\)" -- "$cli" config --reset labels
 check "config reset removed it" '! defaults read "$AGENT_CRITTERS_LABEL" labels >/dev/null 2>&1'

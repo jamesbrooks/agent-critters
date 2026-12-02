@@ -4,6 +4,7 @@ import Foundation
 struct Settings: Equatable {
     enum Displays: String { case main, portrait, all }
     enum Spread: String { case mirror, split }
+    enum Mode: String { case simple, village }
 
     var displays = Displays.main
     var spread = Spread.mirror
@@ -28,6 +29,8 @@ struct Settings: Equatable {
     var activityWords = 5
     var labelFocus = LabelFocus.title
     var autoUpdate = false
+    var mode = Mode.simple
+    var villageDayEnd = 4
 
     init() {}
 
@@ -81,6 +84,8 @@ struct Settings: Equatable {
         case "false", "no", "0": arrivals = false
         default: arrivals = true
         }
+        if let v = text("mode").flatMap(Mode.init) { mode = v }
+        if let v = number("villageDayEnd", in: 0...12) { villageDayEnd = Int(v.rounded()) }
         switch text("autoUpdate") {
         case "true", "yes", "1": autoUpdate = true
         default: autoUpdate = false

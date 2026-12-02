@@ -177,3 +177,15 @@ defaults delete net.jamesbrooks.agent-critters               # put them all back
 - `false`: when a newer release is out, the update frog shows the command to run. `true`: the app runs `agent-critters update` itself as soon as it sees a newer release, and the frog says it's updating until the new build starts. If an update fails, it doesn't retry that release until the app restarts, and the frog goes back to showing the command. The output goes to `~/Library/Logs/AgentCritters/update.log`.
 - Only installed releases check for updates. Builds from source never show the frog.
 - Example: `defaults write net.jamesbrooks.agent-critters autoUpdate -bool true`, or `agent-critters config autoUpdate true`.
+
+## mode
+
+- Type: word. Default: `simple`.
+- Values: `simple` (the critters on their strip, as always), `village` (adds Critter Village: a small village behind the critters that grows from the day's work, plus a few extra signals on the critters). See [VILLAGE.md](VILLAGE.md).
+- Example: `defaults write net.jamesbrooks.agent-critters mode village`, or `agent-critters config mode village`.
+
+## villageDayEnd
+
+- Type: whole number. Default: `4`. Range: 0 to 12.
+- The hour (local time) when the village's day ends and a new one starts, so late nights count towards the day before. Only matters in `village` mode.
+- Example: `defaults write net.jamesbrooks.agent-critters villageDayEnd 5`, or `agent-critters config villageDayEnd 5`.

@@ -49,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         distributed.addObserver(self, selector: #selector(sleep), name: .init("com.apple.screenIsLocked"), object: nil)
         distributed.addObserver(self, selector: #selector(wake), name: .init("com.apple.screenIsUnlocked"), object: nil)
         distributed.addObserver(self, selector: #selector(peekRequested), name: VillageCLI.peekNotification, object: nil)
+        distributed.addObserver(self, selector: #selector(forgetRequested), name: VillageCLI.forgetNotification, object: nil)
         village.changed = { [weak self] x in self?.showVillage(puffAt: x) }
         poll()
         schedule()
@@ -212,6 +213,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let x { pond.revealPuff(atArt: x, in: shown) }
         }
         if peek.isOpen { peek.content = peekContent() }
+    }
+
+    /// `agent-critters village forget` is deleting the files, so drop today's counts rather than write them back.
+    @objc private func forgetRequested() {
+        ledger.suspend(save: false)
+        village.clear()
+        peek.close()
+        showVillage(puffAt: nil)
     }
 
     @objc private func peekRequested() {

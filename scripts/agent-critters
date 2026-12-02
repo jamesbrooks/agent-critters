@@ -61,6 +61,8 @@ Usage:
   agent-critters village peek          Open or close the village peek (same as the shortcut)
   agent-critters village postcard [day] [out.png]
                                        Save a day's postcard (default: today, into the postcards folder)
+  agent-critters village gif <out.gif> [days]
+                                       The last few days (7 by default) as a looping GIF
   agent-critters village render <day.json> <out.png> [--hour H] [--through HH:MM] [--strip]
                                        Draw any day file to a PNG
   agent-critters village forget [--yes]
@@ -491,7 +493,7 @@ cmd_critters() {
 }
 
 cmd_village() {
-  [ $# -gt 0 ] || usage_error "village needs a command: ledger, peek, postcard, render or forget"
+  [ $# -gt 0 ] || usage_error "village needs a command: ledger, peek, postcard, gif, render or forget"
   local sub=$1 arg answer app
   shift
   if [ "$sub" = forget ]; then

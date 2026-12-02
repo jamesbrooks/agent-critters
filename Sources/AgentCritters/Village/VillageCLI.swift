@@ -2,7 +2,8 @@ import Foundation
 
 /// `AgentCritters --village <command>`: reads or deletes the village's files and exits, without starting the app.
 enum VillageCLI {
-    static let commands = "ledger, forget, peek, postcard, render, sample, demo, postcard-demo"
+    static let commands = "ledger, forget, peek, postcard, gif, render, sample, demo, postcard-demo"
+    static let forgetNotification = Notification.Name("net.jamesbrooks.agent-critters.village-forget")
     static let peekNotification = Notification.Name("net.jamesbrooks.agent-critters.village-peek")
 
     static func run(_ args: [String], store: DayStore = DayStore(), dayEnd: Int = Settings.load().villageDayEnd,
@@ -13,6 +14,10 @@ enum VillageCLI {
             guard let file = store.load(day) else { return (0, "No village ledger for \(day) yet.") }
             return (0, ledger(file))
         case "forget" where args.count == 1:
+            if store.base == DayStore(environment: [:]).base {
+                DistributedNotificationCenter.default().postNotificationName(forgetNotification, object: nil, userInfo: nil, deliverImmediately: true)
+                usleep(300_000)
+            }
             do {
                 return (0, try store.forget() ? "Deleted the village's files in \(store.base.path)." : "There were no village files to delete.")
             } catch {
@@ -23,6 +28,8 @@ enum VillageCLI {
             return (0, "")
         case "postcard":
             return postcard(Array(args.dropFirst()), store: store, dayEnd: dayEnd, now: now)
+        case "gif" where args.count == 2 || args.count == 3:
+            return gif(Array(args.dropFirst()), store: store)
         case "render":
             return render(Array(args.dropFirst()), store: store)
         case "sample" where args.count == 3 || args.count == 4:
@@ -122,4 +129,29 @@ enum VillageCLI {
             return (1, "Couldn't write \(args[1])")
         }
     }
+
+    /// `gif <out.gif> [days]`: the last few stored days (7 by default) as a looping GIF.
+    static func gif(_ args: [String], store: DayStore) -> (status: Int32, text: String) {
+        let count = args.count == 2 ? Int(args[1]) : 7
+        guard let count, (1...31).contains(count) else { return (2, "usage: village gif <out.gif> [days, 1 to 31]") }
+        let names = Array(store.dayNames().suffix(count))
+        guard let first = names.first else { return (1, "No village day files yet.") }
+        let days = names.compactMap(store.load)
+        let reel = WeekReel.frames(days, lifetime: store.lifetime(before: first)) { day in
+            Season.current(date: ISO8601DateFormatter.day.date(from: day.day) ?? Date())
+        }
+        guard let data = WeekReel.gif(reel), (try? data.write(to: URL(fileURLWithPath: args[0]))) != nil else {
+            return (1, "Couldn't write \(args[0])")
+        }
+        return (0, "Wrote \(days.count) days to \(args[0])")
+    }
+}
+
+extension ISO8601DateFormatter {
+    nonisolated(unsafe) static let day: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withFullDate]
+        f.timeZone = .current
+        return f
+    }()
 }

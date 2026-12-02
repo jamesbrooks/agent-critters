@@ -133,9 +133,9 @@ final class VillageLedger: @unchecked Sendable {
     }
 
     /// Writes what's counted and forgets everything in RAM, for when village mode is switched off.
-    func suspend(now: Date = Date()) {
+    func suspend(now: Date = Date(), save: Bool = true) {
         lock.withLock {
-            if dirty { write(now: now) }
+            if dirty && save { write(now: now) }
             file = nil
             index = [:]
             skipThrough = nil

@@ -2,15 +2,18 @@ import AppKit
 
 extension PondView {
     /// The village's pixel: the critters' own pixel, rounded to whole screen pixels.
-    var villageDot: CGFloat { Self.villageDot(scale: scale, backing: backingScale) }
+    var villageDot: CGFloat { Self.villageDot(scale: scale, backing: backingScale, points: walkWidth) }
 
-    nonisolated static func villageDot(scale: CGFloat, backing: CGFloat) -> CGFloat {
-        max(1, (scale * backing).rounded()) / backing
+    /// One screen pixel smaller at a time until the whole village fits in `points`, so a narrow display keeps its shore.
+    nonisolated static func villageDot(scale: CGFloat, backing: CGFloat, points: CGFloat = .infinity) -> CGFloat {
+        var dot = max(1, (scale * backing).rounded())
+        while dot > 1, points * backing / dot < CGFloat(VillageLayout.width) { dot -= 1 }
+        return dot / backing
     }
 
     /// A strip's village width in village pixels, from its width in points.
     nonisolated static func villageWidth(points: CGFloat, scale: CGFloat, backing: CGFloat) -> Int {
-        max(Int(points / villageDot(scale: scale, backing: backing)), VillageLayout.width)
+        max(Int(points / villageDot(scale: scale, backing: backing, points: points)), VillageLayout.width)
     }
 
     /// Half the critter pixel, for the weather over a critter's head.

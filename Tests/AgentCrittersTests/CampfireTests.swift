@@ -28,6 +28,19 @@ import Testing
         #expect(!Campfire.onFire(minutes: 25.9) && Campfire.onFire(minutes: 26))
     }
 
+    @Test func aNarrowDisplayDrawsTheVillageSmallerSoTheShoreStaysOn() {
+        for points in [1440.0, 1470.0] {
+            let dot = PondView.villageDot(scale: 3, backing: 2, points: points)
+            let width = PondView.villageWidth(points: points, scale: 3, backing: 2)
+            #expect(dot == 2.5)
+            #expect(CGFloat(width) * dot <= points && width >= VillageLayout.width)
+        }
+        #expect(PondView.villageDot(scale: 3, backing: 2, points: 1512) == 3)
+        #expect(PondView.villageDot(scale: 3, backing: 2, points: 2560) == 3)
+        #expect(PondView.villageDot(scale: 3, backing: 1, points: 1280) == 2)
+        #expect(PondView.villageDot(scale: 3, backing: 2, points: 100) == 0.5)
+    }
+
     @MainActor @Test func villageFillsTheStripAtTheCrittersPixel() {
         var settings = Settings()
         settings.mode = .village
@@ -42,7 +55,7 @@ import Testing
         #expect(wide.villageOrigin(folded) == 0)
         #expect(wide.stripX(10, in: folded) == 10 * wide.villageDot)
         let narrow = PondView(frame: NSRect(x: 0, y: 0, width: 600, height: 239), settings: settings, launch: Date())
-        #expect(narrow.villageOrigin(Village(width: 504, day: "2026-12-02")) == 0)
+        #expect(CGFloat(narrow.villageWidth) * narrow.villageDot <= 600)
     }
 }
 

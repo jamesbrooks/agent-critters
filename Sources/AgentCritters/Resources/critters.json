@@ -747,6 +747,40 @@
     "palette": {"B": "#F8F5FC", "H": "#FFFFFF", "D": "#C9BEDC", "L": "#C9BEDC"}
   },
   {
+    "id": "griffin",
+    "name": "Griffin",
+    "group": "fantasy",
+    "note": "A side-on griffin: white eagle head, hooked yellow beak, tan chest, golden lion body, a big layered brown wing and a white-tufted tail.",
+    "eyeRow": 4,
+    "rows": [
+      "............DDNND.",
+      "..........DODNNNDD",
+      "..DDD...DOODNNNDRD",
+      ".DWWWD.DOODNNNDRRD",
+      "YYPEWWDOODNNNDRRD.",
+      "DYYWWWDODNNNDRRD.W",
+      ".DWWWWWDNNNDRD..WW",
+      ".DSWWSSNNNDD.....D",
+      ".DSSSSBBBBBBBBBDD.",
+      "..DSSSBBBBBBBBBD..",
+      "..DSSDBBBBBBBBD...",
+      "...DD.DDDDDDDDD..."
+    ],
+    "raised": {
+      "0": "..........DODD....",
+      "1": ".........DODNNND..",
+      "2": "..DDD...DODNNNDRD.",
+      "3": ".DWWWD.DODNNNDRRRD"
+    },
+    "walk": [
+      ["...YY.Y....B..B...", "..YKY.KY..BB.BB..."],
+      ["....YY.Y...B...B..", "...YK.YK...BB.BB.."]
+    ],
+    "facesWalk": true,
+    "hats": true,
+    "palette": {"D": "#24160F", "L": "#24160F", "W": "#F1EAE4", "Y": "#F2B544", "S": "#CDB69A", "B": "#C98B45", "H": "#E0A866", "O": "#B5662F", "N": "#934D22", "R": "#6E3515", "K": "#4A2C1C"}
+  },
+  {
     "id": "robot",
     "name": "Robot",
     "group": "bot",

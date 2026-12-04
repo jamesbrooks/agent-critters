@@ -98,6 +98,9 @@ import Testing
         if c.group == "dog" {
             #expect(c.width <= 19)
             #expect(c.rows.count + c.walk[0].count <= 12)
+        } else if c.group == "fantasy" {
+            #expect(c.width <= 18)
+            #expect(c.rows.count + c.walk[0].count <= 14)
         } else if c.group != "crab" {
             #expect(c.width <= 15)
             #expect(c.rows.count + c.walk[0].count <= 12)

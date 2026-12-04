@@ -45,10 +45,20 @@ enum VillageCLI {
                 return (1, "Couldn't write \(args[2])")
             }
             return (0, "Wrote a \(busy.rawValue) sample day to \(args[2])")
-        case "stats" where args.count == 2 || args.count == 3:
-            guard let busy = SampleDays.Busy(rawValue: args[1]) else { return (2, "stats takes \(profiles)") }
-            guard let seeds = args.count == 3 ? Int(args[2]) : 20, (1...1000).contains(seeds) else { return (2, "seeds is a whole number from 1 to 1000") }
-            return (0, VillageStats.report(busy, seeds: seeds))
+        case "stats" where args.count >= 2:
+            let usage = "usage: village stats <\(profiles.replacingOccurrences(of: ", ", with: "|"))> [days, 1 to 1000] [--warm days]"
+            guard let busy = SampleDays.Busy(rawValue: args[1]) else { return (2, usage) }
+            var rest = Array(args.dropFirst(2)), days = 20, warm: Int?
+            if let first = rest.first, first != "--warm" {
+                guard let n = Int(first), (1...1000).contains(n) else { return (2, usage) }
+                days = n
+                rest.removeFirst()
+            }
+            if !rest.isEmpty {
+                guard rest.count == 2, rest[0] == "--warm", let n = Int(rest[1]), (0...1000).contains(n) else { return (2, usage) }
+                warm = n
+            }
+            return (0, VillageStats.report(busy, seeds: days, warm: warm))
         case "demo", "postcard-demo":
             return (VillageArtCLI.run(args), "")
         case nil: return (2, "Use --village with one of: \(commands)")

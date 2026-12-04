@@ -34,8 +34,8 @@ export const Layout = {
   width: 504,
   homeSpots: [176, 330, 40, 262],
   fireOffset: -20,
-  districtLamps: [-14, 13, -17],
-  roadLamps: [192, 348, 78, 282, 302],
+  districtLamps: [-14, 13],
+  roadLamps: [302, 78, 351, 284],
   maxLamps: 8,
   farmSpots: [80, 90, 100, 110],
   farmWidth: 9,
@@ -78,30 +78,30 @@ export const bpKey = b => b.civic || `${b.clan}.${b.level}`;
 export const Sim = {
   workRate: 100, doneRate: 50, idleRate: 15,
   builderCap: 3 * 15 * 100,
-  ripe: 600, harvestGrain: 4, tithe: 4,
+  ripe: 600, harvestGrain: 4, tithe: 6,
 
   cost(b) {
     const c = (t, s, g, l) => ({ stock: stock(t, s, g), labour: l });
-    if (!b.civic) return [c(0, 0, 0, 0), c(0, 0, 0, 5), c(8, 6, 4, 44), c(30, 18, 12, 120), c(50, 40, 20, 220)][b.level];
+    if (!b.civic) return [c(0, 0, 0, 0), c(0, 0, 0, 5), c(6, 5, 4, 44), c(8, 8, 8, 60), c(50, 40, 20, 220)][b.level];
     return {
-      well: c(3, 6, 0, 24), windmill: c(14, 12, 10, 84), workshop: c(16, 16, 6, 92), bell: c(10, 18, 6, 88), bakery: c(18, 14, 14, 112),
+      well: c(3, 6, 0, 24), windmill: c(10, 10, 16, 84), workshop: c(10, 10, 14, 80), bell: c(10, 18, 6, 88), bakery: c(18, 14, 14, 112),
       library: c(200, 220, 240, 0), dock: c(260, 300, 320, 0), lighthouse: c(320, 440, 360, 0), bridge: c(440, 560, 400, 0),
     }[b.civic];
   },
 
-  // p: { counts, clanCommits(clan), farms }
+  // p: { counts (lifetime plus today, for landmarks), today, clanCommits(clan) today, farms }
   gate(b, p) {
     const need = (have, want, words) => have >= want ? null : `${want} ${words}`;
-    const c = p.counts;
+    const c = p.counts, t = p.today;
     if (!b.civic) {
       const commits = p.clanCommits(b.clan);
-      return [null, null, need(commits, 2, "commits in this repo"), need(commits, 6, "commits in this repo"), need(commits, 15, "commits in this repo")][b.level];
+      return [null, null, need(commits, 2, "commits in this repo today"), need(commits, 4, "commits in this repo today"), need(commits, 15, "commits in this repo today")][b.level];
     }
     switch (b.civic) {
       case "well": return null;
-      case "windmill": return need(c.commits, 5, "commits");
-      case "workshop": return need(c.testsPass + c.testsFail, 3, "test runs");
-      case "bell": return need(c.waits, 5, "waits answered");
+      case "windmill": return need(t.commits, 5, "commits today");
+      case "workshop": return need(t.testsPass + t.testsFail, 3, "test runs today");
+      case "bell": return need(t.waits, 5, "waits answered today");
       case "bakery": return need(p.farms, 2, "farm plots");
       case "library": return need(c.commits, 25, "commits");
       case "dock": return need(c.compactions, 30, "compactions");
@@ -110,7 +110,7 @@ export const Sim = {
     }
   },
 
-  lead: 25,
+  lead: 50,
   typicalDay: { commits: 14, tests: 17, waits: 12, reads: 500, farms: 4 },
 
   // How much today's work so far favours a daily civic building, in thousandths of a typical day's worth.
@@ -190,8 +190,7 @@ class Fold {
 
   get progress() {
     const total = addCounts(cloneCounts(this.life.counts), this.today);
-    return { counts: total, farms: this.growth.length,
-      clanCommits: clan => (this.life.clans.get(clan)?.commits ?? 0) + (this.todayClans.get(clan)?.commits ?? 0) };
+    return { counts: total, today: this.today, farms: this.growth.length, clanCommits: clan => this.todayClans.get(clan)?.commits ?? 0 };
   }
 
   districtX(clan) { return this.village.districts.find(d => d.clan === clan)?.x ?? null; }
@@ -348,7 +347,7 @@ class Fold {
       if (civic) this.start(minute, { civic });
     }
     if (!this.work.some(w => !w.blueprint.civic && w.blueprint.level !== HOME.tent)) {
-      const home = this.homeCandidates().find(b => Sim.gate(b, p) == null);
+      const home = this.homeCandidates().find(b => Sim.gate(b, p) == null && covers(this.village.stock, Sim.cost(b).stock));
       if (home) this.start(minute, home);
     }
   }

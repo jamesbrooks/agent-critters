@@ -79,10 +79,10 @@ enum VillageLayout {
     }
 
     /// Lamp posts around a home, as offsets from its centre, in the order they're lit.
-    static let districtLamps = [-14, 13, -17]
+    static let districtLamps = [-14, 13]
     static var lampsPerDistrict: Int { districtLamps.count }
     /// Lamp posts along the main road, in the order they're lit.
-    static let roadLamps = [192, 348, 78, 282, 302]
+    static let roadLamps = [302, 78, 351, 284]
     static let maxLamps = 8
     static let lampWidth = 3
 

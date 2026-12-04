@@ -12,7 +12,7 @@ enum VillageSim {
     static let ripe = 600
     static let harvestGrain = 4
     /// A landmark under way takes one in this many of every material earned.
-    static let tithe = 4
+    static let tithe = 6
 
     /// Daily civic buildings in build order. Landmarks are built across days, one at a time, in `landmarkOrder`.
     static let civicOrder: [Civic] = [.well, .windmill, .workshop, .bell, .bakery]
@@ -31,15 +31,15 @@ enum VillageSim {
             switch level {
             case .none: return c(0, 0, 0, 0)
             case .tent: return c(0, 0, 0, 5)
-            case .hut: return c(8, 6, 4, 44)
-            case .cottage: return c(30, 18, 12, 120)
+            case .hut: return c(6, 5, 4, 44)
+            case .cottage: return c(8, 8, 8, 60)
             case .house: return c(50, 40, 20, 220)
             }
         case .civic(let civic):
             switch civic {
             case .well: return c(3, 6, 0, 24)
-            case .windmill: return c(14, 12, 10, 84)
-            case .workshop: return c(16, 16, 6, 92)
+            case .windmill: return c(10, 10, 16, 84)
+            case .workshop: return c(10, 10, 14, 80)
             case .bell: return c(10, 18, 6, 88)
             case .bakery: return c(18, 14, 14, 112)
             case .library: return c(200, 220, 240, 0)
@@ -50,9 +50,10 @@ enum VillageSim {
         }
     }
 
-    /// What the gates read: lifetime plus today's counts so far, per clan too, and today's farm plots.
+    /// What the gates read: daily buildings and homes go by today's counts, landmarks by lifetime plus today.
     struct Progress: Sendable {
         var counts = Counts()
+        var today = Counts()
         var clans: [String: Counts] = [:]
         var farms = 0
     }
@@ -60,22 +61,22 @@ enum VillageSim {
     /// The unmet gate in plain words, or nil when the blueprint may be built.
     static func gate(_ blueprint: Blueprint, _ p: Progress) -> String? {
         func need(_ have: Int, _ want: Int, _ words: String) -> String? { have >= want ? nil : "\(want) \(words)" }
-        let c = p.counts
+        let c = p.counts, t = p.today
         switch blueprint {
         case .home(let clan, let level):
             let commits = p.clans[clan]?.commits ?? 0
             switch level {
             case .none, .tent: return nil
-            case .hut: return need(commits, 2, "commits in this repo")
-            case .cottage: return need(commits, 6, "commits in this repo")
-            case .house: return need(commits, 15, "commits in this repo")
+            case .hut: return need(commits, 2, "commits in this repo today")
+            case .cottage: return need(commits, 4, "commits in this repo today")
+            case .house: return need(commits, 15, "commits in this repo today")
             }
         case .civic(let civic):
             switch civic {
             case .well: return nil
-            case .windmill: return need(c.commits, 5, "commits")
-            case .workshop: return need(c.testsPass + c.testsFail, 3, "test runs")
-            case .bell: return need(c.waits, 5, "waits answered")
+            case .windmill: return need(t.commits, 5, "commits today")
+            case .workshop: return need(t.testsPass + t.testsFail, 3, "test runs today")
+            case .bell: return need(t.waits, 5, "waits answered today")
             case .bakery: return need(p.farms, 2, "farm plots")
             case .library: return need(c.commits, 25, "commits")
             case .dock: return need(c.compactions, 30, "compactions")
@@ -86,7 +87,7 @@ enum VillageSim {
     }
 
     /// After the well, the old order holds unless today's work favours another open building by more than this many percent.
-    static let lead = 25
+    static let lead = 50
 
     /// About what a typical 4-hour, 4-agent day counts of each kind, so no one kind swamps the others when the day's work picks a building.
     static let typicalDay = (commits: 14, tests: 17, waits: 12, reads: 500, farms: 4)
@@ -208,9 +209,7 @@ private struct Fold {
     }
 
     var progress: VillageSim.Progress {
-        var clans = lifetime.clans
-        for (clan, c) in todayClans { clans[clan, default: Counts()] += c }
-        return VillageSim.Progress(counts: lifetime.counts + today, clans: clans, farms: growth.count)
+        VillageSim.Progress(counts: lifetime.counts + today, today: today, clans: todayClans, farms: growth.count)
     }
 
     func districtX(_ clan: String) -> Int? { village.districts.first { $0.clan == clan }?.x }
@@ -348,7 +347,7 @@ private struct Fold {
         return score(best) * 100 > score(first) * (100 + VillageSim.lead) ? best : first
     }
 
-    /// Home upgrades that could come next, lowest level first, then by district order.
+    /// Home upgrades that could come next, lowest level first, then by district order. The first open one the stock covers starts.
     func homeCandidates() -> [Blueprint] {
         village.districts.enumerated()
             .filter { $0.element.level >= .tent && $0.element.level < .house }
@@ -362,7 +361,7 @@ private struct Fold {
             start(minute, .civic(civic))
         }
         if !work.contains(where: { !$0.isCivic && !$0.isTent }),
-           let home = homeCandidates().first(where: { VillageSim.gate($0, p) == nil }) {
+           let home = homeCandidates().first(where: { VillageSim.gate($0, p) == nil && village.stock.covers(VillageSim.cost($0).stock) }) {
             start(minute, home)
         }
     }

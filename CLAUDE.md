@@ -13,6 +13,8 @@ Keep main working at every commit. CI runs the tests on every push to main.
 
 The repo is public. Don't commit real session titles, client or project names, hostnames or personal paths, including in test fixtures; use invented examples.
 
-## When the critters change
+## Keep the docs up to date
 
-The README shows every critter in `docs/roster-dark.png` and `docs/roster-light.png`. When you add, remove or rename a critter in `Sources/AgentCritters/Resources/critters.json`, re-render both with `docs/render/render.sh roster-dark` and `docs/render/render.sh roster-light`. The site counts the critters itself.
+Any change people can see (a critter, setting, command, label style, install step or behaviour) isn't done until the docs match. Before you land it, check `README.md`, `SETUP.md`, everything in `docs/` (the `.md` guides and the site pages) and `docs/render/README.md`, and update whatever describes or shows the thing you changed.
+
+When you add, remove or rename a critter in `Sources/AgentCritters/Resources/critters.json`, re-render `docs/roster-dark.png` and `docs/roster-light.png` with `docs/render/render.sh roster-dark roster-light`. If the change shows up in the banner or link preview, re-render those too (`docs/render/render.sh` with no arguments does every image). The site counts and lists the critters itself, but check any text that names groups or examples.

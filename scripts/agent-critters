@@ -468,7 +468,9 @@ cmd_critters() {
   [ $# = 0 ] || usage_error "critters takes no arguments"
   local app
   app=$(current_app) || die "Agent Critters isn't installed. Run: agent-critters install"
-  grep -qa -- --critters "$app/$EXE" || die "this version of the app can't list critters. Run: agent-critters update"
+  local build
+  build=$(build_of "$app")
+  [ "$build" = 0 ] || [ "$build" -ge 5 ] || die "this version of the app can't list critters. Run: agent-critters update"
   "$app/$EXE" --critters
 }
 

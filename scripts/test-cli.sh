@@ -110,6 +110,9 @@ check "mismatch left the app alone" '[ "$(defaults read "$app/Contents/Info.plis
 expect "update in place" 0 "Updated build-7 to build-8" -- "$cli" install --zip "$work/b8/AgentCritters.zip" --no-start
 expect "quarantine removed" 0 "Removed the quarantine flag" -- "$cli" install --zip "$work/b8/AgentCritters.zip" --no-start
 expect "critters lists them" 0 "^crab: classic" -- "$cli" critters
+plutil -replace CFBundleVersion -string 4 "$app/Contents/Info.plist"
+expect "critters needs build-5" 1 "can't list critters" -- "$cli" critters
+plutil -replace CFBundleVersion -string 8 "$app/Contents/Info.plist"
 expect "critters takes no arguments" 2 "takes no arguments" -- "$cli" critters all
 check "no quarantine left" '! xattr -r "$app" | grep -q com.apple.quarantine'
 

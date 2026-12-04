@@ -103,6 +103,21 @@ enum VillageArt {
         return [c.lo - 9, c.lo - 4].filter { $0 >= 3 && $0 <= v.width - 4 }
     }
 
+    /// Wild trees (true) and bushes (false) scattered over the frontier between the treeline and the core, one every 25 to
+    /// 45 px, the same for the same frontier width.
+    static func wild(_ v: Village) -> [(x: Int, tree: Bool)] {
+        let start = (treeline.last ?? 0) + 4, end = v.frontier - 4
+        guard v.frontier > treeline.last! + 1, end > start + 20 else { return [] }
+        var rng = Mulberry(seed: UInt32(truncatingIfNeeded: v.frontier) &* 2_654_435_761)
+        var out: [(x: Int, tree: Bool)] = []
+        var at = start + 4 + Int(rng.next() * 20)
+        while at + 3 < end {
+            out.append((at, rng.next() < 0.65))
+            at += 25 + Int(rng.next() * 21)
+        }
+        return out
+    }
+
     /// The village's full extent, trees included.
     static func extent(_ v: Village) -> (lo: Int, hi: Int)? {
         guard let c = core(v) else { return nil }
@@ -209,6 +224,7 @@ struct Painter {
         for f in v.farms { A.farm(&c, p, f.x, G, growth: f.growth) }
         if let s = v.store { A.store(&c, p, s, G, v.stock) }
         for x in A.trees(v) { A.tree(&c, p, x, G) }
+        for w in A.wild(v) { if w.tree { A.tree(&c, p, w.x, G) } else { A.bush(&c, p, w.x, G) } }
         civics(&c)
         homes(&c)
     }

@@ -153,4 +153,14 @@ import Testing
         #expect(VillageArt.trees(v.widened(to: 576)) == VillageArt.treeline)
         #expect(VillageArt.trees(v).allSatisfy { $0 < VillageLayout.homeSpots.min()! })
     }
+
+    @Test func wildTreesAndBushesScatterOverTheFrontier() {
+        let v = VillageSim.fold(day: SampleDays.make(.medium, seed: 3, day: "2026-12-02"), lifetime: Lifetime())
+        let wide = v.widened(to: 853)
+        let wild = VillageArt.wild(wide)
+        #expect(wild.count >= 7 && wild.contains { $0.tree } && wild.contains { !$0.tree })
+        #expect(wild.allSatisfy { $0.x > VillageArt.treeline.last! + 3 && $0.x + 3 < wide.frontier })
+        #expect(zip(wild, wild.dropFirst()).allSatisfy { (25...45).contains($1.x - $0.x) })
+        #expect(VillageArt.wild(wide).map(\.x) == wild.map(\.x) && VillageArt.wild(v).isEmpty)
+    }
 }

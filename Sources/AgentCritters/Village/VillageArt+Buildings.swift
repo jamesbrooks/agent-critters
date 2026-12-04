@@ -245,6 +245,12 @@ extension VillageArt {
         if p.snowy { c.rect(x - 1, b - 11, 3, 1, p.snow) }
     }
 
+    static func bush(_ c: inout C, _ p: P, _ x: Int, _ b: Int) {
+        c.rect(x - 2, b - 2, 5, 2, p.leaf); c.rect(x - 1, b - 3, 3, 1, p.leaf)
+        c.rect(x - 2, b - 1, 5, 1, p.leaf.mix(RGBA(hex: 0x000000), 0.25)); c.rect(x - 1, b - 3, 1, 1, p.leaf.mix(RGBA(hex: 0xffffff), 0.3))
+        if p.snowy { c.rect(x - 1, b - 4, 3, 1, p.snow) }
+    }
+
     static func pennant(_ c: inout C, _ p: P, _ x: Int, _ b: Int, _ colour: RGBA) {
         c.rect(x, b - 9, 1, 9, p.woodD); c.rect(x + 1, b - 9, 3, 1, colour); c.rect(x + 1, b - 8, 2, 1, colour)
     }

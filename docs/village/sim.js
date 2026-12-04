@@ -35,8 +35,8 @@ export const Layout = {
   homeSpots: [176, 330, 40, 262],
   fireOffset: -20,
   districtLamps: [-14, 13, -17],
-  roadLamps: [192, 278, 376, 432, 12, 300, 200, 348, 386, 444, 284, 6],
-  maxLamps: 12,
+  roadLamps: [192, 348, 78, 282, 302],
+  maxLamps: 8,
   farmSpots: [80, 90, 100, 110],
   farmWidth: 9,
   storeX: 126,
@@ -48,6 +48,21 @@ export const Layout = {
     bell: { x: 292, w: 9, h: 24 }, bakery: { x: 362, w: 17, h: 17 }, library: { x: 232, w: 15, h: 18 },
     bridge: { x: 411, w: 32, h: 8 }, dock: { x: 462, w: 18, h: 10 }, lighthouse: { x: 490, w: 11, h: 34 },
   })[civic],
+  alternatives: { windmill: 440, workshop: 382, bell: 198, bakery: 9 },
+
+  // The day's arrangement from its seed: home spots in order of arrival, and the civic buildings moved to their other spot.
+  plan(seed) {
+    let r = seed >>> 0;
+    r = Math.imul(r ^ (r >>> 16), 0x7feb352d) >>> 0;
+    r = Math.imul(r ^ (r >>> 15), 0x846ca68b) >>> 0;
+    r = (r ^ (r >>> 16)) >>> 0;
+    const pool = Layout.homeSpots.slice(), homeSpots = [];
+    let k = r % 24;
+    while (pool.length) { homeSpots.push(pool.splice(k % pool.length, 1)[0]); k = idiv(k, pool.length + 1); }
+    const bits = idiv(r, 24);
+    const moved = new Set(["windmill", "workshop", "bell", "bakery"].filter((_, i) => (bits >> i) & 1));
+    return { homeSpots, moved, civicX: civic => moved.has(civic) ? Layout.alternatives[civic] : Layout.civic(civic).x };
+  },
 };
 
 // ---- Model.swift and Sim.swift ----
@@ -67,9 +82,9 @@ export const Sim = {
 
   cost(b) {
     const c = (t, s, g, l) => ({ stock: stock(t, s, g), labour: l });
-    if (!b.civic) return [c(0, 0, 0, 0), c(0, 0, 0, 5), c(12, 6, 4, 44), c(30, 18, 12, 120), c(50, 40, 20, 220)][b.level];
+    if (!b.civic) return [c(0, 0, 0, 0), c(0, 0, 0, 5), c(8, 6, 4, 44), c(30, 18, 12, 120), c(50, 40, 20, 220)][b.level];
     return {
-      well: c(3, 6, 0, 24), windmill: c(20, 12, 10, 84), workshop: c(16, 24, 6, 92), bell: c(10, 28, 6, 88), bakery: c(18, 14, 24, 112),
+      well: c(3, 6, 0, 24), windmill: c(14, 12, 10, 84), workshop: c(16, 16, 6, 92), bell: c(10, 18, 6, 88), bakery: c(18, 14, 14, 112),
       library: c(200, 220, 240, 0), dock: c(260, 300, 320, 0), lighthouse: c(320, 440, 360, 0), bridge: c(440, 560, 400, 0),
     }[b.civic];
   },
@@ -80,7 +95,7 @@ export const Sim = {
     const c = p.counts;
     if (!b.civic) {
       const commits = p.clanCommits(b.clan);
-      return [null, null, need(commits, 3, "commits in this repo"), need(commits, 15, "commits in this repo"), need(commits, 50, "commits in this repo")][b.level];
+      return [null, null, need(commits, 2, "commits in this repo"), need(commits, 6, "commits in this repo"), need(commits, 15, "commits in this repo")][b.level];
     }
     switch (b.civic) {
       case "well": return null;
@@ -92,6 +107,21 @@ export const Sim = {
       case "dock": return need(c.compactions, 30, "compactions");
       case "lighthouse": return need(c.fixes, 30, "fixes");
       case "bridge": return need(c.commits, 100, "commits");
+    }
+  },
+
+  lead: 25,
+  typicalDay: { commits: 14, tests: 17, waits: 12, reads: 500, farms: 4 },
+
+  // How much today's work so far favours a daily civic building, in thousandths of a typical day's worth.
+  favour(civic, today, farms) {
+    const t = Sim.typicalDay;
+    switch (civic) {
+      case "windmill": return idiv(today.commits * 1000, t.commits);
+      case "workshop": return idiv((today.testsPass + today.testsFail) * 1000, t.tests);
+      case "bell": return idiv(today.waits * 1000, t.waits);
+      case "bakery": return idiv(idiv(today.reads * 1000, t.reads) + idiv(farms * 1000, t.farms), 2);
+      default: return 0;
     }
   },
 
@@ -152,6 +182,7 @@ class Fold {
       next: null, totals: counts(), project: null, fund: stock() };
     this.today = counts(); this.todayClans = new Map(); this.seen = new Set(); this.work = [];
     this.built = new Set(life.landmarks); this.growth = []; this.districtLamps = new Map(); this.roadLamps = 0;
+    this.clanCommits = new Map(); this.plan = Layout.plan(day.seed ?? 0);
     this.project = null; this.fund = stock(); this.titheCarry = stock();
     for (const civic of LANDMARK_ORDER) if (this.built.has(civic)) this.village.buildings.push({ civic, x: Layout.civic(civic).x });
     if (life.project && !this.built.has(life.project)) { this.project = life.project; this.fund = { ...life.fund }; }
@@ -171,7 +202,7 @@ class Fold {
       if (this.seen.has(clan)) continue;
       this.seen.add(clan);
       if (this.village.districts.length >= Layout.homeSpots.length) continue;
-      const x = Layout.homeSpots[this.village.districts.length];
+      const x = this.plan.homeSpots[this.village.districts.length];
       const info = this.day.clans[clan];
       this.village.districts.push({ clan, hamlet: info?.hamlet ?? clan, hue: info?.hue ?? 0, x, fireX: x + Layout.fireOffset, level: HOME.none });
       const tent = { clan, level: HOME.tent };
@@ -188,7 +219,11 @@ class Fold {
 
     for (const [clan, c] of slot) {
       this.earn(Sim.materials(c));
-      for (let n = 0; n < c.commits; n++) this.lamp(minute, clan);
+      for (let n = 0; n < c.commits; n++) {
+        const made = (this.clanCommits.get(clan) ?? 0) + 1;
+        this.clanCommits.set(clan, made);
+        if (made % 2 === 1) this.lamp(minute, clan);
+      }
       for (let n = 0; n < c.compactions; n++) this.dig(minute);
       for (let n = 0; n < c.fixes; n++) this.note(minute, { kind: "fix", clan }, this.districtX(clan) ?? Layout.storeX);
     }
@@ -288,7 +323,16 @@ class Fold {
 
   building(b) { return this.work.some(w => bpEqual(w.blueprint, b)); }
 
-  nextCivic(p) { return CIVIC_ORDER.find(c => !this.built.has(c) && !this.building({ civic: c }) && Sim.gate({ civic: c }, p) == null); }
+  // The well first. Then the first open gate in CIVIC_ORDER, unless today's work favours another open one by more than `lead` percent.
+  nextCivic(p) {
+    const open = CIVIC_ORDER.filter(c => !this.built.has(c) && !this.building({ civic: c }) && Sim.gate({ civic: c }, p) == null);
+    if (!open.length) return undefined;
+    if (open[0] === "well") return "well";
+    const score = c => Sim.favour(c, this.today, this.growth.length);
+    let best = open[0];
+    for (const c of open) if (score(c) > score(best)) best = c;
+    return score(best) * 100 > score(open[0]) * (100 + Sim.lead) ? best : open[0];
+  }
 
   homeCandidates() {
     return this.village.districts.map((d, i) => ({ d, i }))
@@ -313,7 +357,7 @@ class Fold {
     const cost = Sim.cost(b);
     if (!covers(this.village.stock, cost.stock)) return;
     this.village.stock = minus(this.village.stock, cost.stock);
-    const x = b.civic ? Layout.civic(b.civic).x : this.districtX(b.clan) ?? 0;
+    const x = b.civic ? this.plan.civicX(b.civic) : this.districtX(b.clan) ?? 0;
     this.work.push({ blueprint: b, x, done: 0, need: cost.labour * 100 });
     this.note(minute, { kind: "started", blueprint: b }, x);
   }
@@ -332,7 +376,9 @@ class Fold {
 
   nextBuild() {
     const p = this.progress;
-    let candidates = CIVIC_ORDER.filter(c => !this.built.has(c) && !this.building({ civic: c })).map(c => ({ civic: c }));
+    const first = this.nextCivic(p);
+    let candidates = first ? [{ civic: first }] : [];
+    candidates = candidates.concat(CIVIC_ORDER.filter(c => !this.built.has(c) && !this.building({ civic: c }) && c !== first).map(c => ({ civic: c })));
     candidates = candidates.concat(this.homeCandidates().filter(b => !this.building(b)));
     if (this.project) candidates.push({ civic: this.project });
     candidates = candidates.concat(LANDMARK_ORDER.filter(c => !this.built.has(c) && c !== this.project).map(c => ({ civic: c })));

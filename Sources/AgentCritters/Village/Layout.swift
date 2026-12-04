@@ -16,7 +16,7 @@ enum VillageLayout {
 
     static let width = 504
 
-    /// District home spots, handed out in the order clans first appear so homes never move during a day.
+    /// District home spots, handed out in the order clans first appear so homes never move during a day. Each day shuffles them.
     static let homeSpots = [176, 330, 40, 262]
     static var maxDistricts: Int { homeSpots.count }
     static let fireOffset = -20
@@ -48,12 +48,42 @@ enum VillageLayout {
         }
     }
 
+    /// The one other spot each daily civic building may take; the day's seed picks which.
+    static let alternatives: [Civic: Int] = [.windmill: 440, .workshop: 382, .bell: 198, .bakery: 9]
+
+    /// One day's arrangement: which home spot each district gets, in order of arrival, and which spot each civic building takes.
+    struct Plan: Equatable, Sendable {
+        var homeSpots: [Int]
+        var moved: Set<Civic>
+
+        func civicX(_ civic: Civic) -> Int {
+            moved.contains(civic) ? alternatives[civic] ?? VillageLayout.civic(civic).x : VillageLayout.civic(civic).x
+        }
+    }
+
+    /// The day's arrangement from its seed. Seed 0, from day files older than this, gives the fixed layout.
+    static func plan(seed: UInt32) -> Plan {
+        var r = seed
+        r ^= r >> 16; r = r &* 0x7feb_352d
+        r ^= r >> 15; r = r &* 0x846c_a68b
+        r ^= r >> 16
+        var pool = homeSpots, spots: [Int] = []
+        var k = Int(r % 24)
+        while !pool.isEmpty {
+            spots.append(pool.remove(at: k % pool.count))
+            k /= pool.count + 1
+        }
+        let bits = Int(r / 24)
+        let moved = [Civic.windmill, .workshop, .bell, .bakery].enumerated().filter { bits >> $0.offset & 1 == 1 }.map(\.element)
+        return Plan(homeSpots: spots, moved: Set(moved))
+    }
+
     /// Lamp posts around a home, as offsets from its centre, in the order they're lit.
     static let districtLamps = [-14, 13, -17]
     static var lampsPerDistrict: Int { districtLamps.count }
     /// Lamp posts along the main road, in the order they're lit.
-    static let roadLamps = [192, 278, 376, 432, 12, 300, 200, 348, 386, 444, 284, 6]
-    static let maxLamps = 12
+    static let roadLamps = [192, 348, 78, 282, 302]
+    static let maxLamps = 8
     static let lampWidth = 3
 
     /// Farm plots, left edges, in the order they're dug.

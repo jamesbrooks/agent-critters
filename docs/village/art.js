@@ -317,8 +317,8 @@ export function drawVillage(S, v, o) {
     if (!s.blueprint.civic) continue;
     const civic = s.blueprint.civic, box = Layout.civic(civic);
     const raw = clamp(s.progress, 0, 1), k = isLandmark(civic) ? Math.floor(raw * 8) / 8 : raw;
-    if (k > 0) { l.save(); l.beginPath(); l.rect(box.x - 20, G - box.h * k, 40, box.h * k + 8); l.clip(); drawCivic(l, civic, box.x, G, opts); l.restore(); }
-    drawSite(l, box.x, G, Math.max(9, box.w), box.h, isLandmark(civic) ? raw : k, t);
+    if (k > 0) { l.save(); l.beginPath(); l.rect(s.x - 20, G - box.h * k, 40, box.h * k + 8); l.clip(); drawCivic(l, civic, s.x, G, opts); l.restore(); }
+    drawSite(l, s.x, G, Math.max(9, box.w), box.h, isLandmark(civic) ? raw : k, t);
   }
 
   for (const d of v.districts) {
@@ -360,7 +360,7 @@ export function drawVillage(S, v, o) {
 export function bounds(v) {
   const xs = [];
   for (const d of v.districts) xs.push(d.fireX - 4, d.x - 14, d.x + 14);
-  for (const b of v.buildings) { const box = Layout.civic(b.civic); xs.push(box.x - box.w / 2 - 6, box.x + box.w / 2 + 6); }
+  for (const b of v.buildings) { const box = Layout.civic(b.civic); xs.push(b.x - box.w / 2 - 6, b.x + box.w / 2 + 6); }
   for (const s of v.sites) xs.push(s.x - 12, s.x + 12);
   for (const l of v.lamps) xs.push(l.x - 2, l.x + 2);
   for (const f of v.farms) xs.push(f.x, f.x + Layout.farmWidth);

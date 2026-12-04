@@ -190,7 +190,7 @@ import Testing
     @Test func theTreelineStandsAtTheFrontiersFarEdge() {
         let v = VillageSim.fold(day: SampleDays.make(.medium, seed: 3, day: "2026-12-02"), lifetime: Lifetime())
         #expect(VillageArt.trees(v.widened(to: 576)) == VillageArt.treeline)
-        #expect(VillageArt.trees(v).allSatisfy { $0 < VillageLayout.homeSpots.min()! })
+        #expect(VillageArt.trees(v).allSatisfy { $0 < VillageArt.core(v)!.lo })
     }
 
     @Test func wildTreesAndBushesScatterOverTheFrontier() {

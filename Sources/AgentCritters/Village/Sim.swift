@@ -31,17 +31,17 @@ enum VillageSim {
             switch level {
             case .none: return c(0, 0, 0, 0)
             case .tent: return c(0, 0, 0, 5)
-            case .hut: return c(12, 6, 4, 44)
+            case .hut: return c(8, 6, 4, 44)
             case .cottage: return c(30, 18, 12, 120)
             case .house: return c(50, 40, 20, 220)
             }
         case .civic(let civic):
             switch civic {
             case .well: return c(3, 6, 0, 24)
-            case .windmill: return c(20, 12, 10, 84)
-            case .workshop: return c(16, 24, 6, 92)
-            case .bell: return c(10, 28, 6, 88)
-            case .bakery: return c(18, 14, 24, 112)
+            case .windmill: return c(14, 12, 10, 84)
+            case .workshop: return c(16, 16, 6, 92)
+            case .bell: return c(10, 18, 6, 88)
+            case .bakery: return c(18, 14, 14, 112)
             case .library: return c(200, 220, 240, 0)
             case .dock: return c(260, 300, 320, 0)
             case .lighthouse: return c(320, 440, 360, 0)
@@ -66,9 +66,9 @@ enum VillageSim {
             let commits = p.clans[clan]?.commits ?? 0
             switch level {
             case .none, .tent: return nil
-            case .hut: return need(commits, 3, "commits in this repo")
-            case .cottage: return need(commits, 15, "commits in this repo")
-            case .house: return need(commits, 50, "commits in this repo")
+            case .hut: return need(commits, 2, "commits in this repo")
+            case .cottage: return need(commits, 6, "commits in this repo")
+            case .house: return need(commits, 15, "commits in this repo")
             }
         case .civic(let civic):
             switch civic {
@@ -82,6 +82,24 @@ enum VillageSim {
             case .lighthouse: return need(c.fixes, 30, "fixes")
             case .bridge: return need(c.commits, 100, "commits")
             }
+        }
+    }
+
+    /// After the well, the old order holds unless today's work favours another open building by more than this many percent.
+    static let lead = 25
+
+    /// About what a typical 4-hour, 4-agent day counts of each kind, so no one kind swamps the others when the day's work picks a building.
+    static let typicalDay = (commits: 14, tests: 17, waits: 12, reads: 500, farms: 4)
+
+    /// How much today's work so far favours a daily civic building, in thousandths of a typical day's worth.
+    static func favour(_ civic: Civic, _ today: Counts, farms: Int) -> Int {
+        let t = typicalDay
+        switch civic {
+        case .windmill: return today.commits * 1000 / t.commits
+        case .workshop: return (today.testsPass + today.testsFail) * 1000 / t.tests
+        case .bell: return today.waits * 1000 / t.waits
+        case .bakery: return (today.reads * 1000 / t.reads + farms * 1000 / t.farms) / 2
+        default: return 0
         }
     }
 
@@ -168,6 +186,8 @@ private struct Fold {
     var growth: [Int] = []
     var districtLamps: [String: Int] = [:]
     var roadLamps = 0
+    var clanCommits: [String: Int] = [:]
+    let plan: VillageLayout.Plan
     var project: Civic?
     var fund = Stock()
     var titheCarry = Stock()
@@ -175,6 +195,7 @@ private struct Fold {
     init(day: DayFile, lifetime: Lifetime) {
         self.day = day
         self.lifetime = lifetime
+        plan = VillageLayout.plan(seed: day.seed)
         village = Village(width: VillageLayout.width, day: day.day)
         built = lifetime.landmarks
         for civic in VillageSim.landmarkOrder where built.contains(civic) {
@@ -202,7 +223,7 @@ private struct Fold {
         for (clan, _) in slot where !seen.contains(clan) {
             seen.insert(clan)
             guard village.districts.count < VillageLayout.maxDistricts else { continue }
-            let x = VillageLayout.homeSpots[village.districts.count]
+            let x = plan.homeSpots[village.districts.count]
             let info = day.clans[clan]
             village.districts.append(District(clan: clan, hamlet: info?.hamlet ?? clan, hue: info?.hue ?? 0,
                                               x: x, fireX: x + VillageLayout.fireOffset, level: .none))
@@ -218,7 +239,10 @@ private struct Fold {
 
         for (clan, c) in slot {
             earn(VillageSim.materials(c))
-            for _ in 0..<c.commits { lamp(minute, clan) }
+            for _ in 0..<c.commits {
+                clanCommits[clan, default: 0] += 1
+                if clanCommits[clan]! % 2 == 1 { lamp(minute, clan) }
+            }
             for _ in 0..<c.compactions { dig(minute) }
             for _ in 0..<c.fixes { note(minute, .fix(clan: clan), districtX(clan) ?? VillageLayout.storeX) }
         }
@@ -313,9 +337,15 @@ private struct Fold {
 
     func building(_ blueprint: Blueprint) -> Bool { work.contains { $0.blueprint == blueprint } }
 
-    /// The next daily civic building whose gate is open, in order.
+    /// The well first, then the first open gate in `civicOrder` unless today's work favours another open one by more than `lead` percent.
     func nextCivic(_ p: VillageSim.Progress) -> Civic? {
-        VillageSim.civicOrder.first { !built.contains($0) && !building(.civic($0)) && VillageSim.gate(.civic($0), p) == nil }
+        let open = VillageSim.civicOrder.filter { !built.contains($0) && !building(.civic($0)) && VillageSim.gate(.civic($0), p) == nil }
+        guard let first = open.first else { return nil }
+        if first == .well { return .well }
+        func score(_ c: Civic) -> Int { VillageSim.favour(c, today, farms: growth.count) }
+        var best = first
+        for civic in open where score(civic) > score(best) { best = civic }
+        return score(best) * 100 > score(first) * (100 + VillageSim.lead) ? best : first
     }
 
     /// Home upgrades that could come next, lowest level first, then by district order.
@@ -349,7 +379,7 @@ private struct Fold {
     func position(_ blueprint: Blueprint) -> Int {
         switch blueprint {
         case .home(let clan, _): districtX(clan) ?? 0
-        case .civic(let civic): VillageLayout.civic(civic).x
+        case .civic(let civic): plan.civicX(civic)
         }
     }
 
@@ -366,7 +396,9 @@ private struct Fold {
 
     func nextBuild() -> NextBuild? {
         let p = progress
-        var candidates: [Blueprint] = VillageSim.civicOrder.filter { !built.contains($0) && !building(.civic($0)) }.map { .civic($0) }
+        let first = nextCivic(p)
+        var candidates: [Blueprint] = first.map { [.civic($0)] } ?? []
+        candidates += VillageSim.civicOrder.filter { !built.contains($0) && !building(.civic($0)) && $0 != first }.map { .civic($0) }
         candidates += homeCandidates().filter { !building($0) }
         if let project { candidates.append(.civic(project)) }
         candidates += VillageSim.landmarkOrder.filter { !built.contains($0) && $0 != project }.map { .civic($0) }

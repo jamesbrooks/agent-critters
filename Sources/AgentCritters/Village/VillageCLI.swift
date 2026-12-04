@@ -2,7 +2,7 @@ import Foundation
 
 /// `AgentCritters --village <command>`: reads or deletes the village's files and exits, without starting the app.
 enum VillageCLI {
-    static let commands = "ledger, forget, peek, postcard, gif, render, sample, sun, demo, postcard-demo"
+    static let commands = "ledger, forget, peek, postcard, gif, render, sample, stats, sun, demo, postcard-demo"
     /// The home strip's width in village pixels when it can't be worked out: a 1728 pt MacBook at scale 3.
     static let defaultStripWidth = 576
     static let forgetNotification = Notification.Name("net.jamesbrooks.agent-critters.village-forget")
@@ -37,7 +37,7 @@ enum VillageCLI {
         case "sun":
             return sun(Array(args.dropFirst()), now: now)
         case "sample" where args.count == 3 || args.count == 4:
-            guard let busy = SampleDays.Busy(rawValue: args[1]) else { return (2, "sample takes low, medium, high or weekend") }
+            guard let busy = SampleDays.Busy(rawValue: args[1]) else { return (2, "sample takes \(profiles)") }
             let seed = args.count == 4 ? UInt32(args[3]) : 1
             guard let seed else { return (2, "the seed is a whole number") }
             let file = SampleDays.make(busy, seed: seed, day: "2026-12-02")
@@ -45,12 +45,18 @@ enum VillageCLI {
                 return (1, "Couldn't write \(args[2])")
             }
             return (0, "Wrote a \(busy.rawValue) sample day to \(args[2])")
+        case "stats" where args.count == 2 || args.count == 3:
+            guard let busy = SampleDays.Busy(rawValue: args[1]) else { return (2, "stats takes \(profiles)") }
+            guard let seeds = args.count == 3 ? Int(args[2]) : 20, (1...1000).contains(seeds) else { return (2, "seeds is a whole number from 1 to 1000") }
+            return (0, VillageStats.report(busy, seeds: seeds))
         case "demo", "postcard-demo":
             return (VillageArtCLI.run(args), "")
         case nil: return (2, "Use --village with one of: \(commands)")
         default: return (2, "Unknown village command '\(args.joined(separator: " "))'. Use one of: \(commands)")
         }
     }
+
+    static let profiles = SampleDays.Busy.allCases.map(\.rawValue).joined(separator: ", ")
 
     /// Today's counts per hamlet and in total, leaving out the zeros. Times are minutes.
     static func ledger(_ file: DayFile) -> String {

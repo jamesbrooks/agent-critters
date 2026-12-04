@@ -3,7 +3,7 @@ import Foundation
 /// Made-up day files for the renderer, the CLI and tests: a deterministic simulated day of agents, written straight into buckets.
 enum SampleDays {
     enum Busy: String, CaseIterable, Sendable {
-        case low, medium, high, weekend
+        case low, medium, high, weekend, typical
     }
 
     /// Invented clans only, since the repo is public.
@@ -36,6 +36,9 @@ enum SampleDays {
                     blocked: 0.30, wait: 4, test: 0.35, commit: 0.3, subagent: 0.01)
         case .medium:
             Profile(agents: 4, repos: 3, start: 8...13, hours: 3...6, leftOpen: 0.4, turn: 14, gap: 10,
+                    blocked: 0.35, wait: 8, test: 0.5, commit: 0.45, subagent: 0.03)
+        case .typical:
+            Profile(agents: 4, repos: 3, start: 9...10, hours: 3.5...4.5, leftOpen: 0.4, turn: 14, gap: 10,
                     blocked: 0.35, wait: 8, test: 0.5, commit: 0.45, subagent: 0.03)
         case .high:
             Profile(agents: 7, repos: 4, start: 8...11, hours: 5...10, leftOpen: 0.3, turn: 22, gap: 4,

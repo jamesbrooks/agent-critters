@@ -377,7 +377,7 @@ export class SeededRandom {
 }
 
 // ---- SampleDays.swift ----
-export const BUSY = ["low", "medium", "high", "weekend"];
+export const BUSY = ["low", "medium", "high", "weekend", "typical"];
 export const SAMPLE_CLANS = [
   ["k3f9a", { hamlet: "Mossbury", hue: 27 }],
   ["k81c0", { hamlet: "Pebblewick", hue: 174 }],
@@ -389,6 +389,7 @@ function profile(busy) {
   const p = (agents, repos, start, hours, leftOpen, turn, gap, blocked, wait, test, commit, subagent) =>
     ({ agents, repos, start, hours, leftOpen, turn, gap, blocked, wait, test, commit, subagent });
   if (busy === "medium") return p(4, 3, [8, 13], [3, 6], 0.4, 14, 10, 0.35, 8, 0.5, 0.45, 0.03);
+  if (busy === "typical") return p(4, 3, [9, 10], [3.5, 4.5], 0.4, 14, 10, 0.35, 8, 0.5, 0.45, 0.03);
   if (busy === "high") return p(7, 4, [8, 11], [5, 10], 0.3, 22, 4, 0.40, 13, 0.6, 0.45, 0.04);
   return p(2, 1, [9, 14], [1.5, 3], 0.6, 8, 25, 0.30, 4, 0.35, 0.3, 0.01);
 }

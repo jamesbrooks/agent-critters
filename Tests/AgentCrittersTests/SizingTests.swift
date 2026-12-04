@@ -87,7 +87,7 @@ private func tokenCount(last: Int, total: Int) -> String {
     }
 
     @Test func stripFitsTheBiggestCritter() {
-        let tallest = CGFloat(Critter.all.map(\.height).max()!) * 3 * 2
+        let tallest = CGFloat(Critter.all.map { Double($0.height) / $0.density }.max()!) * 3 * 2
         #expect(PondView.height(scale: 3) >= 4 + tallest * (Motion.dropHeight + 1))
     }
 }

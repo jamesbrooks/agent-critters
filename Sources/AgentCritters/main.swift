@@ -5,7 +5,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let ledger = VillageLedger()
     private lazy var source = AgentSource(ledger: ledger)
     private let launch = Date()
-    private var settings = Settings.load()
+    private var settings = AppDelegate.loadSettings()
     private var windows: [NSWindow] = []
     private var agents: [Agent] = []
     private var timer: Timer?
@@ -22,6 +22,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var homeStrip = 0
     private var lastPoll = Date.distantPast
     private static let hiddenPoll = 10.0
+
+    /// The saved settings, with the village extras always on under `--demo`.
+    private static func loadSettings() -> Settings {
+        var settings = Settings.load()
+        if demo { settings.villageExtras = true }
+        return settings
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildWindows()
@@ -52,7 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         distributed.addObserver(self, selector: #selector(forgetRequested), name: VillageCLI.forgetNotification, object: nil)
         village.changed = { [weak self] x in self?.showVillage(puffAt: x) }
         village.flew = { [weak self] flight in self?.fly(flight) }
-        village.morning = { [weak self] in self?.homePond?.playMorning() }
+        village.morning = { [weak self] in if self?.settings.villageExtras == true { self?.homePond?.playMorning() } }
         poll()
         schedule()
     }
@@ -101,7 +108,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func poll() {
-        let fresh = Settings.load()
+        let fresh = Self.loadSettings()
         let old = settings
         settings = fresh
         if fresh.layout != old.layout || fresh.villageDisplay != old.villageDisplay { buildWindows() }
@@ -252,7 +259,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let from = thrower.map { $0.x + $0.width / 2 } ?? shown.districts.first { $0.clan == clan }.map { pond.stripX($0.x, in: shown) }
             if let from { pond.fly(.lamp, from: from, toArt: x) }
         case .stones(let agent, let x):
-            guard let thrower = pond.avatars[agent], thrower.stage == .walking else { return }
+            guard settings.villageExtras, let thrower = pond.avatars[agent], thrower.stage == .walking else { return }
             pond.fly(.stone, from: thrower.x + thrower.width / 2, toArt: x, count: 4)
         }
     }

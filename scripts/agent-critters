@@ -40,7 +40,8 @@ autoUpdate|false|bool|
 mode|simple|enum|simple village
 villageDayEnd|4|number|0 12
 villageKey|ctrl+opt+v|key|
-villageDisplay|main|enum|main widest'
+villageDisplay|main|enum|main widest
+villageExtras|false|bool|'
 
 usage() {
   cat <<'EOF'
@@ -52,7 +53,7 @@ Usage:
   agent-critters version               Show the installed build and the latest release
   agent-critters status                Show whether it's running, its PID, CPU and LaunchAgent
   agent-critters start | stop | restart
-  agent-critters uninstall [--purge]   Remove the app, LaunchAgent and this command (--purge: settings and cache too)
+  agent-critters uninstall [--purge]   Remove the app, LaunchAgent and this command (--purge: settings, cache and village too)
   agent-critters config                List settings with their defaults and allowed values
   agent-critters config KEY            Show one setting
   agent-critters config KEY VALUE      Change a setting (the app picks it up within seconds)
@@ -396,8 +397,9 @@ cmd_uninstall() {
     defaults delete "$LABEL" >/dev/null 2>&1 || true
     # cfprefsd keeps the prefs file in the real home whatever HOME says, and delete leaves it behind
     rm -f "$(eval echo ~"$(id -un)")/Library/Preferences/$LABEL.plist"
-    rm -rf "$HOME/Library/Caches/$LABEL"
-    say "Deleted your settings and cache"
+    rm -rf "$HOME/Library/Caches/$LABEL" "$HOME/Library/Application Support/AgentCritters/village"
+    rmdir "$HOME/Library/Application Support/AgentCritters" 2>/dev/null || true
+    say "Deleted your settings, cache and village files"
   else
     say "Kept your settings. To delete them too: defaults delete $LABEL"
   fi

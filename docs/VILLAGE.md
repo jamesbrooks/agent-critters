@@ -11,11 +11,12 @@ agent-critters config mode simple     # back to plain critters
 
 - **A village behind the critters.** Each repo you work in gets a district with a made-up hamlet name, a tent, and later a hut, cottage or house. Shared buildings go up in the middle: a well, windmill, workshop, bell tower and bakery.
 - **What builds it.** Agents that are working, finished or dozing give labour. Edits, commands and reads bring timber, stone and grain, capped per agent so burning tokens doesn't pay. Finished work unlocks things: commits light lamp posts, test runs open the workshop, answered questions open the bell tower, compactions dig farm plots.
-- **Signals.** The windmill turns while any agent works, the workshop chimney smokes while a command runs, and the bell swings while an agent is waiting on you. At night only the windows of repos with a working agent stay lit.
+- **Signals.** The windmill turns while any agent works, the workshop chimney smokes while a command runs, and the bell swings while an agent is waiting on you. At night only the windows of repos with a working agent stay lit, and a hamlet's lamps only glow while its repo has an agent working (road lamps while any agent works).
 - **Day and night.** Dusk falls at your real sunset and night an hour and a half later, worked out from your Mac's time zone (its main city in the system's time zone list), so winter evenings get dark early. Nothing asks for your location and nothing is sent. Time zones with no city, like UTC, keep fixed hours (dusk at 6:30 pm). `village sun` shows today's times.
-- **On the critters.** Ducklings trail an agent for each subagent it has running. A rain cloud follows an agent whose tests are failing, with a rainbow when they pass again. Two critters only scuffle when they've been editing the same file. When two or more of a repo's critters are resting, they sit by its campfire, toasting a marshmallow that browns the longer they wait.
+- **On the critters.** A rain cloud follows an agent whose tests are failing, with a rainbow when they pass again. Two critters only scuffle when they've been editing the same file. When two or more of a repo's critters are resting, they sit by its campfire, toasting a marshmallow that browns the longer they wait.
 - **Catching up.** The strip sits behind your windows, so when you come back to it after five minutes or more, it replays what was built meanwhile in a few seconds.
-- **Each morning** yesterday's village folds into a postcard and slides away. The postcard is saved as a PNG.
+- **Each morning** yesterday's village is saved as a postcard PNG.
+- **Extras.** The village is subtle by default; `villageExtras on` adds ducklings, flying stones and the morning postcard. Ducklings trail an agent for each subagent it has running, stones fly to the store when tests pass, and each morning yesterday's village folds into its postcard and slides away.
 - **Critter size.** In village mode critters are drawn a little smaller than usual, and grow at most half again with context instead of doubling, so they don't hide the buildings.
 - **Landmarks** (a library, harbour, lighthouse and bridge) take weeks of work and then stay up for good.
 - **The shore and the frontier.** The village always sits against the sea on the right edge of its display. A narrow strip of water is there from the first day, and it grows into a harbour once the dock or lighthouse goes up. On a wider display, the extra ground to the left is frontier running inland to a line of trees, with a few wild trees and bushes scattered over it.
@@ -37,7 +38,7 @@ agent-critters village forget                 # delete everything the village ha
 
 ## Settings
 
-`mode`, `villageDayEnd` (the hour the village's day ends, 4 am by default, so late nights count to the day before), `villageKey` and `villageDisplay` (which display holds the village when you have several). See [SETTINGS.md](SETTINGS.md).
+`mode`, `villageDayEnd` (the hour the village's day ends, 4 am by default, so late nights count to the day before), `villageKey`, `villageDisplay` (which display holds the village when you have several) and `villageExtras` (ducklings, flying stones and the morning slide, off by default). See [SETTINGS.md](SETTINGS.md).
 
 ## What it keeps, and where
 
@@ -45,6 +46,9 @@ Everything is in `~/Library/Application Support/AgentCritters/village/`, readabl
 
 - `days/YYYY-MM-DD.json`: counts per repo per 15 minutes (edits, commands, tests, commits and so on, and how long agents spent working, waiting or dozing). Repos are known only by a salted hash and their hamlet name.
 - `postcards/YYYY-MM-DD.png`: one postcard a day.
+- `lifetime.json`: running totals and landmarks from days more than 400 days old. Day files and postcards older than that are deleted at the start of each day, after their totals are added here, so landmarks stay.
+
+`agent-critters uninstall --purge` deletes the folder along with your settings.
 
 It never saves file paths, file names, session titles, prompts or repo names, and it sends nothing anywhere. Real folder names only show in the peek, on your own screen, for repos the app has seen an agent in since it started. Postcards and GIFs carry hamlet names only.
 

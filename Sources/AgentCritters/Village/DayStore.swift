@@ -75,3 +75,84 @@ struct DayStore {
         return true
     }
 }
+
+/// Days older than `keepDays` are folded into `lifetime.json` and deleted, with their postcards, so landmarks and totals stay.
+extension DayStore {
+    static let keepDays = 400
+
+    var lifetimeURL: URL { base.appendingPathComponent("lifetime.json") }
+
+    /// The lifetime folded from pruned days, and the last day it covers.
+    func savedLifetime() -> (life: Lifetime, through: String)? {
+        guard let data = try? Data(contentsOf: lifetimeURL),
+              let saved = try? JSONDecoder().decode(SavedLifetime.self, from: data) else { return nil }
+        return (saved.lifetime, saved.through)
+    }
+
+    /// The day `days` before `day`, as YYYY-MM-DD.
+    static func day(_ day: String, minus days: Int) -> String? {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let bits = day.split(separator: "-").compactMap { Int($0) }
+        guard bits.count == 3, let date = calendar.date(from: DateComponents(year: bits[0], month: bits[1], day: bits[2])),
+              let earlier = calendar.date(byAdding: .day, value: -days, to: date) else { return nil }
+        let c = calendar.dateComponents([.year, .month, .day], from: earlier)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+
+    func prune(today: String, keep: Int = keepDays) {
+        guard let cutoff = Self.day(today, minus: keep) else { return }
+        let fm = FileManager.default
+        let old = dayNames().filter { $0 < cutoff }
+        if let last = old.last {
+            let saved = SavedLifetime(lifetime: lifetime(before: cutoff), through: last)
+            guard let data = try? JSONEncoder().encode(saved),
+                  fm.createFile(atPath: lifetimeURL.path + ".tmp", contents: data, attributes: [.posixPermissions: 0o600]),
+                  rename(lifetimeURL.path + ".tmp", lifetimeURL.path) == 0 else { return }
+            for name in old { try? fm.removeItem(at: url(name)) }
+        }
+        let cards = (try? fm.contentsOfDirectory(atPath: postcards.path)) ?? []
+        for name in cards where name.hasSuffix(".png") && !name.hasPrefix(".") && String(name.prefix(10)) < cutoff {
+            try? fm.removeItem(at: postcards.appendingPathComponent(name))
+        }
+    }
+}
+
+private struct SavedLifetime: Codable {
+    var days: Int
+    var counts: [Int]
+    var clans: [String: [Int]]
+    var landmarks: [String]
+    var project: String?
+    var fund: [Int]
+    var through: String
+
+    init(lifetime l: Lifetime, through: String) {
+        days = l.days
+        counts = Self.list(l.counts)
+        clans = l.clans.mapValues(Self.list)
+        landmarks = l.landmarks.map(\.rawValue).sorted()
+        project = l.project?.rawValue
+        fund = [l.fund.timber, l.fund.stone, l.fund.grain]
+        self.through = through
+    }
+
+    var lifetime: Lifetime {
+        var l = Lifetime()
+        l.days = days
+        l.counts = Self.counts(counts)
+        l.clans = clans.mapValues(Self.counts)
+        l.landmarks = Set(landmarks.compactMap(Civic.init))
+        l.project = project.flatMap(Civic.init)
+        if fund.count == 3 { l.fund = Stock(timber: fund[0], stone: fund[1], grain: fund[2]) }
+        return l
+    }
+
+    static func list(_ c: Counts) -> [Int] { Counts.keys.map { c[keyPath: $0] } }
+
+    static func counts(_ list: [Int]) -> Counts {
+        var c = Counts()
+        for (key, n) in zip(Counts.keys, list) { c[keyPath: key] = n }
+        return c
+    }
+}

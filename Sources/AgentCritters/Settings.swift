@@ -34,6 +34,7 @@ struct Settings: Equatable {
     var villageDayEnd = 4
     var villageKey: String? = "ctrl+opt+v"
     var villageDisplay = VillageDisplay.main
+    var villageExtras = false
 
     init() {}
 
@@ -92,6 +93,10 @@ struct Settings: Equatable {
         if let v = text("villageDisplay").flatMap(VillageDisplay.init) { villageDisplay = v }
         if let v = text("villageKey")?.replacingOccurrences(of: " ", with: "") {
             if v == "none" { villageKey = nil } else if HotKey.parse(v) != nil { villageKey = v }
+        }
+        switch text("villageExtras") {
+        case "true", "yes", "1": villageExtras = true
+        default: villageExtras = false
         }
         switch text("autoUpdate") {
         case "true", "yes", "1": autoUpdate = true

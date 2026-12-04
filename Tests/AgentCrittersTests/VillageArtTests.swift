@@ -131,16 +131,16 @@ import Testing
     @Test func demoSceneMatchesItsGolden() {
         let scene = VillageArt.scene(village: VillageDemo.village, live: VillageDemo.live, hour: 19, season: .autumn, clock: 1)
         #expect(scene.width == 504 && scene.height == VillageArt.sceneHeight)
-        #expect(scene.contentHash == 13_494_391_913_539_473_563)
+        #expect(scene.contentHash == 10_112_803_166_357_700_013)
         let noon = VillageArt.scene(village: VillageDemo.village, live: VillageDemo.live, hour: 12, season: .summer, clock: 1)
-        #expect(noon.contentHash == 11_185_409_078_482_128_456)
+        #expect(noon.contentHash == 2_585_535_885_125_119_968)
     }
 
     @Test func stripMatchesItsGoldenAndStaysQuiet() {
         let strip = VillageArt.strip(village: VillageDemo.village, live: VillageDemo.live, hour: 21, season: .winter)
         #expect(strip.image.width == 504 && strip.image.height == VillageArt.stripHeight && strip.ground == VillageArt.stripGround)
-        #expect(strip.image.contentHash == 17_988_766_787_070_583_202)
-        #expect(strip.flattened().contentHash == 10_215_198_470_196_277_901)
+        #expect(strip.image.contentHash == 10_769_696_839_821_791_223)
+        #expect(strip.flattened().contentHash == 8_001_377_217_538_320_909)
         let active = strip.parts.filter(\.active).map(\.kind)
         #expect(active == [.sails, .smoke, .fire(clan: VillageDemo.pebblewick)])
         #expect(strip.parts.first { $0.kind == .bell }?.frames.count == 1)
@@ -190,7 +190,7 @@ import Testing
         #expect(card.width >= 320 && card.width == (503 - 3 + 1) + 24 * 2)
         #expect(card.pixels.allSatisfy { $0.a == 255 })
         #expect(VillageArt.caption(VillageDemo.village) == "Wed 2 Dec · 9 commits · 31 tests passed · 7 lamps lit")
-        #expect(card.contentHash == 3_382_883_366_688_190_180)
+        #expect(card.contentHash == 1_083_337_614_719_564_088)
 
         var tiny = Village(width: 80, day: "2026-03-01")
         tiny.districts = [District(clan: "k3f9a", hamlet: "Mossbury", hue: 200, x: 40, fireX: 22, level: .tent)]
@@ -208,5 +208,41 @@ import Testing
         let empty = VillageArt.strip(village: Village(width: 200, day: "2026-12-02"), live: VillageLive(), hour: 12, season: .summer)
         #expect(empty.parts.isEmpty)
         #expect((0..<200).allSatisfy { x in (0..<(empty.ground - 1)).allSatisfy { empty.image.pixel(x, $0) == .clear } })
+    }
+
+    @Test func lampsGlowOnlyWhileTheirHamletWorks() {
+        var v = Village(width: 200, day: "2026-12-02")
+        v.lamps = [Lamp(x: 40, clan: "k3f9a"), Lamp(x: 100, clan: "k81c0"), Lamp(x: 160, clan: nil)]
+        func halo(_ live: VillageLive, _ x: Int, postcard: Bool = false) -> Int {
+            let c = VillageArt.scene(village: v, live: live, hour: 21.5, season: .summer, postcard: postcard)
+            return Int(c.colour(x + 3, VillageArt.sceneGround - 9).r)
+        }
+        let dark = VillageLive(), one = VillageLive(working: true, litClans: ["k3f9a"])
+        #expect(halo(one, 40) > halo(dark, 40))
+        #expect(halo(one, 100) == halo(dark, 100))
+        #expect(halo(one, 160) > halo(dark, 160))
+        #expect(halo(VillageLive(working: true), 160) > halo(dark, 160))
+        #expect(halo(dark, 40, postcard: true) > halo(dark, 40) && halo(dark, 40, postcard: true) < halo(one, 40))
+    }
+
+    @Test func daysGetTheirOwnLooks() {
+        let p = VillagePalette(time: .day, season: .summer)
+        let days = (1...28).map { String(format: "2026-02-%02d", $0) }
+        for civic in [Civic.well, .windmill, .workshop, .bell, .bakery] {
+            let looks = Set(days.map { day in
+                let q = VillageArt.look(p, civic, day: day)
+                return [q.roof, q.plaster, q.iron, q.wood, q.awning].map { "\($0)" }.joined()
+            })
+            #expect(looks.count >= 2)
+        }
+        #expect(VillageArt.look(p, .well, day: "2026-02-01").roof == VillageArt.look(p, .well, day: "2026-02-01").roof)
+        let huts = Set(days.map { VillageArt.look(p, .hut, clan: "k3f9a", day: $0).thatch })
+        #expect(huts.count >= 2)
+        let neighbours = Set(["k3f9a", "k81c0", "k5d27", "k1111", "k2222"].map { VillageArt.look(p, .hut, clan: $0, day: "2026-02-01").thatch })
+        #expect(neighbours.count >= 2)
+        for civic in Civic.allCases where civic.isLandmark {
+            let q = VillageArt.look(p, civic, day: "2026-02-03")
+            #expect(q.roof == p.roof && q.plaster == p.plaster && q.iron == p.iron)
+        }
     }
 }

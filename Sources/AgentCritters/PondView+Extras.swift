@@ -78,7 +78,7 @@ extension PondView {
     }
 
     private func renderDucklings(_ avatar: Avatar, pose: Pose, _ part: Parts) {
-        let count = Extras.ducklings(avatar.agent.signals)
+        let count = settings.villageExtras ? Extras.ducklings(avatar.agent.signals) : 0
         guard count > 0 || part.duckCount > 0 else { return }
         let px = Sizing.dot(px: avatar.px, density: 1.5, backing: backingScale)
         let walking = avatar.speed > 0

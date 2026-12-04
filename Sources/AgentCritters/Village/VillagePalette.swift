@@ -92,10 +92,11 @@ enum TimeOfDay: String, CaseIterable, Sendable {
 struct VillagePalette: Sendable {
     let time: TimeOfDay
     let season: Season
-    let wood, woodD, woodL, thatch, thatchD, roof, roofD: RGBA
-    let stone, stoneD, plaster, plasterD, glass, door: RGBA
-    let canvas, canvasD, dirt, dirtD, grass, grassD, leaf, crop: RGBA
-    let iron, smoke, rain: RGBA
+    /// The pieces a building's daily look can change (see `VillageArt.look`).
+    var wood, woodD, thatch, thatchD, roof, roofD, plaster, plasterD, canvas, canvasD, iron, awning: RGBA
+    let woodL, stone, stoneD, glass, door: RGBA
+    let dirt, dirtD, grass, grassD, leaf, crop: RGBA
+    let smoke, rain: RGBA
     let water, waterD, waterL, brick, brickD, plank, snow, snowD, paper, book1, book2, book3, sand: RGBA
     /// Lit windows and lamps keep their own colours at every time of day.
     let lit = RGBA(hex: 0xffd36b)
@@ -117,7 +118,7 @@ struct VillagePalette: Sendable {
         dirt = t(0x6e4c2e); dirtD = t(0x4f3520); crop = t(0xe8c547); iron = t(0x3d3d44); smoke = t(0xcfcfd6); rain = t(0x7fb7ff)
         water = t(0x3d7fd6); waterD = t(0x2c5fa8); waterL = t(0x8fc4ff); brick = t(0xb5573f); brickD = t(0x8a3e2c)
         plank = t(0xc9925a); snow = t(0xeef3ff); snowD = t(0xc6d0e6); paper = t(0xf3ead2); book1 = t(0xc2563a)
-        book2 = t(0x3f7fbf); book3 = t(0x5c9e48); sand = t(0xd8c08a)
+        book2 = t(0x3f7fbf); book3 = t(0x5c9e48); sand = t(0xd8c08a); awning = t(0xe5533d)
         switch season {
         case .spring: grass = t(0x62a84c); grassD = t(0x447f37); leaf = t(0x7cc95a)
         case .summer: grass = t(0x5c9e48); grassD = t(0x3f7a34); leaf = t(0x58b44c)

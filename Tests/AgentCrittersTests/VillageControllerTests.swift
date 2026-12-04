@@ -92,6 +92,27 @@ import Testing
         #expect(s.lifetime(before: "2026-12-02").days == 1)
     }
 
+    @Test func oldDaysArePrunedButLandmarksStay() throws {
+        let s = store()
+        defer { try? FileManager.default.removeItem(at: s.base) }
+        var built = Lifetime()
+        for day in ["2025-01-01", "2025-01-02", "2026-12-01"] {
+            let file = SampleDays.make(.high, seed: 2, day: day)
+            try s.save(file)
+            try s.savePostcard(Data([1]), day: day)
+            if day < "2026-12-01" { built = built.adding(file, village: VillageSim.fold(day: file, lifetime: built)) }
+        }
+        let before = s.lifetime(before: "2026-12-02")
+        let c = VillageController(store: s)
+        c.update(today: DayFile(day: "2026-12-02", tz: "+10:30", seed: 1), agents: [])
+        #expect(s.dayNames() == ["2026-12-01"])
+        #expect(s.savedLifetime()?.through == "2025-01-02" && s.savedLifetime()?.life == built)
+        #expect(s.lifetime(before: "2026-12-02") == before)
+        let cards = try FileManager.default.contentsOfDirectory(atPath: s.postcards.path)
+        #expect(cards == ["2026-12-01.png"])
+        #expect(DayStore.day("2026-03-01", minus: 400) == "2025-01-25")
+    }
+
     @Test func liveSignalsComeFromTheAgents() {
         var a = Agent(id: "a", kind: .claude, state: .working, title: "A", folder: "x")
         a.signals = AgentSignals(clan: "k3f9a", commandRunning: true)

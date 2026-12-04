@@ -131,11 +131,11 @@ enum VillageArt {
     /// One moment of the village with an optional sky, for the peek diorama and debug renders.
     /// `x` and `width` pick a window of the world; by default the whole village.
     static func scene(village v: Village, live: VillageLive = VillageLive(), hour: Double, season: Season,
-                      clock: Double = 0, sky: Bool = true, x: Int = 0, width: Int? = nil) -> PixelCanvas {
+                      clock: Double = 0, sky: Bool = true, x: Int = 0, width: Int? = nil, postcard: Bool = false) -> PixelCanvas {
         let p = VillagePalette(time: TimeOfDay(hour: hour), season: season)
         var c = PixelCanvas(width: width ?? v.width, height: sceneHeight, originX: x)
         if sky { paintSky(&c, p.time, clock) }
-        let painter = Painter(v: v, live: live, p: p, clock: clock, G: sceneGround, H: sceneHeight, strip: false)
+        let painter = Painter(v: v, live: live, p: p, clock: clock, G: sceneGround, H: sceneHeight, strip: false, postcard: postcard)
         painter.world(&c)
         if season == .winter { fallingSnow(&c, width: c.width, height: sceneGround, clock) }
         painter.glows(&c)
@@ -166,7 +166,7 @@ enum VillageArt {
         let e = extent(v) ?? (0, max(0, v.width - 1))
         let span = e.hi - e.lo + 1 + 48, w = min(max(320, span), postcardMaxWidth)
         let x0 = span > w ? e.hi + 24 - w + 1 : e.lo - 24 - (w - span) / 2
-        let scene = scene(village: v, hour: 19, season: season, x: x0, width: w)
+        let scene = scene(village: v, hour: 19, season: season, x: x0, width: w, postcard: true)
         var card = PixelCanvas(width: w, height: postcardSky + captionHeight, originX: x0)
         card.draw(scene)
         card.rect(x0, postcardSky, w, captionHeight, RGBA(hex: 0xf4ecd8))
@@ -209,6 +209,8 @@ struct Painter {
     let H: Int
     /// Strip mode: animated pieces are left out (they become parts) and the ground only runs under the village.
     let strip: Bool
+    /// Postcards have no live signals, so every lit lamp gets a faint halo instead.
+    var postcard = false
 
     typealias A = VillageArt
 
@@ -216,6 +218,8 @@ struct Painter {
     var civicLit: Bool { time == .dusk || (time == .night && !live.litClans.isEmpty) }
     func homeLit(_ clan: String) -> Bool { time == .dusk || (time == .night && live.litClans.contains(clan)) }
     func burning(_ clan: String) -> Bool { live.fires.contains(clan) }
+    /// A hamlet's lamps glow while that repo has a working agent; road lamps while any agent works.
+    func haloed(_ l: Lamp) -> Bool { l.clan.map(live.litClans.contains) ?? (live.working || !live.litClans.isEmpty) }
 
     func world(_ c: inout PixelCanvas) {
         ground(&c)
@@ -289,6 +293,7 @@ struct Painter {
 
     /// One civic building. `animated` false leaves out the pieces the strip shows as parts.
     func civic(_ c: inout PixelCanvas, _ kind: Civic, _ x: Int, animated: Bool, lit: Bool) {
+        let p = A.look(p, kind, day: v.day)
         switch kind {
         case .well: A.well(&c, p, x, G)
         case .windmill:
@@ -320,14 +325,15 @@ struct Painter {
             let colour = p.clan(d.hue), site = A.homeSite(v, clan: d.clan)
             let k = site.map { max(0, min(1, $0.progress)) } ?? 0
             if d.level != .none, !(site != nil && k > 0.5) {
-                A.home(&c, p, d.level, d.x, G, flag: colour, lit: homeLit(d.clan) && d.level >= .hut, smoke: strip ? nil : clock)
+                A.home(&c, A.look(p, d.level, clan: d.clan, day: v.day), d.level, d.x, G, flag: colour,
+                       lit: homeLit(d.clan) && d.level >= .hut, smoke: strip ? nil : clock)
             }
             if d.level == .none, site == nil { A.pennant(&c, p, d.x, G, colour) }
             if let site, case .home(_, let level) = site.blueprint {
                 let hh = A.homeHeight[level] ?? 0
                 let saved = c.clip
                 c.clip = (d.x - 14, G - jsRound(Double(hh) * k), d.x + 14, G + 4)
-                A.home(&c, p, level, d.x, G, flag: colour, lit: false, smoke: nil)
+                A.home(&c, A.look(p, level, clan: d.clan, day: v.day), level, d.x, G, flag: colour, lit: false, smoke: nil)
                 c.clip = saved
                 A.projectSite(&c, p, d.x, G, A.homeScaffold[level] ?? 13, hh, k, clock)
             }
@@ -338,7 +344,11 @@ struct Painter {
 
     func glows(_ c: inout PixelCanvas) {
         let dark = time.darkness * 0.6
-        if time.lampsLit { for l in v.lamps { c.glow(Double(l.x) + 0.5, Double(G - 9), 9, A.lampGlow, 0.5) } }
+        if time.lampsLit {
+            for l in v.lamps where postcard || haloed(l) {
+                c.glow(Double(l.x) + 0.5, Double(G - 9), postcard ? 4 : 6, A.lampGlow, postcard ? 0.15 : 0.3)
+            }
+        }
         for d in v.districts {
             if burning(d.clan), time != .day {
                 c.glow(Double(d.fireX) + 0.5, Double(G - 3), 12 + (strip ? 0 : sin(clock * 9)), A.fireGlow, 0.25 + dark * 0.5)

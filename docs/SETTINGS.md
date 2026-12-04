@@ -203,3 +203,9 @@ defaults delete net.jamesbrooks.agent-critters               # put them all back
 - Values: `main` (the main display), `widest` (the widest display with a strip).
 - Which strip holds the village when more than one display has a strip. The others show its outskirts: a road from the side nearest the village, its farm fields and a signpost pointing home. Only in `village` mode.
 - Example: `defaults write net.jamesbrooks.agent-critters villageDisplay widest`, or `agent-critters config villageDisplay widest`.
+
+## villageExtras
+
+- Type: true/false. Default: `false`.
+- `false`: the village stays subtle. `true`: adds ducklings trailing an agent for each running subagent, stones flying to the store when tests pass, and yesterday's postcard sliding away each morning (the postcard PNG is saved either way). Test weather, campfires, same-file scuffles, the catch-up replay and the lamp flying in on a commit always show. Only in `village` mode.
+- Example: `defaults write net.jamesbrooks.agent-critters villageExtras -bool true`, or `agent-critters config villageExtras true`.

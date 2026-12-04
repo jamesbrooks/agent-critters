@@ -80,7 +80,7 @@ expect "village needs a command" 2 "village needs a command" -- "$cli" village
 expect "village forget bad option" 2 "only takes --yes" -- "$cli" village forget --all
 
 expect "config lists every setting" 0 "^arrivals" -- "$cli" config
-check "config lists 27 settings" '[ "$("$cli" config | wc -l | tr -d " ")" = 27 ]'
+check "config lists 28 settings" '[ "$("$cli" config | wc -l | tr -d " ")" = 28 ]'
 expect "config unknown key" 2 "unknown setting 'colour'" -- "$cli" config colour
 expect "config bad enum" 2 "hush, pill, minimal" -- "$cli" config labels round
 expect "config sets enum" 0 "Set labels to bubble" -- "$cli" config labels Bubble
@@ -165,10 +165,12 @@ expect "uninstall" 0 "Kept your settings" -- "$cli" uninstall
 check "uninstall removed everything" '[ ! -e "$app" ] && [ ! -e "$plist" ] && [ ! -e "$HOME/.local/bin/agent-critters" ]'
 check "uninstall kept settings" '[ "$(defaults read "$AGENT_CRITTERS_LABEL" labels)" = tag ]'
 mkdir -p "$HOME/Library/Caches/$AGENT_CRITTERS_LABEL" && touch "$HOME/Library/Caches/$AGENT_CRITTERS_LABEL/Cache.db"
-expect "uninstall --purge" 0 "Deleted your settings and cache" -- "$cli" uninstall --purge
+mkdir -p "$HOME/Library/Application Support/AgentCritters/village/days" && touch "$HOME/Library/Application Support/AgentCritters/village/days/2026-01-02.json"
+expect "uninstall --purge" 0 "Deleted your settings, cache and village files" -- "$cli" uninstall --purge
 check "purge deleted settings" '! defaults read "$AGENT_CRITTERS_LABEL" labels >/dev/null 2>&1'
 check "purge deleted the prefs file" '[ ! -e "$real_prefs/$AGENT_CRITTERS_LABEL.plist" ]'
 check "purge deleted the cache" '[ ! -e "$HOME/Library/Caches/$AGENT_CRITTERS_LABEL" ]'
+check "purge deleted the village" '[ ! -e "$HOME/Library/Application Support/AgentCritters" ]'
 
 if [ -n "${1:-}" ]; then
   zip=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")

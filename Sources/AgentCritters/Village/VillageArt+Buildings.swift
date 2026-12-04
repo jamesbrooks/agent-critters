@@ -281,7 +281,7 @@ extension VillageArt {
             for x in stride(from: cx - 8 + ((y - b) & 2 != 0 ? 1 : 3), to: cx + 9, by: 4) { c.rect(x, y, 2, 1, p.brickD) }
         }
         let cream = p.tint(0xf2e6c8)
-        c.rect(cx - 9, b - 10, 19, 1, cream); c.rect(cx - 9, b - 11, 19, 1, p.tint(0xe5533d))
+        c.rect(cx - 9, b - 10, 19, 1, cream); c.rect(cx - 9, b - 11, 19, 1, p.awning)
         for x in stride(from: cx - 9, to: cx + 10, by: 4) { c.rect(x, b - 11, 2, 1, cream) }
         for i in 0..<5 { c.rect(cx - 7 + i, b - 16 + i, 15 - i * 2, 1, p.roof) }
         snowCap(&c, p, cx - 7, b - 16, 15)

@@ -9,6 +9,7 @@ import Testing
         #expect(AppDelegate.home(frames, main: frames[1], choice: .widest) == 2)
         #expect(AppDelegate.home(frames, main: nil, choice: .main) == 0)
         #expect(Settings().villageDisplay == .main)
+        #expect(!Settings().villageExtras && Settings { ["villageExtras": "true"][$0] }.villageExtras)
         #expect(Settings { ["villageDisplay": "Widest"][$0] }.villageDisplay == .widest)
     }
 

@@ -11,8 +11,9 @@ extension DayStore {
 
     /// Totals and landmarks from every stored day before `day`, folded in date order.
     func lifetime(before day: String) -> Lifetime {
-        var life = Lifetime()
-        for name in dayNames() where name < day {
+        let saved = savedLifetime().flatMap { $0.through < day ? $0 : nil }
+        var life = saved?.life ?? Lifetime()
+        for name in dayNames() where name < day && name > (saved?.through ?? "") {
             guard let file = load(name) else { continue }
             life = life.adding(file, village: VillageSim.fold(day: file, lifetime: life))
         }
@@ -115,6 +116,7 @@ final class VillageController {
     /// Folds `today` again, renders the strip art if anything visible changed, and writes yesterday's postcard after a rollover.
     func update(today: DayFile?, agents: [Agent], now: Date = Date()) {
         guard let today else { return clear() }
+        if lastDay != today.day { store.prune(today: today.day) }
         if let lastDay, lastDay != today.day {
             rolledOver(from: lastDay)
             if hiddenSince == nil { morning?() }

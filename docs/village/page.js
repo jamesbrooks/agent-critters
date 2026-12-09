@@ -18,7 +18,7 @@ function eventText(e, name) {
     case "started": return "Started building " + blueprintText(e.blueprint, name);
     case "finished": return blueprintText(e.blueprint, name) + " finished";
     case "lamp": return e.clan ? `${name(e.clan)} committed, so a lamp was lit` : "A commit lit a lamp";
-    case "farm": return "A compaction dug a farm plot";
+    case "farm": return "A farm plot was dug";
     case "harvest": return "A farm plot was harvested";
     case "fix": return `${name(e.clan)} fixed the failing tests`;
   }

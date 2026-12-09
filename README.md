@@ -39,3 +39,15 @@ curl -fsSL https://raw.githubusercontent.com/jamesbrooks/agent-critters/main/scr
 </a>
 
 You can also make your own critters, or restyle these, with [critter packs](docs/CUSTOM-CRITTERS.md).
+
+## Village mode
+
+<img src="docs/village.png" width="880" alt="A small pixel village at night: a windmill, a well, a bell tower, a workshop, thatched huts and a brick bakery along a road of lamp posts, with farm plots, trees on the left and the sea on the right">
+
+Turn on village mode and a small pixel village grows behind your critters from the day's work. Each repo your agents work in gets a home, commits light lamps and open new buildings, and the village starts over each morning while a few landmarks stay for good. It's off by default and stays on your Mac. It's new, so how fast it grows may change in later releases.
+
+```sh
+agent-critters config mode village
+```
+
+[Critter Village](docs/VILLAGE.md) explains what builds what, and [the village page](https://jamesbrooks.github.io/agent-critters/village.html) plays out an invented day.

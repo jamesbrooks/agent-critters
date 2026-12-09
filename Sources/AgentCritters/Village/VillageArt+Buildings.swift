@@ -1,6 +1,6 @@
 import Foundation
 
-/// Swift ports of the prototype's drawing functions (design/village/prototype-v2). `b` is the ground row; shapes sit on `b - 1`.
+/// The village buildings' drawing functions. `b` is the ground row; shapes sit on `b - 1`.
 extension VillageArt {
     typealias C = PixelCanvas
     typealias P = VillagePalette

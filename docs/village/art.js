@@ -1,4 +1,4 @@
-// The village's pixel art, ported from the design prototype (design/village/prototype-v2: render.js, render2.js, village.js) to draw sim.js villages.
+// The village's pixel art, drawing sim.js villages the same way as the app's Swift renderer.
 import { Layout, isLandmark } from "./sim.js";
 
 export const C = {

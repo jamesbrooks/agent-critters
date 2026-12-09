@@ -49,7 +49,7 @@ enum PeekText {
         case .started(let b): text = "Started building " + blueprint(b, name: name)
         case .finished(let b): text = blueprint(b, name: name) + " finished"
         case .lamp(let clan): text = clan.map { "\(name($0)) committed, so a lamp was lit" } ?? "A commit lit a lamp"
-        case .farm: text = "A compaction dug a farm plot"
+        case .farm: text = "A farm plot was dug"
         case .harvest: text = "A farm plot was harvested"
         case .fix(let clan): text = "\(name(clan)) fixed the failing tests"
         }

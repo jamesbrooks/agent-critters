@@ -23,6 +23,16 @@ The script prints each file's size. Set `VERBOSE=1` to also see when each intera
 
 You need Google Chrome, `ffmpeg` (`brew install ffmpeg`) and, for AVIF, `avifenc` (`brew install libavif`). Each Chrome run uses its own throwaway profile in a temp folder, which is deleted afterwards.
 
+## The village image
+
+`docs/village.png`, in the README's village section, comes from the app's own village renderer, not this rig. Remake it after changing how the village looks or how it's built:
+
+```sh
+swift build
+.build/debug/AgentCritters --village sample typical /tmp/day.json 7
+.build/debug/AgentCritters --village render /tmp/day.json docs/village.png --hour 18.5 --width 576 --scale 3
+```
+
 ## What's here
 
 - `engine.js` is the critter engine the site and the playground draw with: sprites, sizes, walking, drops and digs, interactions and the nine label styles. `docs/index.html`, `docs/studio.html` and `docs/editor.html` load this same file, so a change here shows up everywhere. The pixel style's font comes from `Sources/AgentCritters/Resources/PixelifySans.ttf`.

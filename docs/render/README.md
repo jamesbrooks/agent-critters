@@ -25,7 +25,7 @@ You need Google Chrome, `ffmpeg` (`brew install ffmpeg`) and, for AVIF, `avifenc
 
 ## The village image
 
-`docs/village.png`, in the README's village section, comes from the app's own village renderer, not this rig. Remake it after changing how the village looks or how it's built:
+`docs/village.png`, in the README's village section and on the site's home page, comes from the app's own village renderer, not this rig. Remake it after changing how the village looks or how it's built:
 
 ```sh
 swift build

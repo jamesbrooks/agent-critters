@@ -10,6 +10,7 @@ on:
       - docs/village.html
       - docs/village/*.js
       - docs/og.png
+      - docs/village.png
       - docs/render/engine.js
       - docs/render/choreo.js
       - Sources/AgentCritters/Resources/critters.json
@@ -36,7 +37,7 @@ jobs:
       - name: Assemble the site
         run: |
           mkdir -p _site/render _site/village
-          cp docs/index.html docs/studio.html docs/editor.html docs/village.html docs/og.png _site/
+          cp docs/index.html docs/studio.html docs/editor.html docs/village.html docs/og.png docs/village.png _site/
           cp docs/village/sim.js docs/village/art.js docs/village/page.js _site/village/
           cp docs/render/engine.js docs/render/choreo.js _site/render/
           cp Sources/AgentCritters/Resources/critters.json Sources/AgentCritters/Resources/PixelifySans.ttf _site/

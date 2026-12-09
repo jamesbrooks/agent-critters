@@ -33,6 +33,8 @@
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
   .wrap { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
 
+  .panel.village-shot { display: block; overflow: hidden; padding: 0; margin-bottom: 12px; }
+  .village-shot img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
   .top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
   .top .wrap { display: flex; gap: 18px; align-items: center; height: 54px; }
   .brand { font-weight: 700; color: var(--fg); text-decoration: none; margin-right: auto; white-space: nowrap; }
@@ -219,6 +221,16 @@
       <p class="muted">The playground puts the settings you can see together on one strip. Build the desktop you want and it hands you the commands to get it.</p>
       <p><a class="btn primary" href="studio.html" style="text-decoration:none;display:inline-block">Open the playground</a></p>
     </div>
+  </section>
+
+  <section id="village" aria-labelledby="village-h">
+    <div class="head">
+      <h2 id="village-h">Grow a village</h2>
+      <p class="muted">Turn on village mode and a small pixel village grows behind your critters from the day's work. Each repo your agents work in gets a home, commits light lamps and open new buildings, and the village starts over each morning while a few landmarks stay for good. It's off by default and new, so how fast it grows may change.</p>
+    </div>
+    <a class="panel village-shot" href="village.html"><img src="village.png" width="1728" height="192" alt="A small pixel village at night: a windmill, a well, a bell tower, a workshop, thatched huts and a brick bakery along a road of lamp posts, with farm plots, trees on the left and the sea on the right"></a>
+    <div class="cmd"><code>agent-critters config mode village</code><button type="button" data-copy>Copy</button></div>
+    <p class="muted"><a href="village.html">Watch an invented day, or replay your own</a> · <a href="https://github.com/jamesbrooks/agent-critters/blob/main/docs/VILLAGE.md">How the village works</a></p>
   </section>
 
   <section id="more" aria-labelledby="more-h">

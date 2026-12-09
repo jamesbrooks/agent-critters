@@ -45,7 +45,7 @@ import Testing
         var settings = Settings()
         settings.mode = .village
         let pond = PondView(frame: NSRect(x: 0, y: 0, width: 1512, height: 239), settings: settings, launch: Date())
-        #expect(pond.villageDot == 3 && pond.propDot == 1.5)
+        #expect(pond.villageDot == 3 && pond.propDot == max(1, (1.5 * pond.backingScale).rounded()) / pond.backingScale)
         #expect(pond.villageWidth == 504)
         let wide = PondView(frame: NSRect(x: 0, y: 0, width: 1728, height: 239), settings: settings, launch: Date())
         #expect(wide.villageWidth == 576)

@@ -9,10 +9,10 @@ enum VillageCLI {
     static let peekNotification = Notification.Name("net.jamesbrooks.agent-critters.village-peek")
 
     static func run(_ args: [String], store: DayStore = DayStore(), dayEnd: Int = Settings.load().villageDayEnd,
-                    now: Date = Date(), stripWidth: Int = defaultStripWidth) -> (status: Int32, text: String) {
+                    now: Date = Date(), calendar: Calendar = .current, stripWidth: Int = defaultStripWidth) -> (status: Int32, text: String) {
         switch args.first {
         case "ledger" where args.count == 1:
-            let day = VillageClock(dayEnd: dayEnd).slot(now).day
+            let day = VillageClock(dayEnd: dayEnd, calendar: calendar).slot(now).day
             guard let file = store.load(day) else { return (0, "No village ledger for \(day) yet.") }
             return (0, ledger(file))
         case "forget" where args.count == 1:

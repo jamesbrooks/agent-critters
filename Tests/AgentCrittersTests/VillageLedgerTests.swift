@@ -377,7 +377,7 @@ private func log(_ events: [WorkEvent], pending: [String: PendingTool] = [:]) ->
         let dir = try tempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
         let store = DayStore(base: dir)
-        #expect(VillageCLI.run(["ledger"], store: store, dayEnd: 4, now: at(9)).text == "No village ledger for 2026-12-02 yet.")
+        #expect(VillageCLI.run(["ledger"], store: store, dayEnd: 4, now: at(9), calendar: calendar).text == "No village ledger for 2026-12-02 yet.")
         var a = Counts()
         a.edits = 4
         a.agents = 2
@@ -388,7 +388,7 @@ private func log(_ events: [WorkEvent], pending: [String: PendingTool] = [:]) ->
         try store.save(DayFile(day: "2026-12-02", tz: "+10:30", seed: 1,
                                clans: ["k3f9a": ClanInfo(hamlet: "Mossbury", hue: 27), "k81c0": ClanInfo(hamlet: "Pebblewick", hue: 174)],
                                buckets: [Bucket(minute: 480, clan: "k3f9a", counts: a), Bucket(minute: 480, clan: "k81c0", counts: b)]))
-        let out = VillageCLI.run(["ledger"], store: store, dayEnd: 4, now: at(9))
+        let out = VillageCLI.run(["ledger"], store: store, dayEnd: 4, now: at(9), calendar: calendar)
         #expect(out.status == 0)
         #expect(out.text == """
         Village ledger for 2026-12-02

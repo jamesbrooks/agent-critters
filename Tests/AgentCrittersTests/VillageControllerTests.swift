@@ -138,6 +138,17 @@ import Testing
         #expect(live.working && live.blocked && live.commandRunning)
         #expect(live.lastTest == false && live.litClans == ["k3f9a"] && live.fires.isEmpty)
     }
+
+    @Test func firesOnlyBurnForCrittersWhoCanSitAtThem() {
+        let resting = ["a", "b"].map { id in
+            var agent = Agent(id: id, kind: .claude, state: .blocked(nil), title: id, folder: "x")
+            agent.signals = AgentSignals(clan: "k3f9a")
+            return agent
+        }
+        #expect(VillageLive(resting).fires == ["k3f9a"])
+        let apart = VillageLive(resting, fireside: [resting[0]])
+        #expect(apart.fires.isEmpty && apart.blocked)
+    }
 }
 
 @MainActor @Suite struct FlightTests {

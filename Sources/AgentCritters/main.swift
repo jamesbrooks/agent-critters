@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let peek = Peek()
     private lazy var hotKey = HotKey { [weak self] in self?.togglePeek() }
     private var homeStrip = 0
+    private var mainStrip = 0
     private var lastPoll = Date.distantPast
     private static let hiddenPoll = 10.0
 
@@ -131,7 +132,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         lastPoll = Date()
         if Self.demo {
             agents = DemoAgents.agents(at: Date().timeIntervalSince(launch), start: launch)
-            if fresh.mode == .village { village.update(today: DemoAgents.today(), agents: agents) }
+            if fresh.mode == .village { village.update(today: DemoAgents.today(), agents: agents, fireside: fireside) }
             refresh()
             return
         }
@@ -140,7 +141,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return }
             self.polling = false
             self.agents = agents
-            if self.settings.mode == .village { self.village.update(today: self.ledger.today, agents: agents) }
+            if self.settings.mode == .village { self.village.update(today: self.ledger.today, agents: agents, fireside: self.fireside) }
             self.refresh()
         }
     }
@@ -153,7 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let pond = window.contentView as? PondView
             pond?.village = pond.flatMap { displayed(on: $0, strip: i) }
             pond?.update(mine, settings: settings)
-            pond?.show(i == 0 ? notice : nil)
+            pond?.show(i == mainStrip ? notice : nil)
         }
     }
 
@@ -200,10 +201,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             window.orderFront(nil)
             return window
         }
-        homeStrip = Self.home(windows.map { $0.screen?.frame ?? .zero }, main: NSScreen.main?.frame, choice: settings.villageDisplay)
+        let frames = windows.map { $0.screen?.frame ?? .zero }, main = NSScreen.screens.first?.frame
+        homeStrip = Self.home(frames, main: main, choice: settings.villageDisplay)
+        mainStrip = Self.home(frames, main: main, choice: .main)
         refresh()
         showVillage(puffAt: nil)
         visibilityChanged()
+    }
+
+    /// The critters who can sit at the village's fires: all of them when mirrored, those on its display when split.
+    private var fireside: [Agent] {
+        Strips.agents(agents, strip: homeStrip, of: windows.count, spread: settings.spread)
     }
 
     /// The strips that show the village itself, the home strip first.
@@ -345,7 +353,7 @@ if CommandLine.arguments.dropFirst().first == "--critters" {
 if CommandLine.arguments.dropFirst().first == "--village" {
     let settings = Settings.load()
     let screens = Strips.screens(NSScreen.screens, displays: settings.displays)
-    let home = AppDelegate.home(screens.map(\.frame), main: NSScreen.main?.frame, choice: settings.villageDisplay)
+    let home = AppDelegate.home(screens.map(\.frame), main: NSScreen.screens.first?.frame, choice: settings.villageDisplay)
     let width = screens.indices.contains(home)
         ? PondView.villageWidth(points: screens[home].frame.width, scale: CGFloat(settings.scale), backing: screens[home].backingScaleFactor)
         : VillageCLI.defaultStripWidth

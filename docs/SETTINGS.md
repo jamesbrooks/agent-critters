@@ -26,7 +26,7 @@ defaults delete net.jamesbrooks.agent-critters               # put them all back
 ## displays
 
 - Type: word. Default: `main`.
-- Values: `main` (the main display), `portrait` (the first portrait display, or the main display if there isn't one), `all` (every display).
+- Values: `main` (the main display), `portrait` (every portrait display, or the main display if there isn't one), `all` (every display).
 - Example: `defaults write net.jamesbrooks.agent-critters displays all`, or `agent-critters config displays all`.
 
 ## spread
@@ -177,6 +177,7 @@ defaults delete net.jamesbrooks.agent-critters               # put them all back
 - Type: true/false. Default: `false`.
 - `false`: when a newer release is out, the update frog shows the command to run. `true`: the app runs `agent-critters update` itself as soon as it sees a newer release, and the frog says it's updating until the new build starts. If an update fails, it doesn't retry that release until the app restarts, and the frog goes back to showing the command. The output goes to `~/Library/Logs/AgentCritters/update.log`.
 - Only installed releases check for updates. Builds from source never show the frog.
+- With critters on several displays, the frog shows on the main one.
 - Example: `defaults write net.jamesbrooks.agent-critters autoUpdate -bool true`, or `agent-critters config autoUpdate true`.
 
 ## mode

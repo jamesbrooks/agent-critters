@@ -36,8 +36,8 @@ extension DayStore {
 }
 
 extension VillageLive {
-    /// The live signals from the agents on screen now.
-    init(_ agents: [Agent]) {
+    /// The live signals from the agents on screen now; fires burn for the clans resting among `fireside`.
+    init(_ agents: [Agent], fireside: [Agent]? = nil) {
         self.init()
         working = agents.contains { $0.state == .working }
         blocked = agents.contains { if case .blocked = $0.state { true } else { false } }
@@ -48,7 +48,7 @@ extension VillageLive {
             lastTest = true
         }
         litClans = Set(agents.filter { $0.state == .working }.compactMap { $0.signals?.clan })
-        fires = Campfire.burning(agents)
+        fires = Campfire.burning(fireside ?? agents)
     }
 }
 
@@ -116,7 +116,7 @@ final class VillageController {
     }
 
     /// Folds `today` again, renders the strip art if anything visible changed, and writes yesterday's postcard after a rollover.
-    func update(today: DayFile?, agents: [Agent], now: Date = Date()) {
+    func update(today: DayFile?, agents: [Agent], fireside: [Agent]? = nil, now: Date = Date()) {
         guard let today else { return clear() }
         if lastDay != today.day { store.prune(today: today.day) }
         if let lastDay, lastDay != today.day {
@@ -132,7 +132,7 @@ final class VillageController {
         let folded = VillageSim.fold(day: today, lifetime: lifetime)
         let before = village?.day == folded.day ? village?.events.count : nil
         village = folded
-        live = VillageLive(agents)
+        live = VillageLive(agents, fireside: fireside)
         if let before, hiddenSince == nil, reveal.isEmpty {
             for event in folded.events.dropFirst(before) {
                 if case .lamp(let clan) = event.kind { flew?(.lamp(clan: clan, x: event.x)) }

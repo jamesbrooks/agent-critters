@@ -34,35 +34,36 @@ import Testing
             District(clan: "k81c0", hamlet: "Pebblewick", hue: 174, x: 330, fireX: 310, level: .tent),
         ])
         #expect(v.buildings == [Building(civic: .well, x: 150)])
-        #expect(v.sites.isEmpty)
+        #expect(v.sites == [Site(blueprint: .home(clan: "k3f9a", level: .hut), x: 176, progress: 725.0 / 4400)])
         #expect(v.lamps == [Lamp(x: 162, clan: "k3f9a"), Lamp(x: 189, clan: "k3f9a"), Lamp(x: 316, clan: "k81c0")])
-        #expect(v.farms == [Farm(x: 80, growth: 110.0 / 600)])
-        #expect(v.stock == Stock(timber: 2, stone: 1, grain: 5))
-        #expect(v.next == NextBuild(blueprint: .home(clan: "k3f9a", level: .hut), cost: Stock(timber: 6, stone: 5, grain: 4), labour: 44, gate: nil))
+        #expect(v.farms == [Farm(x: 80, growth: 100.0 / 600)])
+        #expect(v.stock == Stock())
+        #expect(v.next == NextBuild(blueprint: .civic(.windmill), cost: Stock(timber: 8, stone: 8, grain: 18), labour: 84, gate: "5 commits today"))
         #expect(v.totals.commits == 4)
         #expect(v.events == [
             VillageEvent(minute: 540, kind: .pitched(clan: "k3f9a"), x: 176),
-            VillageEvent(minute: 540, kind: .pitched(clan: "k81c0"), x: 330),
             VillageEvent(minute: 540, kind: .lamp(clan: "k3f9a"), x: 162),
+            VillageEvent(minute: 540, kind: .started(.civic(.well)), x: 150),
             VillageEvent(minute: 540, kind: .finished(.home(clan: "k3f9a", level: .tent)), x: 176),
-            VillageEvent(minute: 540, kind: .finished(.home(clan: "k81c0", level: .tent)), x: 330),
             VillageEvent(minute: 555, kind: .lamp(clan: "k3f9a"), x: 189),
-            VillageEvent(minute: 555, kind: .started(.civic(.well)), x: 150),
+            VillageEvent(minute: 555, kind: .finished(.civic(.well)), x: 150),
+            VillageEvent(minute: 570, kind: .pitched(clan: "k81c0"), x: 330),
             VillageEvent(minute: 570, kind: .farm, x: 80),
             VillageEvent(minute: 570, kind: .lamp(clan: "k81c0"), x: 316),
-            VillageEvent(minute: 570, kind: .finished(.civic(.well)), x: 150),
+            VillageEvent(minute: 570, kind: .started(.home(clan: "k3f9a", level: .hut)), x: 176),
+            VillageEvent(minute: 570, kind: .finished(.home(clan: "k81c0", level: .tent)), x: 330),
         ])
     }
 
     @Test func foldingPartWayStopsAtThatSlot() throws {
         let v = VillageSim.fold(day: try Self.day(), lifetime: Lifetime(), through: 9 * 60 + 15)
-        #expect(v.buildings.isEmpty)
-        #expect(v.sites == [Site(blueprint: .civic(.well), x: 150, progress: 1500.0 / 2400)])
+        #expect(v.buildings == [Building(civic: .well, x: 150)])
+        #expect(v.sites.isEmpty)
         #expect(v.lamps.count == 2)
         #expect(v.farms.isEmpty)
         let empty = VillageSim.fold(day: try Self.day(), lifetime: Lifetime(), through: 8 * 60)
         #expect(empty.districts.isEmpty && empty.events.isEmpty && empty.totals.isEmpty)
-        #expect(empty.next == NextBuild(blueprint: .civic(.well), cost: Stock(timber: 3, stone: 6), labour: 24, gate: nil))
+        #expect(empty.next == NextBuild(blueprint: .civic(.well), cost: Stock(timber: 2, stone: 4), labour: 24, gate: nil))
     }
 
     @Test func foldIsDeterministicAndNeverUnbuilds() {
@@ -108,11 +109,12 @@ import Testing
         #expect(v.totals.workSec == 5 * 900)
     }
 
-    @Test func materialsAreCappedPerWorkingTime() {
+    @Test func materialsComeFromWorkingTimeTiltedByTheKindOfWork() {
         let spam = Self.counts { $0.edits = 500; $0.cmds = 500; $0.reads = 500; $0.subagents = 40; $0.testsPass = 30; $0.agents = 1; $0.workSec = 900 }
-        #expect(VillageSim.materials(spam) == Stock(timber: 4, stone: 4, grain: 2))
-        #expect(VillageSim.materials(Self.counts { $0.edits = 500; $0.agents = 1 }) == Stock())
-        #expect(VillageSim.materials(Self.counts { $0.edits = 500; $0.agents = 3; $0.workSec = 2700 }).timber == 5)
+        #expect(VillageSim.materialThirds(spam) == Stock(timber: 7, stone: 7, grain: 7))
+        #expect(VillageSim.materialThirds(Self.counts { $0.edits = 500; $0.agents = 1 }) == Stock())
+        #expect(VillageSim.materialThirds(Self.counts { $0.workSec = 1800 }) == Stock(timber: 15, stone: 15, grain: 15))
+        #expect(VillageSim.materialThirds(Self.counts { $0.cmds = 100; $0.workSec = 1800 }) == Stock(timber: 10, stone: 25, grain: 10))
 
         var day = DayFile(day: "2026-12-05", tz: "+00:00", seed: 1)
         day.buckets = [Bucket(minute: 600, clan: "k3f9a", counts: spam)]
@@ -120,12 +122,28 @@ import Testing
         #expect(v.stock.timber + v.stock.stone + v.stock.grain <= 10)
     }
 
+    @Test func onlyRealWorkSettlesAHomeAndWorkingTimeDigsFarms() {
+        var day = DayFile(day: "2026-12-07", tz: "+00:00", seed: 0)
+        let idle = Self.counts { $0.agents = 1; $0.idleSec = 900 }
+        let busy = Self.counts { $0.cmds = 40; $0.agents = 2; $0.workSec = 1800 }
+        day.buckets = (0..<4).flatMap { i in ["kaaaa", "kbbbb", "kcccc", "kdddd"].map { Bucket(minute: 240 + i * 15, clan: $0, counts: idle) } }
+        day.buckets += [Bucket(minute: 300, clan: "keeee", counts: Self.counts { $0.agents = 1; $0.workSec = 600 })]
+        day.buckets += [Bucket(minute: 315, clan: "keeee", counts: Self.counts { $0.agents = 1; $0.workSec = 300 })]
+        day.buckets += (0..<6).map { Bucket(minute: 540 + $0 * 15, clan: "kffff", counts: busy) }
+        day.buckets += [Bucket(minute: 600, clan: "kgggg", counts: Self.counts { $0.agents = 1; $0.commits = 1 })]
+        let v = VillageSim.fold(day: day, lifetime: Lifetime())
+        #expect(v.districts.map(\.clan) == ["keeee", "kffff", "kgggg"])
+        #expect(v.events.first { $0.kind == .pitched(clan: "keeee") }?.minute == 315)
+        #expect(v.farms.count == 2)
+        #expect(v.events.filter { $0.kind == .farm }.map(\.minute) == [570, 615])
+    }
+
     @Test func gatesBlockUntilMet() {
         var day = DayFile(day: "2026-12-06", tz: "+00:00", seed: 1)
         let busy = Self.counts { $0.edits = 9; $0.cmds = 9; $0.reads = 9; $0.agents = 3; $0.workSec = 2700 }
         day.buckets = (0..<20).map { Bucket(minute: 540 + $0 * 15, clan: "k3f9a", counts: busy) }
         let v = VillageSim.fold(day: day, lifetime: Lifetime())
-        #expect(v.buildings == [Building(civic: .well, x: 150)])
+        #expect(v.buildings.map(\.civic) == [.well, .bakery])
         #expect(v.districts.map(\.level) == [.tent])
         #expect(v.next?.blueprint == .civic(.windmill))
         #expect(v.next?.gate == "5 commits today")
@@ -138,7 +156,7 @@ import Testing
         #expect(earlier.districts.map(\.level) == [.tent])
         for i in [2, 4, 6, 8, 10] { day.buckets[i].counts.commits = 1 }
         let opened = VillageSim.fold(day: day, lifetime: Lifetime())
-        #expect(opened.buildings.map(\.civic) == [.well, .windmill])
+        #expect(opened.buildings.map(\.civic) == [.well, .bakery, .windmill])
         #expect(opened.districts.map(\.level) == [.cottage])
         #expect(opened.events.contains(VillageEvent(minute: 690, kind: .started(.civic(.windmill)), x: VillageLayout.plan(seed: 1).civicX(.windmill))))
 
@@ -190,9 +208,9 @@ import Testing
         day.buckets = (0..<8).map { Bucket(minute: 540 + $0 * 15, clan: "k3f9a", counts: work) }
         let v = VillageSim.fold(day: day, lifetime: life)
         #expect(v.project == .library)
-        #expect(v.fund == Stock(timber: 6, stone: 6, grain: 6))
+        #expect(v.fund == Stock(timber: 9, stone: 9, grain: 10))
         #expect(v.events.first { $0.kind == .started(.civic(.library)) }?.minute == 540)
-        #expect(v.sites.last == Site(blueprint: .civic(.library), x: 232, progress: 18.0 / 660))
+        #expect(v.sites.last == Site(blueprint: .civic(.library), x: 232, progress: 28.0 / 660))
     }
 
     @Test func eachDaySeedArrangesTheVillage() {
@@ -247,7 +265,7 @@ import Testing
         #expect(firstCivic(day { _ in }) == .windmill)
         #expect(firstCivic(day { $0.testsPass = 4 }) == .workshop)
         #expect(firstCivic(day { $0.waits = 4 }) == .bell)
-        #expect(VillageSim.favour(.bakery, Self.counts { $0.reads = 500 }, farms: 4) == 1000)
+        #expect(VillageSim.favour(.bakery, Counts(), farms: 4) == 1000)
         #expect(VillageSim.favour(.well, Self.counts { $0.commits = 9 }, farms: 0) == 0)
     }
 

@@ -78,13 +78,14 @@ export const bpKey = b => b.civic || `${b.clan}.${b.level}`;
 export const Sim = {
   workRate: 100, doneRate: 50, idleRate: 15,
   builderCap: 3 * 15 * 100,
-  ripe: 600, harvestGrain: 4, tithe: 6,
+  ripe: 600, harvestGrain: 2, tithe: 6,
+  materialSec: 360, plotSec: 5400, settleSec: 900,
 
   cost(b) {
     const c = (t, s, g, l) => ({ stock: stock(t, s, g), labour: l });
-    if (!b.civic) return [c(0, 0, 0, 0), c(0, 0, 0, 5), c(6, 5, 4, 44), c(8, 8, 8, 60), c(50, 40, 20, 220)][b.level];
+    if (!b.civic) return [c(0, 0, 0, 0), c(0, 0, 0, 5), c(5, 4, 6, 44), c(6, 6, 12, 60), c(40, 32, 36, 220)][b.level];
     return {
-      well: c(3, 6, 0, 24), windmill: c(10, 10, 16, 84), workshop: c(10, 10, 14, 80), bell: c(10, 18, 6, 88), bakery: c(18, 14, 14, 112),
+      well: c(2, 4, 0, 24), windmill: c(8, 8, 18, 84), workshop: c(8, 8, 16, 80), bell: c(8, 14, 10, 88), bakery: c(12, 10, 22, 112),
       library: c(200, 220, 240, 0), dock: c(260, 300, 320, 0), lighthouse: c(320, 440, 360, 0), bridge: c(440, 560, 400, 0),
     }[b.civic];
   },
@@ -111,7 +112,7 @@ export const Sim = {
   },
 
   lead: 50,
-  typicalDay: { commits: 14, tests: 17, waits: 12, reads: 500, farms: 4 },
+  typicalDay: { commits: 14, tests: 17, waits: 12, farms: 4 },
 
   // How much today's work so far favours a daily civic building, in thousandths of a typical day's worth.
   favour(civic, today, farms) {
@@ -120,17 +121,20 @@ export const Sim = {
       case "windmill": return idiv(today.commits * 1000, t.commits);
       case "workshop": return idiv((today.testsPass + today.testsFail) * 1000, t.tests);
       case "bell": return idiv(today.waits * 1000, t.waits);
-      case "bakery": return idiv(idiv(today.reads * 1000, t.reads) + idiv(farms * 1000, t.farms), 2);
+      case "bakery": return idiv(farms * 1000, t.farms);
       default: return 0;
     }
   },
 
   labour: c => idiv(c.workSec * 100 + c.doneSec * 50 + c.idleSec * 15, 60),
 
-  materials(c) {
-    const agents = Math.max(1, c.agents);
-    const cap = Math.min(idiv(3 * agents + 1, 2), idiv(c.workSec + 300, 600));
-    return stock(Math.min(c.edits, cap) + Math.min(c.subagents, cap), Math.min(c.cmds, cap) + 2 * Math.min(c.testsPass, agents), Math.min(c.reads, cap));
+  // Materials one bucket earns, in thirds: two thirds of a working time's pay split evenly, a third by the kinds of work done.
+  materialThirds(c) {
+    const w = stock(c.edits + c.subagents, c.cmds + c.testsPass + c.testsFail, c.reads);
+    const total = stockTotal(w);
+    const out = stock();
+    for (const k of KINDS) out[k] = idiv(2 * c.workSec + (total > 0 ? idiv(3 * c.workSec * w[k], total) : c.workSec), Sim.materialSec);
+    return out;
   },
 
   // The village after folding the day's buckets up to and including minute `through` (null for the whole day).
@@ -180,7 +184,7 @@ class Fold {
     this.day = day; this.life = life;
     this.village = { width: Layout.width, day: day.day, districts: [], buildings: [], sites: [], lamps: [], farms: [], stock: stock(), events: [],
       next: null, totals: counts(), project: null, fund: stock() };
-    this.today = counts(); this.todayClans = new Map(); this.seen = new Set(); this.work = [];
+    this.today = counts(); this.todayClans = new Map(); this.thirds = stock(); this.plotsDug = 0; this.work = [];
     this.built = new Set(life.landmarks); this.growth = []; this.districtLamps = new Map(); this.roadLamps = 0;
     this.clanCommits = new Map(); this.plan = Layout.plan(day.seed ?? 0);
     this.project = null; this.fund = stock(); this.titheCarry = stock();
@@ -197,10 +201,15 @@ class Fold {
   note(minute, event, x) { this.village.events.push({ minute, ...event, x }); }
 
   step(minute, slot) {
+    for (const [clan, c] of slot) {
+      addCounts(this.today, c);
+      if (!this.todayClans.has(clan)) this.todayClans.set(clan, counts());
+      addCounts(this.todayClans.get(clan), c);
+    }
     for (const [clan] of slot) {
-      if (this.seen.has(clan)) continue;
-      this.seen.add(clan);
-      if (this.village.districts.length >= Layout.homeSpots.length) continue;
+      if (this.districtX(clan) != null || this.village.districts.length >= Layout.homeSpots.length) continue;
+      const c = this.todayClans.get(clan);
+      if (c.workSec < Sim.settleSec && c.commits === 0) continue;
       const x = this.plan.homeSpots[this.village.districts.length];
       const info = this.day.clans[clan];
       this.village.districts.push({ clan, hamlet: info?.hamlet ?? clan, hue: info?.hue ?? 0, x, fireX: x + Layout.fireOffset, level: HOME.none });
@@ -208,16 +217,17 @@ class Fold {
       this.work.push({ blueprint: tent, x, done: 0, need: Sim.cost(tent).labour * 100 });
       this.note(minute, { kind: "pitched", clan }, x);
     }
-
-    for (const [clan, c] of slot) {
-      addCounts(this.today, c);
-      if (!this.todayClans.has(clan)) this.todayClans.set(clan, counts());
-      addCounts(this.todayClans.get(clan), c);
-    }
     this.pickProject(minute);
 
+    while (this.plotsDug < idiv(this.today.workSec, Sim.plotSec)) {
+      this.plotsDug++;
+      this.dig(minute);
+    }
     for (const [clan, c] of slot) {
-      this.earn(Sim.materials(c));
+      const t = Sim.materialThirds(c);
+      for (const k of KINDS) this.thirds[k] += t[k];
+      this.earn(stock(idiv(this.thirds.timber, 3), idiv(this.thirds.stone, 3), idiv(this.thirds.grain, 3)));
+      for (const k of KINDS) this.thirds[k] %= 3;
       for (let n = 0; n < c.commits; n++) {
         const made = (this.clanCommits.get(clan) ?? 0) + 1;
         this.clanCommits.set(clan, made);

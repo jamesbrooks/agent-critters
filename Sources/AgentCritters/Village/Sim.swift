@@ -10,9 +10,14 @@ enum VillageSim {
     static let builderCap = 3 * 15 * workRate
     /// A farm plot ripens after this much growth; each slot with anyone present adds 100, spare hands add up to 50 more.
     static let ripe = 600
-    static let harvestGrain = 4
+    static let harvestGrain = 2
     /// A landmark under way takes one in this many of every material earned.
     static let tithe = 6
+    /// Every this many working seconds earn one of each material, and dig a farm plot every `plotSec`.
+    static let materialSec = 360
+    static let plotSec = 5400
+    /// A repo gets a home once it has this many working seconds today, or a commit.
+    static let settleSec = 900
 
     /// Daily civic buildings in build order. Landmarks are built across days, one at a time, in `landmarkOrder`.
     static let civicOrder: [Civic] = [.well, .windmill, .workshop, .bell, .bakery]
@@ -31,17 +36,17 @@ enum VillageSim {
             switch level {
             case .none: return c(0, 0, 0, 0)
             case .tent: return c(0, 0, 0, 5)
-            case .hut: return c(6, 5, 4, 44)
-            case .cottage: return c(8, 8, 8, 60)
-            case .house: return c(50, 40, 20, 220)
+            case .hut: return c(5, 4, 6, 44)
+            case .cottage: return c(6, 6, 12, 60)
+            case .house: return c(40, 32, 36, 220)
             }
         case .civic(let civic):
             switch civic {
-            case .well: return c(3, 6, 0, 24)
-            case .windmill: return c(10, 10, 16, 84)
-            case .workshop: return c(10, 10, 14, 80)
-            case .bell: return c(10, 18, 6, 88)
-            case .bakery: return c(18, 14, 14, 112)
+            case .well: return c(2, 4, 0, 24)
+            case .windmill: return c(8, 8, 18, 84)
+            case .workshop: return c(8, 8, 16, 80)
+            case .bell: return c(8, 14, 10, 88)
+            case .bakery: return c(12, 10, 22, 112)
             case .library: return c(200, 220, 240, 0)
             case .dock: return c(260, 300, 320, 0)
             case .lighthouse: return c(320, 440, 360, 0)
@@ -90,7 +95,7 @@ enum VillageSim {
     static let lead = 50
 
     /// About what a typical 4-hour, 4-agent day counts of each kind, so no one kind swamps the others when the day's work picks a building.
-    static let typicalDay = (commits: 14, tests: 17, waits: 12, reads: 500, farms: 4)
+    static let typicalDay = (commits: 14, tests: 17, waits: 12, farms: 4)
 
     /// How much today's work so far favours a daily civic building, in thousandths of a typical day's worth.
     static func favour(_ civic: Civic, _ today: Counts, farms: Int) -> Int {
@@ -99,7 +104,7 @@ enum VillageSim {
         case .windmill: return today.commits * 1000 / t.commits
         case .workshop: return (today.testsPass + today.testsFail) * 1000 / t.tests
         case .bell: return today.waits * 1000 / t.waits
-        case .bakery: return (today.reads * 1000 / t.reads + farms * 1000 / t.farms) / 2
+        case .bakery: return farms * 1000 / t.farms
         default: return 0
         }
     }
@@ -109,13 +114,16 @@ enum VillageSim {
         (c.workSec * workRate + c.doneSec * doneRate + c.idleSec * idleRate) / 60
     }
 
-    /// Materials one bucket earns: at most one of each kind per 10 working minutes, whatever the raw counts.
-    static func materials(_ c: Counts) -> Stock {
-        let agents = max(1, c.agents)
-        let cap = min((3 * agents + 1) / 2, (c.workSec + 300) / 600)
-        return Stock(timber: min(c.edits, cap) + min(c.subagents, cap),
-                     stone: min(c.cmds, cap) + 2 * min(c.testsPass, agents),
-                     grain: min(c.reads, cap))
+    /// Materials one bucket earns, in thirds: working time pays one of each kind per `materialSec`, two thirds of it split evenly and a third by the kinds of work done (edits and subagents timber, commands and tests stone, reads grain).
+    static func materialThirds(_ c: Counts) -> Stock {
+        let weights = Stock(timber: c.edits + c.subagents, stone: c.cmds + c.testsPass + c.testsFail, grain: c.reads)
+        let total = weights.total
+        var out = Stock()
+        for kind in Stock.kinds {
+            let tilt = total > 0 ? 3 * c.workSec * weights[keyPath: kind] / total : c.workSec
+            out[keyPath: kind] = (2 * c.workSec + tilt) / materialSec
+        }
+        return out
     }
 
     /// The village after folding the day's buckets up to and including minute `through` (nil for the whole day).
@@ -145,6 +153,10 @@ extension Stock {
 
     static func - (a: Stock, b: Stock) -> Stock {
         Stock(timber: a.timber - b.timber, stone: a.stone - b.stone, grain: a.grain - b.grain)
+    }
+
+    static func + (a: Stock, b: Stock) -> Stock {
+        Stock(timber: a.timber + b.timber, stone: a.stone + b.stone, grain: a.grain + b.grain)
     }
 }
 
@@ -181,7 +193,8 @@ private struct Fold {
     var village: Village
     var today = Counts()
     var todayClans: [String: Counts] = [:]
-    var seen: Set<String> = []
+    var thirds = Stock()
+    var plotsDug = 0
     var work: [Work] = []
     var built: Set<Civic>
     var growth: [Int] = []
@@ -219,9 +232,13 @@ private struct Fold {
     }
 
     mutating func step(minute: Int, slot: [(key: String, value: Counts)]) {
-        for (clan, _) in slot where !seen.contains(clan) {
-            seen.insert(clan)
-            guard village.districts.count < VillageLayout.maxDistricts else { continue }
+        for (clan, c) in slot {
+            today += c
+            todayClans[clan, default: Counts()] += c
+        }
+        for (clan, _) in slot where districtX(clan) == nil && village.districts.count < VillageLayout.maxDistricts {
+            let c = todayClans[clan]!
+            guard c.workSec >= VillageSim.settleSec || c.commits > 0 else { continue }
             let x = plan.homeSpots[village.districts.count]
             let info = day.clans[clan]
             village.districts.append(District(clan: clan, hamlet: info?.hamlet ?? clan, hue: info?.hue ?? 0,
@@ -229,15 +246,16 @@ private struct Fold {
             work.append(Work(blueprint: .home(clan: clan, level: .tent), x: x, need: VillageSim.cost(.home(clan: clan, level: .tent)).labour * 100))
             note(minute, .pitched(clan: clan), x)
         }
-
-        for (clan, c) in slot {
-            today += c
-            todayClans[clan, default: Counts()] += c
-        }
         pickProject(minute)
 
+        while plotsDug < today.workSec / VillageSim.plotSec {
+            plotsDug += 1
+            dig(minute)
+        }
         for (clan, c) in slot {
-            earn(VillageSim.materials(c))
+            thirds = thirds + VillageSim.materialThirds(c)
+            earn(Stock(timber: thirds.timber / 3, stone: thirds.stone / 3, grain: thirds.grain / 3))
+            thirds = Stock(timber: thirds.timber % 3, stone: thirds.stone % 3, grain: thirds.grain % 3)
             for _ in 0..<c.commits {
                 clanCommits[clan, default: 0] += 1
                 if clanCommits[clan]! % 2 == 1 { lamp(minute, clan) }

@@ -87,7 +87,7 @@ enum Updater {
             "RunAtLoad": true,
             "StandardOutPath": log,
             "StandardErrorPath": log,
-            "EnvironmentVariables": ["HOME": home, "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"],
+            "EnvironmentVariables": ["HOME": home, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"],
         ]
     }
 

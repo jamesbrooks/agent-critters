@@ -12,12 +12,7 @@ main() {
 
   cli=$(mktemp)
   trap 'rm -f "$cli"' EXIT
-  if command -v gh >/dev/null && gh auth status --hostname github.com >/dev/null 2>&1 &&
-    gh api "repos/$repo/contents/scripts/agent-critters?ref=$ref" -H "Accept: application/vnd.github.raw" >"$cli" 2>/dev/null; then
-    :
-  elif curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} -o "$cli" "https://raw.githubusercontent.com/$repo/$ref/scripts/agent-critters"; then
-    :
-  else
+  if ! curl -fsSL -o "$cli" "https://raw.githubusercontent.com/$repo/$ref/scripts/agent-critters"; then
     echo "install.sh: couldn't download agent-critters from $repo. Check your internet connection and try again." >&2
     exit 1
   fi

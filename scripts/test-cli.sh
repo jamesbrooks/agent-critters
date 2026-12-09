@@ -9,7 +9,7 @@ work=$(mktemp -d)
 real_prefs=$HOME/Library/Preferences
 export HOME=$work/home AGENT_CRITTERS_LABEL=net.jamesbrooks.agent-critters.test-$$ AGENT_CRITTERS_REPO=invalid/invalid
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
-unset GITHUB_TOKEN AGENT_CRITTERS_APPS AGENT_CRITTERS_BIN AGENT_CRITTERS_LATEST
+unset AGENT_CRITTERS_APPS AGENT_CRITTERS_BIN AGENT_CRITTERS_LATEST
 mkdir -p "$HOME"
 app=$HOME/Applications/AgentCritters.app
 plist=$HOME/Library/LaunchAgents/$AGENT_CRITTERS_LABEL.plist

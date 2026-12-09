@@ -76,9 +76,8 @@ Install options:
   --app PATH    Use an app you built yourself at PATH instead of downloading one
   --no-start    Don't start it now (install, update)
 
-Downloads use the GitHub CLI (gh) when it's logged in, otherwise curl (with
-GITHUB_TOKEN if set). Exit codes: 0 ok, 1 failed, 2 bad usage, 3 not running
-or not installed (status).
+Exit codes: 0 ok, 1 failed, 2 bad usage, 3 not running or not installed
+(status).
 EOF
 }
 
@@ -119,10 +118,6 @@ check_macos() {
   [ "${version%%.*}" -ge 14 ] || die "Agent Critters needs macOS 14 or later (this Mac has $version)"
 }
 
-have_gh() { command -v gh >/dev/null && gh auth status --hostname github.com >/dev/null 2>&1; }
-
-auth_header() { echo "Authorization: Bearer $GITHUB_TOKEN"; }
-
 no_access() {
   die "couldn't get a release from $REPO. Check your internet connection, and that it has a release: https://github.com/$REPO/releases"
 }
@@ -130,48 +125,17 @@ no_access() {
 latest_tag() {
   if [ -n "${AGENT_CRITTERS_LATEST:-}" ]; then echo "$AGENT_CRITTERS_LATEST"; return; fi
   local tag
-  if have_gh && tag=$(gh release view --repo "$REPO" --json tagName --jq .tagName 2>/dev/null); then
-    echo "$tag"; return
-  fi
-  if [ -n "${GITHUB_TOKEN:-}" ]; then
-    curl -fsSL -H "$(auth_header)" "https://api.github.com/repos/$REPO/releases/latest" | plutil -extract tag_name raw -o - - 2>/dev/null && return
-  else
-    tag=$(curl -fsSI "https://github.com/$REPO/releases/latest" 2>/dev/null | tr -d '\r' | sed -n 's|^[Ll]ocation: .*/releases/tag/||p')
-    [ -n "$tag" ] && { echo "$tag"; return; }
-  fi
-  return 1
+  tag=$(curl -fsSI "https://github.com/$REPO/releases/latest" 2>/dev/null | tr -d '\r' | sed -n 's|^[Ll]ocation: .*/releases/tag/||p')
+  [ -n "$tag" ] && echo "$tag"
 }
 
 download() {
   local tag=$1 dir=$2
   say "Downloading ${tag:-the latest release} from $REPO"
-  if have_gh; then
-    gh release download ${tag:+"$tag"} --repo "$REPO" --pattern "$ASSET" --pattern "$ASSET.sha256" --dir "$dir" && return
-    echo "gh couldn't download it, trying curl" >&2
-  fi
-  if [ -n "${GITHUB_TOKEN:-}" ]; then
-    download_api "$tag" "$dir" && return
-  else
-    local base="https://github.com/$REPO/releases/latest/download"
-    [ -z "$tag" ] || base="https://github.com/$REPO/releases/download/$tag"
-    curl -fsSL -o "$dir/$ASSET" "$base/$ASSET" && curl -fsSL -o "$dir/$ASSET.sha256" "$base/$ASSET.sha256" && return
-  fi
+  local base="https://github.com/$REPO/releases/latest/download"
+  [ -z "$tag" ] || base="https://github.com/$REPO/releases/download/$tag"
+  curl -fsSL -o "$dir/$ASSET" "$base/$ASSET" && curl -fsSL -o "$dir/$ASSET.sha256" "$base/$ASSET.sha256" && return
   no_access
-}
-
-download_api() {
-  local tag=$1 dir=$2 path=latest name i url found
-  [ -z "$tag" ] || path="tags/$tag"
-  curl -fsSL -H "$(auth_header)" -o "$dir/release.json" "https://api.github.com/repos/$REPO/releases/$path" || return 1
-  for name in "$ASSET" "$ASSET.sha256"; do
-    i=0 found=""
-    while url=$(plutil -extract "assets.$i.url" raw -o - "$dir/release.json" 2>/dev/null); do
-      if [ "$(plutil -extract "assets.$i.name" raw -o - "$dir/release.json")" = "$name" ]; then found=$url; break; fi
-      i=$((i + 1))
-    done
-    [ -n "$found" ] || { echo "the release has no $name" >&2; return 1; }
-    curl -fsSL -H "$(auth_header)" -H "Accept: application/octet-stream" -o "$dir/$name" "$found" || return 1
-  done
 }
 
 # launchd can refuse a bootstrap right after a bootout, so retry briefly.

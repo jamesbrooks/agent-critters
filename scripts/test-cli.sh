@@ -124,6 +124,9 @@ expect "critters takes no arguments" 2 "takes no arguments" -- "$cli" critters a
 expect "village ledger runs the app" 0 "^village: --village ledger$" -- "$cli" village ledger
 expect "village passes other commands on" 0 "^village: --village peek now$" -- "$cli" village peek now
 expect "village forget --yes" 0 "^village: --village forget$" -- "$cli" village forget --yes
+plutil -replace CFBundleVersion -string 7 "$app/Contents/Info.plist"
+expect "village needs build-8" 1 "has no village" -- "$cli" village ledger
+plutil -replace CFBundleVersion -string 8 "$app/Contents/Info.plist"
 expect "village forget asks first" 0 "Kept the village files" -- sh -c 'echo n | "$1" village forget' sh "$cli"
 expect "village forget when told yes" 0 "village: --village forget" -- sh -c 'echo y | "$1" village forget' sh "$cli"
 check "no quarantine left" '! xattr -r "$app" | grep -q com.apple.quarantine'

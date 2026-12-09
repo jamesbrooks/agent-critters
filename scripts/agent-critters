@@ -512,7 +512,9 @@ cmd_village() {
     fi
   fi
   app=$(current_app) || die "Agent Critters isn't installed. Run: agent-critters install"
-  grep -qa -- --village "$app/$EXE" || die "this version of the app has no village. Run: agent-critters update"
+  local build
+  build=$(build_of "$app")
+  [ "$build" = 0 ] || [ "$build" -ge 8 ] || die "this version of the app has no village. Run: agent-critters update"
   "$app/$EXE" --village "$sub" "$@"
 }
 

@@ -45,6 +45,22 @@ import Testing
         #expect(changes == 2)
     }
 
+    @Test func rendersArtForEveryStripWidth() {
+        let c = VillageController(store: store())
+        var changes = 0
+        c.changed = { _ in changes += 1 }
+        c.widths = [576, 853, 576]
+        c.update(today: SampleDays.make(.medium, seed: 3, day: "2026-12-02"), agents: [])
+        #expect(c.arts.keys.sorted() == [576, 853] && changes == 1)
+        #expect(c.arts[576]?.art.image.width == 576 && c.arts[853]?.art.image.width == 853)
+        #expect(c.width == 576 && c.art?.image.width == 576 && c.artHash == c.arts[576]?.hash)
+        #expect(c.displayed?.width == 576 && c.displayed(width: 853)?.width == 853)
+        c.widths = [576]
+        #expect(c.arts.keys.sorted() == [576] && changes == 1)
+        c.widths = [576, 640]
+        #expect(c.arts[640] != nil && changes == 2)
+    }
+
     @Test func revealsWhatHappenedWhileHidden() {
         let c = VillageController(store: store())
         var puffs: [Int] = []
@@ -146,6 +162,10 @@ import Testing
         a.signals?.lastPassAt = Date(timeIntervalSinceReferenceDate: 2)
         c.update(today: cut(16 * 60), agents: [a])
         #expect(flights == [.stones(agent: "a", x: VillageLayout.storeX)])
+        c.widths = [853]
+        a.signals?.lastPassAt = Date(timeIntervalSinceReferenceDate: 3)
+        c.update(today: cut(16 * 60), agents: [a])
+        #expect(flights.last == .stones(agent: "a", x: VillageLayout.storeX))
     }
 
     @Test func flyersArcAndLand() {

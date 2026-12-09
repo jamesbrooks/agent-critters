@@ -65,26 +65,29 @@ final class VillageController {
     private(set) var village: Village?
     /// What the strip shows; behind `village` only while a reveal plays.
     private(set) var shown: Village?
-    /// The home strip's width in village pixels; the village is laid out across all of it.
-    var width = VillageLayout.width {
-        didSet { if width != oldValue { renderKey = nil; render(now: Date()) } }
+    /// The width in village pixels of each strip that shows the village, the home strip's first. The village is laid out across all of each one.
+    var widths = [VillageLayout.width] {
+        didSet { if widths != oldValue { renderKey = nil; render(now: Date()) } }
     }
-    /// What the strip draws: `shown` widened to the strip, the sim's world against the shore and frontier to its left.
-    var displayed: Village? { shown?.widened(to: width) }
+    var width: Int { widths.first ?? VillageLayout.width }
+    /// What a strip draws: `shown` widened to the strip, the sim's world against the shore and frontier to its left.
+    func displayed(width: Int) -> Village? { shown?.widened(to: width) }
+    var displayed: Village? { displayed(width: width) }
 
-    func x(_ art: Int) -> Int { Village.widen(art, to: width) }
     private(set) var live = VillageLive()
-    private(set) var art: StripArt?
-    private(set) var artHash: UInt64 = 0
+    /// The strip art for each of `widths`, with a hash of what it shows.
+    private(set) var arts: [Int: (art: StripArt, hash: UInt64)] = [:]
+    var art: StripArt? { arts[width]?.art }
+    var artHash: UInt64 { arts[width]?.hash ?? 0 }
     private var day: DayFile?
     private var hiddenSince: Date?
     private var eventsWhenHidden = 0
     private var reveal: [VillageEvent] = []
     private var revealTimer: Timer?
     private var lastDay: String?
-    /// Called when the strip should show new art, and with an x (art pixels) to puff at for a reveal.
+    /// Called when the strips should show new art, and with an x to puff at for a reveal, in the sim's world before widening.
     var changed: ((Int?) -> Void)?
-    /// A milestone to throw at the village: a lamp for a commit (from a clan's critter), or stones for a pass (from an agent).
+    /// A milestone to throw at an x in the sim's world: a lamp for a commit (from a clan's critter), or stones for a pass (from an agent).
     enum Flight: Equatable {
         case lamp(clan: String?, x: Int)
         case stones(agent: String, x: Int)
@@ -107,8 +110,7 @@ final class VillageController {
         reveal = []
         village = nil
         shown = nil
-        art = nil
-        artHash = 0
+        arts = [:]
         renderKey = nil
         day = nil
     }
@@ -133,13 +135,13 @@ final class VillageController {
         live = VillageLive(agents)
         if let before, hiddenSince == nil, reveal.isEmpty {
             for event in folded.events.dropFirst(before) {
-                if case .lamp(let clan) = event.kind { flew?(.lamp(clan: clan, x: x(event.x))) }
+                if case .lamp(let clan) = event.kind { flew?(.lamp(clan: clan, x: event.x)) }
             }
         }
         for agent in agents {
             guard let pass = agent.signals?.lastPassAt else { continue }
             if let seen = passes[agent.id], pass > seen, hiddenSince == nil, let store = folded.store {
-                flew?(.stones(agent: agent.id, x: x(store)))
+                flew?(.stones(agent: agent.id, x: store))
             }
             passes[agent.id] = pass
         }
@@ -171,17 +173,20 @@ final class VillageController {
     private var renderKey: RenderKey?
 
     private func render(now: Date) {
-        guard let shown = displayed else { return }
+        guard let shown else { return }
         let hour = clock(now), season = Season.current(date: now)
         let key = RenderKey(shown, live: live, time: TimeOfDay(hour: hour), season: season)
-        guard key != renderKey || art == nil else { return }
+        guard key != renderKey || arts.isEmpty else { return }
         renderKey = key
-        let next = VillageArt.strip(village: shown, live: live, hour: hour, season: season)
-        let hash = next.flattened().contentHash ^ UInt64(truncatingIfNeeded: next.parts.map { $0.active ? 1 : 0 }.reduce(0) { $0 * 2 + $1 })
-        art = next
-        guard hash != artHash else { return }
-        artHash = hash
-        changed?(nil)
+        var next: [Int: (art: StripArt, hash: UInt64)] = [:]
+        for width in widths where next[width] == nil {
+            let art = VillageArt.strip(village: shown.widened(to: width), live: live, hour: hour, season: season)
+            let hash = art.flattened().contentHash ^ UInt64(truncatingIfNeeded: art.parts.map { $0.active ? 1 : 0 }.reduce(0) { $0 * 2 + $1 })
+            next[width] = (art, hash)
+        }
+        let same = next.allSatisfy { arts[$0.key]?.hash == $0.value.hash }
+        arts = next
+        if !same { changed?(nil) }
     }
 
     /// Today's sunrise and sunset; tests swap it for a fixed one.
@@ -231,7 +236,7 @@ final class VillageController {
         let event = reveal.removeFirst()
         shown = reveal.isEmpty ? village : VillageSim.fold(day: day, lifetime: lifetime, through: event.minute)
         render(now: Date())
-        changed?(x(event.x))
+        changed?(event.x)
         if reveal.isEmpty {
             revealTimer?.invalidate()
             revealTimer = nil

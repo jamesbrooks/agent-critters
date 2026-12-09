@@ -24,7 +24,7 @@ agent-critters config mode simple     # back to plain critters
 - **Landmarks** (a library, harbour, lighthouse and bridge) open on your work over all days, take a sixth of the materials you earn while one is going up, and stand for good once finished. The library takes about three weeks of ordinary working days, less if your days are busy.
 - **The shore and the frontier.** The village always sits against the sea on the right edge of its display. A narrow strip of water is there from the first day, and it grows into a harbour once the dock or lighthouse goes up. On a wider display, the extra ground to the left is frontier running inland to a line of trees, with a few wild trees and bushes scattered over it.
 - **Narrow displays.** The village needs about 1,512 points at the default scale. On a narrower display, such as a 13-inch MacBook Air, it's drawn a screen pixel smaller (2.5 points, the critters' own size in village mode) so the whole village fits, sea included.
-- **Other displays.** A display to the right of the village's one carries the sea on for a little, then a beach, then the road and fields. A display to its left shows the road and fields only.
+- **Other displays.** With critters on several displays, the village follows `spread`. With `mirror`, the default, every display shows the whole village, laid out to its own width. With `split`, one display holds the village (`villageDisplay` picks which) and the rest show its outskirts: a display to its right carries the sea on for a little, then a beach, then the road and fields, and a display to its left shows the road and fields only.
 
 ## The peek
 
@@ -41,7 +41,7 @@ agent-critters village forget                 # delete everything the village ha
 
 ## Settings
 
-`mode`, `villageDayEnd` (the hour the village's day ends, 4 am by default, so late nights count to the day before), `villageKey`, `villageDisplay` (which display holds the village when you have several) and `villageExtras` (ducklings, flying stones and the morning slide, off by default). See [SETTINGS.md](SETTINGS.md).
+`mode`, `villageDayEnd` (the hour the village's day ends, 4 am by default, so late nights count to the day before), `villageKey`, `villageDisplay` (which display holds the village when critters are split across several) and `villageExtras` (ducklings, flying stones and the morning slide, off by default). See [SETTINGS.md](SETTINGS.md).
 
 ## What it keeps, and where
 

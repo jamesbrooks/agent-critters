@@ -59,7 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         distributed.addObserver(self, selector: #selector(forgetRequested), name: VillageCLI.forgetNotification, object: nil)
         village.changed = { [weak self] x in self?.showVillage(puffAt: x) }
         village.flew = { [weak self] flight in self?.fly(flight) }
-        village.morning = { [weak self] in if self?.settings.villageExtras == true { self?.homePond?.playMorning() } }
+        village.morning = { [weak self] in if self?.settings.villageExtras == true { self?.villagePonds.forEach { $0.playMorning() } } }
         poll()
         schedule()
     }
@@ -146,11 +146,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func refresh() {
-        if let pond = homePond { village.width = pond.villageWidth }
+        let widths = villagePonds.map(\.villageWidth)
+        if !widths.isEmpty { village.widths = widths }
         for (i, window) in windows.enumerated() {
             let mine = Strips.agents(agents, strip: i, of: windows.count, spread: settings.spread)
             let pond = window.contentView as? PondView
-            pond?.village = i == homeStrip && settings.mode == .village ? village.displayed : nil
+            pond?.village = pond.flatMap { displayed(on: $0, strip: i) }
             pond?.update(mine, settings: settings)
             pond?.show(i == 0 ? notice : nil)
         }
@@ -205,27 +206,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         visibilityChanged()
     }
 
-    /// Puts the village's art on the home strip, or takes it away outside village mode.
+    /// The strips that show the village itself, the home strip first.
+    private var villagePonds: [PondView] {
+        let order = [homeStrip] + windows.indices.filter { $0 != homeStrip }
+        return order.filter { windows.indices.contains($0) && Strips.holdsVillage($0, home: homeStrip, spread: settings.spread) }
+            .compactMap { windows[$0].contentView as? PondView }
+    }
+
+    /// The village as this strip draws it, or nil when the strip doesn't hold it.
+    private func displayed(on pond: PondView, strip: Int) -> Village? {
+        guard settings.mode == .village, Strips.holdsVillage(strip, home: homeStrip, spread: settings.spread) else { return nil }
+        return village.displayed(width: pond.villageWidth)
+    }
+
+    /// Puts the village's art on every strip that holds it and the outskirts on the rest, or takes it all away outside village mode.
     private func showVillage(puffAt x: Int?) {
         for (i, window) in windows.enumerated() {
             guard let pond = window.contentView as? PondView else { continue }
-            guard i == homeStrip, settings.mode == .village, let shown = village.displayed, let art = village.art else {
-                pond.village = nil
-                if settings.mode == .village, let shown = village.shown, windows.indices.contains(homeStrip) {
-                    let left = (windows[homeStrip].screen?.frame.midX ?? 0) < (window.screen?.frame.midX ?? 0)
-                    pond.showOutskirts(shown, homeIsLeft: left, hour: village.clock(Date()))
-                } else {
-                    if pond.backRowKey != 0 { pond.setBackRow(nil, frame: .zero, parts: []) }
-                    pond.backRowKey = 0
+            if let shown = displayed(on: pond, strip: i) {
+                guard let art = village.arts[shown.width] else { continue }
+                pond.village = shown
+                if pond.backRowKey != art.hash {
+                    pond.backRowKey = art.hash
+                    pond.showStripArt(art.art, village: shown)
                 }
+                if let x { pond.revealPuff(atArt: Village.widen(x, to: shown.width), in: shown) }
                 continue
             }
-            pond.village = shown
-            if pond.backRowKey != village.artHash {
-                pond.backRowKey = village.artHash
-                pond.showStripArt(art, village: shown)
+            pond.village = nil
+            if settings.mode == .village, let shown = village.shown, windows.indices.contains(homeStrip) {
+                let left = (windows[homeStrip].screen?.frame.midX ?? 0) < (window.screen?.frame.midX ?? 0)
+                pond.showOutskirts(shown, homeIsLeft: left, hour: village.clock(Date()))
+            } else {
+                if pond.backRowKey != 0 { pond.setBackRow(nil, frame: .zero, parts: []) }
+                pond.backRowKey = 0
             }
-            if let x { pond.revealPuff(atArt: x, in: shown) }
         }
         if peek.isOpen { peek.content = peekContent() }
     }
@@ -246,21 +261,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private var homePond: PondView? {
-        windows.indices.contains(homeStrip) ? windows[homeStrip].contentView as? PondView : nil
-    }
-
-    /// Throws a commit's lamp or a pass's stones from the critter that earned them.
+    /// Throws a commit's lamp or a pass's stones from the critter that earned them, on every strip that holds the village.
     private func fly(_ flight: VillageController.Flight) {
-        guard let pond = homePond, let shown = pond.village else { return }
-        switch flight {
-        case .lamp(let clan, let x):
-            let thrower = pond.avatars.values.first { $0.agent.signals?.clan == clan && $0.stage == .walking }
-            let from = thrower.map { $0.x + $0.width / 2 } ?? shown.districts.first { $0.clan == clan }.map { pond.stripX($0.x, in: shown) }
-            if let from { pond.fly(.lamp, from: from, toArt: x) }
-        case .stones(let agent, let x):
-            guard settings.villageExtras, let thrower = pond.avatars[agent], thrower.stage == .walking else { return }
-            pond.fly(.stone, from: thrower.x + thrower.width / 2, toArt: x, count: 4)
+        for pond in villagePonds {
+            guard let shown = pond.village else { continue }
+            switch flight {
+            case .lamp(let clan, let x):
+                let thrower = pond.avatars.values.first { $0.agent.signals?.clan == clan && $0.stage == .walking }
+                let from = thrower.map { $0.x + $0.width / 2 } ?? shown.districts.first { $0.clan == clan }.map { pond.stripX($0.x, in: shown) }
+                if let from { pond.fly(.lamp, from: from, toArt: Village.widen(x, to: shown.width)) }
+            case .stones(let agent, let x):
+                guard settings.villageExtras, let thrower = pond.avatars[agent], thrower.stage == .walking else { continue }
+                pond.fly(.stone, from: thrower.x + thrower.width / 2, toArt: Village.widen(x, to: shown.width), count: 4)
+            }
         }
     }
 
@@ -316,6 +329,11 @@ enum Strips {
     static func strip(for id: String, of count: Int) -> Int {
         var rng = SeededRandom(seed: "strip:" + id)
         return Int(rng.next() % UInt64(max(count, 1)))
+    }
+
+    /// Whether a strip shows the village itself: every strip when critters are mirrored, only the home strip when they're split.
+    static func holdsVillage(_ strip: Int, home: Int, spread: Settings.Spread) -> Bool {
+        spread == .mirror || strip == home
     }
 }
 

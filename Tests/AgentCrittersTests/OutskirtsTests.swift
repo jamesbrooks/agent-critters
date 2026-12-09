@@ -13,6 +13,11 @@ import Testing
         #expect(Settings { ["villageDisplay": "Widest"][$0] }.villageDisplay == .widest)
     }
 
+    @Test func theVillageFollowsTheSpread() {
+        #expect((0..<3).allSatisfy { Strips.holdsVillage($0, home: 1, spread: .mirror) })
+        #expect((0..<3).filter { Strips.holdsVillage($0, home: 1, spread: .split) } == [1])
+    }
+
     @Test func outskirtsMirrorTowardsHome() {
         let v = VillageSim.fold(day: SampleDays.make(.medium, seed: 3, day: "2026-12-02"), lifetime: Lifetime())
         let left = VillageArt.outskirts(village: v, homeIsLeft: true, hour: 13, season: .summer)

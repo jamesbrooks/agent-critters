@@ -33,6 +33,7 @@ defaults delete net.jamesbrooks.agent-critters               # put them all back
 
 - Type: word. Default: `mirror`.
 - Values: `mirror` (every display shows every critter), `split` (each critter lives on one display, picked from its agent's ID so it stays put).
+- In `village` mode the village follows it: `mirror` puts the whole village on every display, and `split` keeps it on one display (see `villageDisplay`) with its outskirts on the others.
 - Only matters with more than one display.
 - Example: `defaults write net.jamesbrooks.agent-critters spread split`, or `agent-critters config spread split`.
 
@@ -201,7 +202,7 @@ defaults delete net.jamesbrooks.agent-critters               # put them all back
 
 - Type: word. Default: `main`.
 - Values: `main` (the main display), `widest` (the widest display with a strip).
-- Which strip holds the village when more than one display has a strip. The others show its outskirts: a road from the side nearest the village, its farm fields and a signpost pointing home. Only in `village` mode.
+- Which display holds the village when `spread` is `split` and more than one display has a strip. The others show its outskirts: a road from the side nearest the village, its farm fields and a signpost pointing home. With `spread mirror` every display has the village, and this picks the one the peek opens on. Only in `village` mode.
 - Example: `defaults write net.jamesbrooks.agent-critters villageDisplay widest`, or `agent-critters config villageDisplay widest`.
 
 ## villageExtras
